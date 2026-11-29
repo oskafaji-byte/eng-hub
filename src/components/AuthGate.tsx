@@ -23,6 +23,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [code, setCode] = useState('');
   const [stage, setStage] = useState(settings.defaultStage);
   const [error, setError] = useState('');
+  const [showAdminPrompt, setShowAdminPrompt] = useState(false);
+  const [adminPin, setAdminPin] = useState('');
+  const [adminError, setAdminError] = useState('');
+
+  const expectedAdminPin = (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'admin2026';
 
   const handleStudentEnter = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +61,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     );
   };
 
-  const handleAdminDemo = () => {
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminError('');
+    if (adminPin.trim() !== expectedAdminPin) {
+      setAdminError(lang === 'ar' ? 'كلمة سر المدير غير صحيحة.' : 'Invalid admin password.');
+      return;
+    }
     onLogin({
       id: 'adm-1',
       fullName: fullName.trim() || (lang === 'ar' ? 'ممثل المرحلة (المدير)' : 'Stage Rep (Admin)'),
@@ -175,10 +186,51 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         </form>
 
         <div style={{ borderTop: '1px solid var(--border)', marginTop: 18, paddingTop: 14 }}>
-          <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdminDemo}>
-            <UserCheck size={17} />
-            {dict.enterAsAdminDemo}
-          </button>
+          {!showAdminPrompt ? (
+            <button
+              type="button"
+              className="btn"
+              style={{ width: '100%' }}
+              onClick={() => {
+                setShowAdminPrompt(true);
+                setAdminError('');
+              }}
+            >
+              <UserCheck size={17} />
+              {dict.enterAsAdminDemo}
+            </button>
+          ) : (
+            <form onSubmit={handleAdminLogin} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input
+                type="password"
+                className="input"
+                value={adminPin}
+                onChange={(e) => setAdminPin(e.target.value)}
+                placeholder={lang === 'ar' ? 'أدخل كلمة سر المدير' : 'Enter admin password'}
+                autoFocus
+              />
+              {adminError && (
+                <div style={{ color: 'var(--danger)', fontSize: '0.83rem', fontWeight: 600 }}>{adminError}</div>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  <UserCheck size={16} />
+                  {lang === 'ar' ? 'تأكيد الدخول' : 'Confirm'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setShowAdminPrompt(false);
+                    setAdminPin('');
+                    setAdminError('');
+                  }}
+                >
+                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>
