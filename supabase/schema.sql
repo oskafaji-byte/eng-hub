@@ -101,22 +101,21 @@ alter table public.materials enable row level security;
 alter table public.comments enable row level security;
 alter table public.announcements enable row level security;
 
--- القراءة متاحة للمستخدمين المسجلين
-create policy "Read settings" on public.platform_settings for select using (true);
-create policy "Read subjects" on public.subjects for select to authenticated using (true);
-create policy "Read materials" on public.materials for select to authenticated using (true);
-create policy "Read comments" on public.comments for select to authenticated using (true);
-create policy "Read announcements" on public.announcements for select to authenticated using (true);
+-- القراءة والكتابة عبر بوابة رمز الدعوة (بدون تسجيل دخول Supabase Auth)
+create policy "Public read settings" on public.platform_settings for select using (true);
+create policy "Public write settings" on public.platform_settings for all using (true) with check (true);
 
--- التعليقات متاحة للمسجلين
-create policy "Insert comments" on public.comments for insert to authenticated with check (true);
+create policy "Public read invite_codes" on public.invite_codes for select using (true);
+create policy "Public write invite_codes" on public.invite_codes for all using (true) with check (true);
 
--- التعديل والحذف للمدير فقط (Admin)
-create policy "Admin manage settings" on public.platform_settings for all to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
-create policy "Admin manage subjects" on public.subjects for all to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
-create policy "Admin/Contrib manage materials" on public.materials for all to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin', 'contributor')));
-create policy "Admin manage announcements" on public.announcements for all to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+create policy "Public read subjects" on public.subjects for select using (true);
+create policy "Public write subjects" on public.subjects for all using (true) with check (true);
+
+create policy "Public read materials" on public.materials for select using (true);
+create policy "Public write materials" on public.materials for all using (true) with check (true);
+
+create policy "Public read comments" on public.comments for select using (true);
+create policy "Public write comments" on public.comments for all using (true) with check (true);
+
+create policy "Public read announcements" on public.announcements for select using (true);
+create policy "Public write announcements" on public.announcements for all using (true) with check (true);

@@ -1,0 +1,225 @@
+import {
+  Announcement,
+  Comment,
+  InviteCode,
+  Material,
+  PlatformSettings,
+  Subject,
+} from '../types';
+import { supabase } from './supabase';
+
+export interface CloudSnapshot {
+  settings: PlatformSettings | null;
+  inviteCodes: InviteCode[];
+  subjects: Subject[];
+  materials: Material[];
+  comments: Comment[];
+  announcements: Announcement[];
+}
+
+export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
+  if (!supabase) return null;
+
+  const [
+    settingsRes,
+    invitesRes,
+    subjectsRes,
+    materialsRes,
+    commentsRes,
+    announcementsRes,
+  ] = await Promise.all([
+    supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('invite_codes').select('*').order('created_at', { ascending: false }),
+    supabase.from('subjects').select('*').order('stage', { ascending: true }),
+    supabase.from('materials').select('*').order('created_at', { ascending: false }),
+    supabase.from('comments').select('*').order('created_at', { ascending: true }),
+    supabase.from('announcements').select('*').order('created_at', { ascending: false }),
+  ]);
+
+  if (
+    settingsRes.error ||
+    invitesRes.error ||
+    subjectsRes.error ||
+    materialsRes.error ||
+    commentsRes.error ||
+    announcementsRes.error
+  ) {
+    console.error('Supabase fetch error:', {
+      settings: settingsRes.error,
+      invites: invitesRes.error,
+      subjects: subjectsRes.error,
+      materials: materialsRes.error,
+      comments: commentsRes.error,
+      announcements: announcementsRes.error,
+    });
+    return null;
+  }
+
+  const s = settingsRes.data;
+  const settings: PlatformSettings | null = s
+    ? {
+        collegeNameAr: s.college_name_ar,
+        collegeNameEn: s.college_name_en,
+        departmentNameAr: s.department_name_ar,
+        departmentNameEn: s.department_name_en,
+        activeStages: s.active_stages,
+        defaultStage: s.default_stage,
+        registrationMode: s.registration_mode,
+      }
+    : null;
+
+  return {
+    settings,
+    inviteCodes: (invitesRes.data ?? []).map((r) => ({
+      id: r.id,
+      code: r.code,
+      label: r.label ?? '',
+      maxUses: r.max_uses ?? 200,
+      usesCount: r.uses_count ?? 0,
+      isActive: r.is_active,
+      createdAt: r.created_at,
+    })),
+    subjects: (subjectsRes.data ?? []).map((r) => ({
+      id: r.id,
+      stage: r.stage,
+      semester: r.semester,
+      code: r.code,
+      nameAr: r.name_ar,
+      nameEn: r.name_en,
+      color: r.color,
+    })),
+    materials: (materialsRes.data ?? []).map((r) => ({
+      id: r.id,
+      subjectId: r.subject_id,
+      category: r.category,
+      title: r.title,
+      description: r.description ?? undefined,
+      fileUrl: r.file_url,
+      fileType: r.file_type,
+      fileSizeKb: r.file_size_kb ?? 0,
+      tags: r.tags ?? [],
+      aiSummary: r.ai_summary ?? undefined,
+      createdAt: r.created_at,
+    })),
+    comments: (commentsRes.data ?? []).map((r) => ({
+      id: r.id,
+      materialId: r.material_id,
+      authorName: r.author_name,
+      authorRole: r.author_role,
+      body: r.body,
+      isPinnedAnswer: r.is_pinned_answer,
+      createdAt: r.created_at,
+    })),
+    announcements: (announcementsRes.data ?? []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      priority: r.priority,
+      stage: r.stage,
+      isPinned: r.is_pinned,
+      createdAt: r.created_at,
+    })),
+  };
+}
+
+export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('platform_settings').upsert({
+    id: 1,
+    college_name_ar: next.collegeNameAr,
+    college_name_en: next.collegeNameEn,
+    department_name_ar: next.departmentNameAr,
+    department_name_en: next.departmentNameEn,
+    active_stages: next.activeStages,
+    default_stage: next.defaultStage,
+    registration_mode: next.registrationMode,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('invite_codes').insert({
+    id: inv.id,
+    code: inv.code,
+    label: inv.label,
+    max_uses: inv.maxUses,
+    uses_count: inv.usesCount,
+    is_active: inv.isActive,
+    created_at: inv.createdAt,
+  });
+}
+
+export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean; usesCount?: number }): Promise<void> {
+  if (!supabase) return;
+  const payload: Record<string, unknown> = {};
+  if (fields.isActive !== undefined) payload.is_active = fields.isActive;
+  if (fields.usesCount !== undefined) payload.uses_count = fields.usesCount;
+  await supabase.from('invite_codes').update(payload).eq('id', id);
+}
+
+export async function cloudAddSubject(sub: Subject): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('subjects').insert({
+    id: sub.id,
+    stage: sub.stage,
+    semester: sub.semester,
+    code: sub.code,
+    name_ar: sub.nameAr,
+    name_en: sub.nameEn,
+    color: sub.color,
+  });
+}
+
+export async function cloudAddMaterial(mat: Material): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('materials').insert({
+    id: mat.id,
+    subject_id: mat.subjectId,
+    category: mat.category,
+    title: mat.title,
+    description: mat.description ?? null,
+    file_url: mat.fileUrl,
+    file_type: mat.fileType,
+    file_size_kb: mat.fileSizeKb,
+    tags: mat.tags,
+    ai_summary: mat.aiSummary ?? null,
+    created_at: mat.createdAt,
+  });
+}
+
+export async function cloudUpdateMaterialAiSummary(materialId: string, aiSummary: string): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('materials').update({ ai_summary: aiSummary }).eq('id', materialId);
+}
+
+export async function cloudAddComment(com: Comment): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('comments').insert({
+    id: com.id,
+    material_id: com.materialId,
+    author_name: com.authorName,
+    author_role: com.authorRole,
+    body: com.body,
+    is_pinned_answer: com.isPinnedAnswer,
+    created_at: com.createdAt,
+  });
+}
+
+export async function cloudTogglePinComment(commentId: string, isPinnedAnswer: boolean): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('comments').update({ is_pinned_answer: isPinnedAnswer }).eq('id', commentId);
+}
+
+export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('announcements').insert({
+    id: ann.id,
+    title: ann.title,
+    body: ann.body,
+    priority: ann.priority,
+    stage: ann.stage,
+    is_pinned: ann.isPinned,
+    created_at: ann.createdAt,
+  });
+}

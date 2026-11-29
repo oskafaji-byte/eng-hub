@@ -157,7 +157,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   className="input"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="ENG-2026"
+                  placeholder={lang === 'ar' ? 'أدخل رمز الدعوة الخاص بك' : 'Enter your invite code'}
                   style={{ fontFamily: 'monospace', letterSpacing: 1 }}
                 />
               </div>

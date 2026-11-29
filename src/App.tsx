@@ -14,6 +14,18 @@ import {
 import { Lang, Material } from './types';
 import { t } from './i18n';
 import { isCloudConfigured } from './lib/supabase';
+import {
+  cloudAddAnnouncement,
+  cloudAddComment,
+  cloudAddMaterial,
+  cloudAddSubject,
+  cloudCreateInvite,
+  cloudSaveSettings,
+  cloudTogglePinComment,
+  cloudUpdateInvite,
+  cloudUpdateMaterialAiSummary,
+  fetchCloudSnapshot,
+} from './lib/cloud';
 import { AppState, loadState, saveState } from './lib/store';
 import { AuthGate } from './components/AuthGate';
 import { CoursesView } from './components/CoursesView';
@@ -37,6 +49,26 @@ export function App() {
   }, [state]);
 
   useEffect(() => {
+    if (!isCloudConfigured) return;
+    let cancelled = false;
+    fetchCloudSnapshot().then((snapshot) => {
+      if (cancelled || !snapshot) return;
+      setState((prev) => ({
+        ...prev,
+        settings: snapshot.settings ?? prev.settings,
+        inviteCodes: snapshot.inviteCodes,
+        subjects: snapshot.subjects,
+        materials: snapshot.materials,
+        comments: snapshot.comments,
+        announcements: snapshot.announcements,
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
@@ -55,6 +87,7 @@ export function App() {
         settings={state.settings}
         inviteCodes={state.inviteCodes}
         onLogin={(user, usedCodeId) => {
+          const usedCode = usedCodeId ? state.inviteCodes.find((c) => c.id === usedCodeId) : undefined;
           setState((prev) => ({
             ...prev,
             currentUser: user,
@@ -62,6 +95,9 @@ export function App() {
               ? prev.inviteCodes.map((c) => (c.id === usedCodeId ? { ...c, usesCount: c.usesCount + 1 } : c))
               : prev.inviteCodes,
           }));
+          if (usedCode) {
+            void cloudUpdateInvite(usedCode.id, { usesCount: usedCode.usesCount + 1 });
+          }
         }}
       />
     );
@@ -168,18 +204,22 @@ export function App() {
               materials={state.materials}
               offlineIds={state.offlineMaterialIds}
               currentUser={state.currentUser}
-              onAddSubject={(sub) =>
+              onAddSubject={(sub) => {
+                const nextSub = { ...sub, id: crypto.randomUUID() };
                 setState((p) => ({
                   ...p,
-                  subjects: [...p.subjects, { ...sub, id: 'sub-' + Date.now() }],
-                }))
-              }
-              onAddMaterial={(mat) =>
+                  subjects: [...p.subjects, nextSub],
+                }));
+                void cloudAddSubject(nextSub);
+              }}
+              onAddMaterial={(mat) => {
+                const nextMat = { ...mat, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
                 setState((p) => ({
                   ...p,
-                  materials: [{ ...mat, id: 'mat-' + Date.now(), createdAt: new Date().toISOString() }, ...p.materials],
-                }))
-              }
+                  materials: [nextMat, ...p.materials],
+                }));
+                void cloudAddMaterial(nextMat);
+              }}
               onOpenMaterial={(mat) => setOpenMaterialId(mat.id)}
             />
           )}
@@ -205,12 +245,14 @@ export function App() {
               announcements={state.announcements}
               settings={state.settings}
               currentUser={state.currentUser}
-              onAddAnnouncement={(ann) =>
+              onAddAnnouncement={(ann) => {
+                const nextAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
                 setState((p) => ({
                   ...p,
-                  announcements: [{ ...ann, id: 'ann-' + Date.now(), createdAt: new Date().toISOString() }, ...p.announcements],
-                }))
-              }
+                  announcements: [nextAnn, ...p.announcements],
+                }));
+                void cloudAddAnnouncement(nextAnn);
+              }}
             />
           )}
 
@@ -220,31 +262,37 @@ export function App() {
               settings={state.settings}
               inviteCodes={state.inviteCodes}
               materials={state.materials}
-              onSaveSettings={(next) => setState((p) => ({ ...p, settings: next }))}
+              onSaveSettings={(next) => {
+                setState((p) => ({ ...p, settings: next }));
+                void cloudSaveSettings(next);
+              }}
               onCreateInvite={(label) => {
                 const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                const nextInvite = {
+                  id: crypto.randomUUID(),
+                  code: `ENG-${rand}`,
+                  label,
+                  maxUses: 200,
+                  usesCount: 0,
+                  isActive: true,
+                  createdAt: new Date().toISOString(),
+                };
                 setState((p) => ({
                   ...p,
-                  inviteCodes: [
-                    {
-                      id: 'inv-' + Date.now(),
-                      code: `ENG-${rand}`,
-                      label,
-                      maxUses: 200,
-                      usesCount: 0,
-                      isActive: true,
-                      createdAt: new Date().toISOString(),
-                    },
-                    ...p.inviteCodes,
-                  ],
+                  inviteCodes: [nextInvite, ...p.inviteCodes],
                 }));
+                void cloudCreateInvite(nextInvite);
               }}
-              onToggleInvite={(id) =>
+              onToggleInvite={(id) => {
+                const target = state.inviteCodes.find((c) => c.id === id);
                 setState((p) => ({
                   ...p,
                   inviteCodes: p.inviteCodes.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)),
-                }))
-              }
+                }));
+                if (target) {
+                  void cloudUpdateInvite(id, { isActive: !target.isActive });
+                }
+              }}
             />
           )}
         </main>
@@ -282,35 +330,39 @@ export function App() {
                 : [...p.offlineMaterialIds, id],
             }))
           }
-          onAddComment={(materialId, body) =>
+          onAddComment={(materialId, body) => {
+            const nextComment = {
+              id: crypto.randomUUID(),
+              materialId,
+              authorName: state.currentUser!.fullName,
+              authorRole: state.currentUser!.role,
+              body,
+              isPinnedAnswer: false,
+              createdAt: new Date().toISOString(),
+            };
             setState((p) => ({
               ...p,
-              comments: [
-                ...p.comments,
-                {
-                  id: 'com-' + Date.now(),
-                  materialId,
-                  authorName: state.currentUser!.fullName,
-                  authorRole: state.currentUser!.role,
-                  body,
-                  isPinnedAnswer: false,
-                  createdAt: new Date().toISOString(),
-                },
-              ],
-            }))
-          }
-          onTogglePinComment={(commentId) =>
+              comments: [...p.comments, nextComment],
+            }));
+            void cloudAddComment(nextComment);
+          }}
+          onTogglePinComment={(commentId) => {
+            const target = state.comments.find((c) => c.id === commentId);
             setState((p) => ({
               ...p,
               comments: p.comments.map((c) => (c.id === commentId ? { ...c, isPinnedAnswer: !c.isPinnedAnswer } : c)),
-            }))
-          }
-          onSaveAiSummary={(materialId, summary) =>
+            }));
+            if (target) {
+              void cloudTogglePinComment(commentId, !target.isPinnedAnswer);
+            }
+          }}
+          onSaveAiSummary={(materialId, summary) => {
             setState((p) => ({
               ...p,
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, aiSummary: summary } : m)),
-            }))
-          }
+            }));
+            void cloudUpdateMaterialAiSummary(materialId, summary);
+          }}
         />
       )}
     </div>
