@@ -1,0 +1,458 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  FileText,
+  FolderPlus,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  Search,
+  Upload,
+} from 'lucide-react';
+import {
+  Lang,
+  Material,
+  MaterialCategory,
+  MaterialFileType,
+  PlatformSettings,
+  Subject,
+  UserProfile,
+} from '../types';
+import { t } from '../i18n';
+
+interface CoursesViewProps {
+  lang: Lang;
+  settings: PlatformSettings;
+  subjects: Subject[];
+  materials: Material[];
+  offlineIds: string[];
+  currentUser: UserProfile;
+  onlyOffline?: boolean;
+  onAddSubject: (sub: Omit<Subject, 'id'>) => void;
+  onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
+  onOpenMaterial: (mat: Material) => void;
+}
+
+export const CoursesView: React.FC<CoursesViewProps> = ({
+  lang,
+  settings,
+  subjects,
+  materials,
+  offlineIds,
+  currentUser,
+  onlyOffline = false,
+  onAddSubject,
+  onAddMaterial,
+  onOpenMaterial,
+}) => {
+  const dict = t(lang);
+  const [selectedStage, setSelectedStage] = useState<number>(settings.defaultStage);
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
+  const [search, setSearch] = useState('');
+  const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>('all');
+
+  const [showAddSubject, setShowAddSubject] = useState(false);
+  const [newSubCode, setNewSubCode] = useState('');
+  const [newSubAr, setNewSubAr] = useState('');
+  const [newSubEn, setNewSubEn] = useState('');
+  const [newSubSem, setNewSubSem] = useState<1 | 2>(1);
+
+  const [showUpload, setShowUpload] = useState(false);
+  const [upTitle, setUpTitle] = useState('');
+  const [upDesc, setUpDesc] = useState('');
+  const [upCategory, setUpCategory] = useState<MaterialCategory>('lecture');
+  const [upFileType, setUpFileType] = useState<MaterialFileType>('pdf');
+  const [upUrl, setUpUrl] = useState('');
+  const [upTags, setUpTags] = useState('');
+
+  const visibleSubjects = useMemo(() => {
+    return subjects.filter((s) => {
+      if (s.stage !== selectedStage) return false;
+      if (semesterFilter !== 'all' && s.semester !== semesterFilter) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          s.nameAr.toLowerCase().includes(q) ||
+          s.nameEn.toLowerCase().includes(q) ||
+          s.code.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [subjects, selectedStage, semesterFilter, search]);
+
+  const visibleMaterials = useMemo(() => {
+    return materials.filter((m) => {
+      if (onlyOffline && !offlineIds.includes(m.id)) return false;
+      if (!onlyOffline && selectedSubject && m.subjectId !== selectedSubject.id) return false;
+      if (categoryFilter !== 'all' && m.category !== categoryFilter) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          m.title.toLowerCase().includes(q) ||
+          (m.description || '').toLowerCase().includes(q) ||
+          m.tags.some((tag) => tag.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    });
+  }, [materials, onlyOffline, offlineIds, selectedSubject, categoryFilter, search]);
+
+  const handleCreateSubject = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubAr.trim() && !newSubEn.trim()) return;
+    onAddSubject({
+      stage: selectedStage,
+      semester: newSubSem,
+      code: newSubCode.trim() || `ENG${selectedStage}0${subjects.length + 1}`,
+      nameAr: newSubAr.trim() || newSubEn.trim(),
+      nameEn: newSubEn.trim() || newSubAr.trim(),
+      color: '#2563eb',
+    });
+    setNewSubCode('');
+    setNewSubAr('');
+    setNewSubEn('');
+    setShowAddSubject(false);
+  };
+
+  const handleLocalFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!upTitle) setUpTitle(file.name);
+    if (file.type.startsWith('image/')) setUpFileType('image');
+    else if (file.type === 'application/pdf') setUpFileType('pdf');
+    else setUpFileType('doc');
+    const objectUrl = URL.createObjectURL(file);
+    setUpUrl(objectUrl);
+  };
+
+  const handleUploadSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSubject || !upTitle.trim() || !upUrl.trim()) return;
+    onAddMaterial({
+      subjectId: selectedSubject.id,
+      category: upCategory,
+      title: upTitle.trim(),
+      description: upDesc.trim() || undefined,
+      fileUrl: upUrl.trim(),
+      fileType: upFileType,
+      fileSizeKb: 350,
+      tags: upTags
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    });
+    setUpTitle('');
+    setUpDesc('');
+    setUpUrl('');
+    setUpTags('');
+    setShowUpload(false);
+  };
+
+  const renderIcon = (type: MaterialFileType) => {
+    if (type === 'image') return <ImageIcon size={20} color="#0ea5e9" />;
+    if (type === 'link') return <LinkIcon size={20} color="#8b5cf6" />;
+    return <FileText size={20} color="#2563eb" />;
+  };
+
+  // Offline Saved View
+  if (onlyOffline) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <h2 style={{ margin: 0 }}>{dict.offlineSaved}</h2>
+        <div className="grid-cards">
+          {visibleMaterials.length === 0 && (
+            <div className="card" style={{ color: 'var(--text-muted)' }}>
+              {dict.noMaterials}
+            </div>
+          )}
+          {visibleMaterials.map((mat) => (
+            <div
+              key={mat.id}
+              className="card"
+              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}
+              onClick={() => onOpenMaterial(mat)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {renderIcon(mat.fileType)}
+                <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+              </div>
+              <small style={{ color: 'var(--text-muted)' }}>{dict.categories[mat.category]}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Inside a Subject
+  if (selectedSubject) {
+    const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button type="button" className="btn" onClick={() => setSelectedSubject(null)}>
+              <BackIcon size={16} />
+            </button>
+            <div>
+              <h2 style={{ margin: 0 }}>
+                {lang === 'ar' ? selectedSubject.nameAr : selectedSubject.nameEn}
+              </h2>
+              <small style={{ color: 'var(--text-muted)' }}>
+                {selectedSubject.code} • {dict.stageNames[selectedSubject.stage - 1]}
+              </small>
+            </div>
+          </div>
+
+          {currentUser.role !== 'student' && (
+            <button type="button" className="btn btn-primary" onClick={() => setShowUpload((v) => !v)}>
+              <Upload size={16} />
+              {dict.uploadMaterial}
+            </button>
+          )}
+        </div>
+
+        {showUpload && (
+          <form className="card" onSubmit={handleUploadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <input
+                className="input"
+                style={{ flex: 2, minWidth: 200 }}
+                placeholder={lang === 'ar' ? 'عنوان المحاضرة أو الملف' : 'Lecture / File Title'}
+                value={upTitle}
+                onChange={(e) => setUpTitle(e.target.value)}
+                required
+              />
+              <select
+                className="select"
+                style={{ flex: 1, minWidth: 150 }}
+                value={upCategory}
+                onChange={(e) => setUpCategory(e.target.value as MaterialCategory)}
+              >
+                <option value="lecture">{dict.categories.lecture}</option>
+                <option value="lab">{dict.categories.lab}</option>
+                <option value="summary">{dict.categories.summary}</option>
+                <option value="assignment">{dict.categories.assignment}</option>
+                <option value="exam">{dict.categories.exam}</option>
+                <option value="link">{dict.categories.link}</option>
+              </select>
+            </div>
+            <input
+              className="input"
+              placeholder={lang === 'ar' ? 'وصف مختصر (اختياري)' : 'Short description (optional)'}
+              value={upDesc}
+              onChange={(e) => setUpDesc(e.target.value)}
+            />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+              <input
+                className="input"
+                style={{ flex: 2, minWidth: 220 }}
+                placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب أو اختر ملفاً من جهازك' : 'File/YouTube URL or pick a local file'}
+                value={upUrl}
+                onChange={(e) => setUpUrl(e.target.value)}
+                required
+              />
+              <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
+            </div>
+            <input
+              className="input"
+              placeholder={lang === 'ar' ? 'وسوم ذكية مفصولة بفاصلة (مثال: Laplace, فصل1)' : 'Smart tags comma-separated'}
+              value={upTags}
+              onChange={(e) => setUpTags(e.target.value)}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">
+                {dict.uploadMaterial}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="stage-tabs">
+          {(['all', 'lecture', 'lab', 'summary', 'assignment', 'exam', 'link'] as const).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`stage-pill ${categoryFilter === cat ? 'active' : ''}`}
+              onClick={() => setCategoryFilter(cat)}
+            >
+              {dict.categories[cat]}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid-cards">
+          {visibleMaterials.length === 0 && (
+            <div className="card" style={{ color: 'var(--text-muted)' }}>
+              {dict.noMaterials}
+            </div>
+          )}
+          {visibleMaterials.map((mat) => (
+            <div
+              key={mat.id}
+              className="card"
+              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10 }}
+              onClick={() => onOpenMaterial(mat)}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {renderIcon(mat.fileType)}
+                  <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                </div>
+              </div>
+              {mat.description && (
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{mat.description}</p>
+              )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto' }}>
+                <span className="badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                  {dict.categories[mat.category]}
+                </span>
+                {mat.tags.slice(0, 3).map((tag) => (
+                  <span key={tag} className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Stages & Subjects Overview
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 6-Stage Tabs */}
+      <div className="stage-tabs">
+        {settings.activeStages.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`stage-pill ${selectedStage === s ? 'active' : ''}`}
+            onClick={() => setSelectedStage(s)}
+          >
+            {dict.stageNames[s - 1]}
+          </button>
+        ))}
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
+          <Search
+            size={17}
+            style={{ position: 'absolute', top: '50%', insetInlineStart: 12, transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
+          />
+          <input
+            className="input"
+            style={{ paddingInlineStart: 36 }}
+            placeholder={dict.searchPlaceholder}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select
+          className="select"
+          style={{ width: 'auto', minWidth: 140 }}
+          value={semesterFilter}
+          onChange={(e) => setSemesterFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as 1 | 2))}
+        >
+          <option value="all">{dict.allSemesters}</option>
+          <option value={1}>{dict.semester1}</option>
+          <option value={2}>{dict.semester2}</option>
+        </select>
+
+        {currentUser.role === 'admin' && (
+          <button type="button" className="btn btn-primary" onClick={() => setShowAddSubject((v) => !v)}>
+            <FolderPlus size={16} />
+            {dict.addSubject}
+          </button>
+        )}
+      </div>
+
+      {showAddSubject && (
+        <form className="card" onSubmit={handleCreateSubject} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 120 }}
+              placeholder={lang === 'ar' ? 'رمز المادة (ENG205)' : 'Code (ENG205)'}
+              value={newSubCode}
+              onChange={(e) => setNewSubCode(e.target.value)}
+            />
+            <input
+              className="input"
+              style={{ flex: 2, minWidth: 180 }}
+              placeholder={lang === 'ar' ? 'اسم المادة بالعربي' : 'Subject Name (Arabic)'}
+              value={newSubAr}
+              onChange={(e) => setNewSubAr(e.target.value)}
+            />
+            <input
+              className="input"
+              style={{ flex: 2, minWidth: 180 }}
+              placeholder={lang === 'ar' ? 'اسم المادة بالإنكليزي' : 'Subject Name (English)'}
+              value={newSubEn}
+              onChange={(e) => setNewSubEn(e.target.value)}
+            />
+            <select
+              className="select"
+              style={{ flex: 1, minWidth: 130 }}
+              value={newSubSem}
+              onChange={(e) => setNewSubSem(Number(e.target.value) as 1 | 2)}
+            >
+              <option value={1}>{dict.semester1}</option>
+              <option value={2}>{dict.semester2}</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button type="submit" className="btn btn-primary">
+              {dict.addSubject}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Subjects Grid */}
+      <div className="grid-cards">
+        {visibleSubjects.length === 0 && (
+          <div className="card" style={{ color: 'var(--text-muted)' }}>
+            {dict.noSubjects}
+          </div>
+        )}
+        {visibleSubjects.map((sub) => {
+          const count = materials.filter((m) => m.subjectId === sub.id).length;
+          return (
+            <div
+              key={sub.id}
+              className="card"
+              style={{ cursor: 'pointer', borderTop: `4px solid ${sub.color}` }}
+              onClick={() => setSelectedSubject(sub)}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
+                  {sub.code}
+                </span>
+                <span className="badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                  {sub.semester === 1 ? dict.semester1 : dict.semester2}
+                </span>
+              </div>
+              <h3 style={{ margin: '6px 0', fontSize: '1.08rem' }}>
+                {lang === 'ar' ? sub.nameAr : sub.nameEn}
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: '0.86rem', marginTop: 10 }}>
+                <BookOpen size={15} />
+                <span>
+                  {count} {lang === 'ar' ? 'ملفات / محاضرات' : 'Files / Lectures'}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

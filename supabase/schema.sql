@@ -1,0 +1,122 @@
+-- ============================================================================
+-- EngHub Database Schema (Supabase / PostgreSQL)
+-- يدعم: 6 مراحل، إدارة القسم، رموز الدعوة، المواد، المحاضرات، التعليقات، التبليغات
+-- ============================================================================
+
+-- 1. جدول إعدادات المنصة (صف واحد يتم تحديثه من المدير)
+create table if not exists public.platform_settings (
+  id int primary key default 1,
+  college_name_ar text not null default 'كلية الهندسة',
+  college_name_en text not null default 'College of Engineering',
+  department_name_ar text not null default 'قسم الهندسة (قابل للتعديل)',
+  department_name_en text not null default 'Engineering Department',
+  active_stages int[] not null default '{1,2,3,4,5,6}',
+  default_stage int not null default 2 check (default_stage between 1 and 6),
+  registration_mode text not null default 'invite' check (registration_mode in ('invite', 'open')),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.platform_settings (id) values (1) on conflict (id) do nothing;
+
+-- 2. جدول رموز الدعوة
+create table if not exists public.invite_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  label text,
+  max_uses int default 100,
+  uses_count int not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 3. جدول المستخدمين والصلاحيات
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null,
+  role text not null default 'student' check (role in ('admin', 'contributor', 'student')),
+  stage int not null default 2 check (stage between 1 and 6),
+  created_at timestamptz not null default now()
+);
+
+-- 4. جدول المواد الدراسية
+create table if not exists public.subjects (
+  id uuid primary key default gen_random_uuid(),
+  stage int not null check (stage between 1 and 6),
+  semester int not null default 1 check (semester in (1, 2)),
+  code text not null,
+  name_ar text not null,
+  name_en text not null,
+  color text not null default '#2563eb',
+  created_at timestamptz not null default now()
+);
+
+-- 5. جدول المحاضرات والملفات
+create table if not exists public.materials (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  category text not null check (category in ('lecture', 'lab', 'summary', 'assignment', 'exam', 'link')),
+  title text not null,
+  description text,
+  file_url text not null,
+  file_type text not null check (file_type in ('pdf', 'image', 'link', 'doc')),
+  file_size_kb int default 0,
+  tags text[] default '{}',
+  ai_summary text,
+  uploaded_by uuid references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+-- 6. جدول النقاشات والأسئلة المرتبطة بكل محاضرة
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  material_id uuid not null references public.materials(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete set null,
+  author_name text not null,
+  author_role text not null default 'student',
+  body text not null,
+  is_pinned_answer boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- 7. جدول التبليغات الرسمية (بديل قناة التليكرام)
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  priority text not null default 'general' check (priority in ('urgent', 'exam', 'schedule', 'general')),
+  stage int check (stage between 1 and 6), -- NULL يعني لكل المراحل
+  is_pinned boolean not null default false,
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+-- ============================================================================
+-- تفعيل حماية الصفوف (Row Level Security)
+-- ============================================================================
+alter table public.platform_settings enable row level security;
+alter table public.invite_codes enable row level security;
+alter table public.profiles enable row level security;
+alter table public.subjects enable row level security;
+alter table public.materials enable row level security;
+alter table public.comments enable row level security;
+alter table public.announcements enable row level security;
+
+-- القراءة متاحة للمستخدمين المسجلين
+create policy "Read settings" on public.platform_settings for select using (true);
+create policy "Read subjects" on public.subjects for select to authenticated using (true);
+create policy "Read materials" on public.materials for select to authenticated using (true);
+create policy "Read comments" on public.comments for select to authenticated using (true);
+create policy "Read announcements" on public.announcements for select to authenticated using (true);
+
+-- التعليقات متاحة للمسجلين
+create policy "Insert comments" on public.comments for insert to authenticated with check (true);
+
+-- التعديل والحذف للمدير فقط (Admin)
+create policy "Admin manage settings" on public.platform_settings for all to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+create policy "Admin manage subjects" on public.subjects for all to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+create policy "Admin/Contrib manage materials" on public.materials for all to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin', 'contributor')));
+create policy "Admin manage announcements" on public.announcements for all to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));

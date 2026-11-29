@@ -1,0 +1,240 @@
+import React, { useState } from 'react';
+import { Check, HardDrive, KeyRound, Plus, Settings, Trash2 } from 'lucide-react';
+import { InviteCode, Lang, Material, PlatformSettings, RegistrationMode } from '../types';
+import { t } from '../i18n';
+
+interface AdminPanelProps {
+  lang: Lang;
+  settings: PlatformSettings;
+  inviteCodes: InviteCode[];
+  materials: Material[];
+  onSaveSettings: (next: PlatformSettings) => void;
+  onCreateInvite: (label: string) => void;
+  onToggleInvite: (id: string) => void;
+}
+
+export const AdminPanel: React.FC<AdminPanelProps> = ({
+  lang,
+  settings,
+  inviteCodes,
+  materials,
+  onSaveSettings,
+  onCreateInvite,
+  onToggleInvite,
+}) => {
+  const dict = t(lang);
+  const [form, setForm] = useState<PlatformSettings>(settings);
+  const [savedToast, setSavedToast] = useState(false);
+  const [newCodeLabel, setNewCodeLabel] = useState('');
+
+  const totalKb = materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
+  const totalMb = (totalKb / 1024).toFixed(2);
+
+  const toggleStage = (stageNum: number) => {
+    const exists = form.activeStages.includes(stageNum);
+    const next = exists
+      ? form.activeStages.filter((s) => s !== stageNum)
+      : [...form.activeStages, stageNum].sort((a, b) => a - b);
+    if (next.length === 0) return;
+    setForm({
+      ...form,
+      activeStages: next,
+      defaultStage: next.includes(form.defaultStage) ? form.defaultStage : next[0],
+    });
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSaveSettings(form);
+    setSavedToast(true);
+    setTimeout(() => setSavedToast(false), 2500);
+  };
+
+  const handleAddInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCodeLabel.trim()) return;
+    onCreateInvite(newCodeLabel.trim());
+    setNewCodeLabel('');
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Storage Meter */}
+      <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <HardDrive size={22} color="var(--primary)" />
+          <div>
+            <strong>{dict.storageUsed}</strong>
+            <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+              {totalMb} MB / 11,264 MB (10 GB R2 + 1 GB Supabase)
+            </div>
+          </div>
+        </div>
+        <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--success)' }}>
+          Free Cloud Tier Ready
+        </span>
+      </div>
+
+      {/* Department & Stages Settings */}
+      <form className="card" onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Settings size={20} color="var(--primary)" />
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{dict.settingsTitle}</h2>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.collegeAr}</label>
+            <input
+              className="input"
+              value={form.collegeNameAr}
+              onChange={(e) => setForm({ ...form, collegeNameAr: e.target.value })}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.collegeEn}</label>
+            <input
+              className="input"
+              value={form.collegeNameEn}
+              onChange={(e) => setForm({ ...form, collegeNameEn: e.target.value })}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.deptAr}</label>
+            <input
+              className="input"
+              value={form.departmentNameAr}
+              onChange={(e) => setForm({ ...form, departmentNameAr: e.target.value })}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.deptEn}</label>
+            <input
+              className="input"
+              value={form.departmentNameEn}
+              onChange={(e) => setForm({ ...form, departmentNameEn: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
+            {dict.activeStagesLabel}
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[1, 2, 3, 4, 5, 6].map((s) => {
+              const active = form.activeStages.includes(s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  className={`stage-pill ${active ? 'active' : ''}`}
+                  onClick={() => toggleStage(s)}
+                >
+                  {dict.stageNames[s - 1]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.defaultStageLabel}</label>
+            <select
+              className="select"
+              value={form.defaultStage}
+              onChange={(e) => setForm({ ...form, defaultStage: Number(e.target.value) })}
+            >
+              {form.activeStages.map((s) => (
+                <option key={s} value={s}>
+                  {dict.stageNames[s - 1]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.regModeLabel}</label>
+            <select
+              className="select"
+              value={form.registrationMode}
+              onChange={(e) => setForm({ ...form, registrationMode: e.target.value as RegistrationMode })}
+            >
+              <option value="invite">{dict.regInvite}</option>
+              <option value="open">{dict.regOpen}</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button type="submit" className="btn btn-primary">
+            <Check size={16} />
+            {dict.saveSettings}
+          </button>
+          {savedToast && (
+            <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.9rem' }}>{dict.savedSuccess}</span>
+          )}
+        </div>
+      </form>
+
+      {/* Invite Codes Manager */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <KeyRound size={20} color="var(--primary)" />
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{dict.inviteCodesTitle}</h2>
+        </div>
+
+        <form onSubmit={handleAddInvite} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input
+            className="input"
+            style={{ flex: 1, minWidth: 200 }}
+            placeholder={dict.codeLabelPlaceholder}
+            value={newCodeLabel}
+            onChange={(e) => setNewCodeLabel(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary">
+            <Plus size={16} />
+            {dict.createInvite}
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {inviteCodes.map((inv) => (
+            <div
+              key={inv.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'var(--surface-2)',
+                border: '1px solid var(--border)',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <strong style={{ fontFamily: 'monospace', fontSize: '1rem', color: 'var(--primary)' }}>
+                  {inv.code}
+                </strong>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  {inv.label} • {inv.usesCount}/{inv.maxUses}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => onToggleInvite(inv.id)}
+                style={{ color: inv.isActive ? 'var(--danger)' : 'var(--success)' }}
+              >
+                <Trash2 size={15} />
+                {inv.isActive ? (lang === 'ar' ? 'تعطيل' : 'Disable') : (lang === 'ar' ? 'تفعيل' : 'Enable')}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
