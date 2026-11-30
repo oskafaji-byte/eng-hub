@@ -1,4 +1,4 @@
-const CACHE_NAME = 'enghub-v1';
+const CACHE_NAME = 'enghub-v2';
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

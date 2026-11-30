@@ -18,6 +18,7 @@ export interface AppState {
   comments: Comment[];
   announcements: Announcement[];
   offlineMaterialIds: string[];
+  readAnnouncementIds: string[];
   currentUser: UserProfile | null;
 }
 
@@ -119,6 +120,30 @@ const DEFAULT_STATE: AppState = {
       tags: ['Python', 'Numerical', 'مختبر'],
       createdAt: new Date().toISOString(),
     },
+    {
+      id: 'mat-4',
+      subjectId: 'sub-2',
+      category: 'lab',
+      title: 'Lab 01 - Tensile Test & Hooke’s Law (PDF)',
+      description: 'ورقة تجربة المختبر الأولى لمقاومة المواد — نسخة PDF جاهزة للفحص.',
+      fileUrl: '/sample-lab-sheet.pdf',
+      fileType: 'pdf',
+      fileSizeKb: 640,
+      tags: ['Lab', 'Tensile', 'PDF', 'مختبر'],
+      createdAt: new Date(Date.now() - 43200000).toISOString(),
+    },
+    {
+      id: 'mat-5',
+      subjectId: 'sub-1',
+      category: 'exam',
+      title: 'Midterm Exam 2025 - Engineering Math (PDF)',
+      description: 'نموذج أسئلة امتحان نصف السنة للرياضيات الهندسية — نسخة PDF للفحص.',
+      fileUrl: '/sample-exam.pdf',
+      fileType: 'pdf',
+      fileSizeKb: 820,
+      tags: ['Exam', 'Midterm', 'PDF', 'أسئلة سنوات'],
+      createdAt: new Date(Date.now() - 21600000).toISOString(),
+    },
   ],
   comments: [
     {
@@ -161,6 +186,7 @@ const DEFAULT_STATE: AppState = {
     },
   ],
   offlineMaterialIds: ['mat-1'],
+  readAnnouncementIds: [],
   currentUser: null,
 };
 

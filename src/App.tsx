@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   BookmarkCheck,
   BookOpen,
   Cloud,
@@ -10,8 +11,9 @@ import {
   Moon,
   Settings,
   Sun,
+  X,
 } from 'lucide-react';
-import { Lang, Material } from './types';
+import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
 import { isCloudConfigured } from './lib/supabase';
 import {
@@ -25,6 +27,7 @@ import {
   cloudUpdateInvite,
   cloudUpdateMaterialAiSummary,
   fetchCloudSnapshot,
+  subscribeToLiveChanges,
 } from './lib/cloud';
 import { AppState, loadState, saveState } from './lib/store';
 import { AuthGate } from './components/AuthGate';
@@ -41,13 +44,53 @@ export function App() {
   const [dark, setDark] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<Tab>('courses');
   const [openMaterialId, setOpenMaterialId] = useState<string | null>(null);
+  const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
+  );
 
   const dict = t(lang);
+  const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
 
   useEffect(() => {
     saveState(state);
   }, [state]);
 
+  useEffect(() => {
+    knownAnnouncementIdsRef.current = new Set(state.announcements.map((a) => a.id));
+  }, [state.announcements]);
+
+  const notifyUserOfAnnouncement = useCallback(
+    (ann: Announcement) => {
+      setToastAnnouncement(ann);
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          const notif = new Notification(`${dict.newAnnouncementToast}: ${ann.title}`, {
+            body: ann.body.slice(0, 140),
+            icon: '/icon.svg',
+            tag: `enghub-ann-${ann.id}`,
+          });
+          notif.onclick = () => {
+            window.focus();
+            setActiveTab('announcements');
+            notif.close();
+          };
+        } catch {
+          // Ignore environments that block direct Notification constructor
+        }
+      }
+    },
+    [dict.newAnnouncementToast]
+  );
+
+  // Auto-hide toast after 7 seconds
+  useEffect(() => {
+    if (!toastAnnouncement) return;
+    const timer = window.setTimeout(() => setToastAnnouncement(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [toastAnnouncement]);
+
+  // Initial cloud snapshot
   useEffect(() => {
     if (!isCloudConfigured) return;
     let cancelled = false;
@@ -68,6 +111,53 @@ export function App() {
     };
   }, []);
 
+  // Realtime + polling fallback for all cloud tables
+  useEffect(() => {
+    if (!isCloudConfigured) return;
+
+    const syncSnapshot = async () => {
+      const snapshot = await fetchCloudSnapshot();
+      if (!snapshot) return;
+      const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id));
+      newOnes.forEach((a) => knownAnnouncementIdsRef.current.add(a.id));
+      setState((prev) => ({
+        ...prev,
+        settings: snapshot.settings ?? prev.settings,
+        inviteCodes: snapshot.inviteCodes,
+        subjects: snapshot.subjects,
+        materials: snapshot.materials,
+        comments: snapshot.comments,
+        announcements: snapshot.announcements,
+      }));
+      if (newOnes.length > 0) {
+        notifyUserOfAnnouncement(newOnes[0]);
+      }
+    };
+
+    const handleIncomingAnnouncement = (incoming: Announcement) => {
+      if (knownAnnouncementIdsRef.current.has(incoming.id)) return;
+      knownAnnouncementIdsRef.current.add(incoming.id);
+      setState((prev) => ({
+        ...prev,
+        announcements: [incoming, ...prev.announcements.filter((a) => a.id !== incoming.id)],
+      }));
+      notifyUserOfAnnouncement(incoming);
+    };
+
+    const unsubscribe = subscribeToLiveChanges(handleIncomingAnnouncement, () => {
+      void syncSnapshot();
+    });
+
+    const pollInterval = window.setInterval(() => {
+      void syncSnapshot();
+    }, 25000);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(pollInterval);
+    };
+  }, [notifyUserOfAnnouncement]);
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -78,6 +168,35 @@ export function App() {
   }, [dark]);
 
   const toggleLang = () => setLang((l) => (l === 'ar' ? 'en' : 'ar'));
+
+  const requestNotifPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    const res = await Notification.requestPermission();
+    setNotifPermission(res);
+  };
+
+  const unreadAnnouncementsCount = useMemo(() => {
+    const userStage = state.currentUser?.stage;
+    return state.announcements.filter((a) => {
+      const relevant = a.stage === null || !userStage || a.stage === userStage;
+      return relevant && !state.readAnnouncementIds.includes(a.id);
+    }).length;
+  }, [state.announcements, state.readAnnouncementIds, state.currentUser?.stage]);
+
+  const markAnnouncementRead = (id: string) => {
+    setState((prev) =>
+      prev.readAnnouncementIds.includes(id)
+        ? prev
+        : { ...prev, readAnnouncementIds: [...prev.readAnnouncementIds, id] }
+    );
+  };
+
+  const markAllAnnouncementsRead = () => {
+    setState((prev) => ({
+      ...prev,
+      readAnnouncementIds: Array.from(new Set([...prev.readAnnouncementIds, ...prev.announcements.map((a) => a.id)])),
+    }));
+  };
 
   if (!state.currentUser) {
     return (
@@ -105,9 +224,14 @@ export function App() {
 
   const openMaterial: Material | undefined = state.materials.find((m) => m.id === openMaterialId);
 
-  const navItems: { id: Tab; label: string; icon: React.ReactNode; adminOnly?: boolean }[] = [
+  const navItems: { id: Tab; label: string; icon: React.ReactNode; badge?: number; adminOnly?: boolean }[] = [
     { id: 'courses', label: dict.courses, icon: <BookOpen size={18} /> },
-    { id: 'announcements', label: dict.announcements, icon: <Megaphone size={18} /> },
+    {
+      id: 'announcements',
+      label: dict.announcements,
+      icon: <Megaphone size={18} />,
+      badge: unreadAnnouncementsCount > 0 ? unreadAnnouncementsCount : undefined,
+    },
     { id: 'offline', label: dict.offlineSaved, icon: <BookmarkCheck size={18} /> },
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
@@ -118,23 +242,21 @@ export function App() {
     <div className="app-shell">
       {/* Desktop Sidebar */}
       <aside className="sidebar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px 16px' }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              background: 'var(--primary)',
-              color: '#fff',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            <GraduationCap size={22} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 8px 18px' }}>
+          <div className="brand-badge">
+            <GraduationCap size={23} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>{dict.appName}</div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em' }}>{dict.appName}</div>
+            <div
+              style={{
+                fontSize: '0.76rem',
+                color: 'var(--text-muted)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
               {lang === 'ar' ? state.settings.collegeNameAr : state.settings.collegeNameEn}
             </div>
           </div>
@@ -147,16 +269,31 @@ export function App() {
             className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
             onClick={() => setActiveTab(item.id)}
           >
-            {item.icon}
-            <span>{item.label}</span>
+            <span className="nav-item-main">
+              {item.icon}
+              <span>{item.label}</span>
+            </span>
+            {item.badge !== undefined && <span className="unread-pill">{item.badge}</span>}
           </button>
         ))}
 
-        <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '0.82rem', padding: '0 8px 8px', color: 'var(--text-muted)' }}>
-            <strong style={{ display: 'block', color: 'var(--text)' }}>{state.currentUser.fullName}</strong>
+        <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+          <div
+            style={{
+              fontSize: '0.82rem',
+              padding: '10px 12px',
+              marginBottom: 8,
+              borderRadius: 12,
+              background: 'var(--surface-2)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <strong style={{ display: 'block', color: 'var(--text)', fontSize: '0.9rem' }}>
+              {state.currentUser.fullName}
+            </strong>
             <span>
-              {state.currentUser.role === 'admin' ? dict.roleAdmin : dict.roleStudent} • {dict.stageNames[state.currentUser.stage - 1]}
+              {state.currentUser.role === 'admin' ? dict.roleAdmin : dict.roleStudent} •{' '}
+              {dict.stageNames[state.currentUser.stage - 1]}
             </span>
           </div>
           <button
@@ -165,8 +302,10 @@ export function App() {
             style={{ color: 'var(--danger)' }}
             onClick={() => setState((p) => ({ ...p, currentUser: null }))}
           >
-            <LogOut size={18} />
-            <span>{dict.logout}</span>
+            <span className="nav-item-main">
+              <LogOut size={18} />
+              <span>{dict.logout}</span>
+            </span>
           </button>
         </div>
       </aside>
@@ -175,7 +314,15 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div style={{ minWidth: 0 }}>
-            <strong style={{ display: 'block', fontSize: '1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <strong
+              style={{
+                display: 'block',
+                fontSize: '1rem',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
               {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
             </strong>
             <small style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)', fontSize: '0.75rem' }}>
@@ -185,15 +332,95 @@ export function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {unreadAnnouncementsCount > 0 ? (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setActiveTab('announcements')}
+                style={{
+                  background: 'var(--danger-soft)',
+                  color: 'var(--danger)',
+                  borderColor: 'rgba(239, 68, 68, 0.3)',
+                  fontWeight: 700,
+                }}
+              >
+                <Bell size={16} />
+                <span>
+                  {lang === 'ar'
+                    ? `لديك ${unreadAnnouncementsCount} تبليغ غير مقروء`
+                    : `${unreadAnnouncementsCount} unread notice${unreadAnnouncementsCount > 1 ? 's' : ''}`}
+                </span>
+                <span className="unread-pill">{unreadAnnouncementsCount}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={() => setActiveTab('announcements')}
+                aria-label={dict.announcements}
+                title={dict.announcements}
+              >
+                <Bell size={17} />
+              </button>
+            )}
             <button type="button" className="btn" onClick={toggleLang}>
               <Languages size={16} />
               {lang === 'ar' ? 'EN' : 'عربي'}
             </button>
-            <button type="button" className="btn" onClick={() => setDark((d) => !d)} aria-label="Theme">
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
+            <button type="button" className="btn btn-icon" onClick={() => setDark((d) => !d)} aria-label="Theme">
+              {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
           </div>
         </header>
+
+        {/* Live Announcement Toast */}
+        {toastAnnouncement && (
+          <div className="toast-container">
+            <div className="toast-card">
+              <div className="icon-box" style={{ width: 36, height: 36, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                <Megaphone size={18} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary)', marginBottom: 2 }}>
+                  {dict.newAnnouncementToast}
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: 2 }}>{toastAnnouncement.title}</div>
+                <div
+                  style={{
+                    fontSize: '0.82rem',
+                    color: 'var(--text-muted)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {toastAnnouncement.body}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ marginTop: 8, padding: '5px 12px', fontSize: '0.78rem' }}
+                  onClick={() => {
+                    markAnnouncementRead(toastAnnouncement.id);
+                    setToastAnnouncement(null);
+                    setActiveTab('announcements');
+                  }}
+                >
+                  {lang === 'ar' ? 'فتح التبليغ' : 'View'}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                style={{ width: 28, height: 28 }}
+                onClick={() => setToastAnnouncement(null)}
+                aria-label="Close"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
 
         <main className="content-wrap">
           {activeTab === 'courses' && (
@@ -245,11 +472,18 @@ export function App() {
               announcements={state.announcements}
               settings={state.settings}
               currentUser={state.currentUser}
+              readIds={state.readAnnouncementIds}
+              notifPermission={notifPermission}
+              onRequestNotifPermission={requestNotifPermission}
+              onMarkRead={markAnnouncementRead}
+              onMarkAllRead={markAllAnnouncementsRead}
               onAddAnnouncement={(ann) => {
                 const nextAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+                knownAnnouncementIdsRef.current.add(nextAnn.id);
                 setState((p) => ({
                   ...p,
                   announcements: [nextAnn, ...p.announcements],
+                  readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
                 }));
                 void cloudAddAnnouncement(nextAnn);
               }}
@@ -309,6 +543,22 @@ export function App() {
           >
             {item.icon}
             <span>{item.label}</span>
+            {item.badge !== undefined && (
+              <span
+                className="unread-pill"
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  insetInlineEnd: '22%',
+                  minWidth: 17,
+                  height: 17,
+                  fontSize: '0.65rem',
+                  padding: '0 4px',
+                }}
+              >
+                {item.badge}
+              </span>
+            )}
           </button>
         ))}
       </nav>

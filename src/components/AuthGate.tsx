@@ -86,24 +86,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         padding: 20,
       }}
     >
-      <div className="card" style={{ maxWidth: 460, width: '100%', padding: 28 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                background: 'var(--primary)',
-                color: '#fff',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
+      <div className="card" style={{ maxWidth: 460, width: '100%', padding: 30 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="brand-badge" style={{ width: 46, height: 46 }}>
               <GraduationCap size={24} />
             </div>
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{dict.appName}</h1>
+              <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>{dict.appName}</h1>
               <small style={{ color: 'var(--text-muted)' }}>
                 {lang === 'ar' ? settings.departmentNameAr : settings.departmentNameEn}
               </small>

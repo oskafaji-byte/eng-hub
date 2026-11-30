@@ -119,3 +119,18 @@ create policy "Public write comments" on public.comments for all using (true) wi
 
 create policy "Public read announcements" on public.announcements for select using (true);
 create policy "Public write announcements" on public.announcements for all using (true) with check (true);
+
+-- تفعيل البث اللحظي لجميع الجداول (Realtime)
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array['announcements', 'subjects', 'materials', 'comments', 'platform_settings'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = tbl
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    end if;
+  end loop;
+end $$;

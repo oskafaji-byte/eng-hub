@@ -152,9 +152,25 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   };
 
   const renderIcon = (type: MaterialFileType) => {
-    if (type === 'image') return <ImageIcon size={20} color="#0ea5e9" />;
-    if (type === 'link') return <LinkIcon size={20} color="#8b5cf6" />;
-    return <FileText size={20} color="#2563eb" />;
+    if (type === 'image') {
+      return (
+        <div className="icon-box" style={{ width: 36, height: 36, background: 'rgba(14, 165, 233, 0.14)', color: '#0ea5e9' }}>
+          <ImageIcon size={18} />
+        </div>
+      );
+    }
+    if (type === 'link') {
+      return (
+        <div className="icon-box" style={{ width: 36, height: 36, background: 'rgba(139, 92, 246, 0.14)', color: '#8b5cf6' }}>
+          <LinkIcon size={18} />
+        </div>
+      );
+    }
+    return (
+      <div className="icon-box" style={{ width: 36, height: 36, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+        <FileText size={18} />
+      </div>
+    );
   };
 
   // Offline Saved View
@@ -171,8 +187,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           {visibleMaterials.map((mat) => (
             <div
               key={mat.id}
-              className="card"
-              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}
+              className="card card-interactive"
+              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               onClick={() => onOpenMaterial(mat)}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -223,3 +223,56 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
     created_at: ann.createdAt,
   });
 }
+
+export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('announcements')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error || !data) return null;
+  return data.map((r) => ({
+    id: r.id,
+    title: r.title,
+    body: r.body,
+    priority: r.priority,
+    stage: r.stage,
+    isPinned: r.is_pinned,
+    createdAt: r.created_at,
+  }));
+}
+
+export function subscribeToLiveChanges(
+  onNewAnnouncement: (ann: Announcement) => void,
+  onAnyChange: () => void
+): () => void {
+  if (!supabase) return () => {};
+  const channel = supabase
+    .channel('enghub-live-sync')
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'announcements' },
+      (payload) => {
+        const r = payload.new as Record<string, unknown>;
+        if (!r || !r.id) return;
+        onNewAnnouncement({
+          id: String(r.id),
+          title: String(r.title ?? ''),
+          body: String(r.body ?? ''),
+          priority: (r.priority as Announcement['priority']) ?? 'general',
+          stage: typeof r.stage === 'number' ? r.stage : null,
+          isPinned: Boolean(r.is_pinned),
+          createdAt: String(r.created_at ?? new Date().toISOString()),
+        });
+      }
+    )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects' }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => onAnyChange())
+    .subscribe();
+
+  return () => {
+    void supabase?.removeChannel(channel);
+  };
+}
