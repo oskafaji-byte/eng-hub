@@ -20,7 +20,8 @@ import { t } from '../i18n';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 
 function renderInlineBold(line: string): React.ReactNode {
-  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  const cleaned = line.replace(/`([^`]+)`/g, '$1');
+  const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) =>
     part.startsWith('**') && part.endsWith('**') ? (
       <strong key={idx}>{part.slice(2, -2)}</strong>
@@ -37,11 +38,18 @@ function renderFormattedAiText(text: string): React.ReactNode {
     if (line === '---' || line === '***') {
       return <hr key={idx} style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '8px 0' }} />;
     }
-    if (line.startsWith('### ') || line.startsWith('## ') || line.startsWith('# ')) {
-      const heading = line.replace(/^#{1,3}\s+/, '');
+    if (/^#{1,6}\s+/.test(line)) {
+      const heading = line.replace(/^#{1,6}\s+/, '').replace(/\*\*/g, '');
       return (
         <div key={idx} style={{ fontWeight: 800, color: 'var(--primary)', marginTop: 8, marginBottom: 4 }}>
-          {renderInlineBold(heading)}
+          {heading}
+        </div>
+      );
+    }
+    if (line.startsWith('* ')) {
+      return (
+        <div key={idx} style={{ marginBottom: 3, paddingInlineStart: 8 }}>
+          • {renderInlineBold(line.slice(2))}
         </div>
       );
     }

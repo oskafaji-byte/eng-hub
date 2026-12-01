@@ -192,10 +192,10 @@ export async function generateMaterialAiSummary(material: Material, lang: Lang):
 الوصف/الملاحظات: ${material.description || 'لا يوجد'}
 الوسوم: ${material.tags.join(', ') || 'لا توجد'}
 
-اكتب باللغة العربية الواضحة وبنقاط منظمة:
-1) 📌 الملخص المركز لأهم أفكار المحاضرة.
-2) 📐 أهم القوانين أو المفاهيم الأساسية المذكورة.
-3) 📝 اختبار سريع من 3 أسئلة اختيار من متعدد (MCQ) مع الإجابة الصحيحة وشرح مختصر لكل سؤال.`
+اكتب باللغة العربية الواضحة وبنقاط منظمة ومختصرة حتى تكتمل كل الأقسام:
+1) الملخص المركز لأهم أفكار المحاضرة (3 إلى 5 نقاط).
+2) أهم القوانين أو المفاهيم الأساسية (اكتب المعادلات بصيغة نصية واضحة مثل V = I * R بدون رموز LaTeX مثل $$ أو \\frac).
+3) اختبار سريع من 3 أسئلة اختيار من متعدد (MCQ) مع الإجابة الصحيحة وشرح من سطر واحد لكل سؤال.`
       : `You are a smart engineering academic assistant. Analyze the attached lecture/file carefully.
 Title: ${material.title}
 Notes: ${material.description || 'None'}
