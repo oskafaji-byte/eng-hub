@@ -48,6 +48,7 @@ export function App() {
   const [dark, setDark] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<Tab>('courses');
   const [openMaterialId, setOpenMaterialId] = useState<string | null>(null);
+  const [openInEditMode, setOpenInEditMode] = useState<boolean>(false);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
@@ -546,7 +547,23 @@ export function App() {
                 }));
                 void trackOperation('حفظ ملف', 'Save Material', cloudAddMaterial(nextMat));
               }}
-              onOpenMaterial={(mat) => setOpenMaterialId(mat.id)}
+              onOpenMaterial={(mat) => {
+                setOpenInEditMode(false);
+                setOpenMaterialId(mat.id);
+              }}
+              onEditMaterial={(mat) => {
+                setOpenInEditMode(true);
+                setOpenMaterialId(mat.id);
+              }}
+              onDeleteMaterial={(materialId) => {
+                const target = state.materials.find((m) => m.id === materialId);
+                setState((p) => ({
+                  ...p,
+                  materials: p.materials.filter((m) => m.id !== materialId),
+                  offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
+                }));
+                void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
+              }}
             />
           )}
 
@@ -561,7 +578,23 @@ export function App() {
               onlyOffline
               onAddSubject={() => {}}
               onAddMaterial={() => {}}
-              onOpenMaterial={(mat) => setOpenMaterialId(mat.id)}
+              onOpenMaterial={(mat) => {
+                setOpenInEditMode(false);
+                setOpenMaterialId(mat.id);
+              }}
+              onEditMaterial={(mat) => {
+                setOpenInEditMode(true);
+                setOpenMaterialId(mat.id);
+              }}
+              onDeleteMaterial={(materialId) => {
+                const target = state.materials.find((m) => m.id === materialId);
+                setState((p) => ({
+                  ...p,
+                  materials: p.materials.filter((m) => m.id !== materialId),
+                  offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
+                }));
+                void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
+              }}
             />
           )}
 
@@ -672,7 +705,11 @@ export function App() {
           isOfflineSaved={state.offlineMaterialIds.includes(openMaterial.id)}
           currentUser={state.currentUser}
           activeCategories={state.settings.activeCategories}
-          onClose={() => setOpenMaterialId(null)}
+          initialEditMode={openInEditMode}
+          onClose={() => {
+            setOpenMaterialId(null);
+            setOpenInEditMode(false);
+          }}
           onToggleOffline={(id) =>
             setState((p) => ({
               ...p,

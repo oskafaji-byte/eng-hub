@@ -7,7 +7,9 @@ import {
   FolderPlus,
   Image as ImageIcon,
   Link as LinkIcon,
+  Pencil,
   Search,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -35,6 +37,8 @@ interface CoursesViewProps {
   onAddSubject: (sub: Omit<Subject, 'id'>) => void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
+  onEditMaterial?: (mat: Material) => void;
+  onDeleteMaterial?: (id: string) => void;
 }
 
 export const CoursesView: React.FC<CoursesViewProps> = ({
@@ -48,6 +52,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   onAddSubject,
   onAddMaterial,
   onOpenMaterial,
+  onEditMaterial,
+  onDeleteMaterial,
 }) => {
   const dict = t(lang);
   const [selectedStage, setSelectedStage] = useState<number>(settings.defaultStage);
@@ -55,6 +61,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [search, setSearch] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>('all');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [newSubCode, setNewSubCode] = useState('');
@@ -434,15 +441,66 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           {visibleMaterials.map((mat) => (
             <div
               key={mat.id}
-              className="card"
-              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10 }}
+              className="card card-interactive"
+              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               onClick={() => onOpenMaterial(mat)}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   {renderIcon(mat.fileType)}
                   <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
                 </div>
+                {currentUser.role === 'admin' && (
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {confirmDeleteId === mat.id ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
+                          onClick={() => {
+                            onDeleteMaterial?.(mat.id);
+                            setConfirmDeleteId(null);
+                          }}
+                        >
+                          {lang === 'ar' ? 'تأكيد' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          style={{ width: 30, height: 30 }}
+                          title={lang === 'ar' ? 'تعديل' : 'Edit'}
+                          onClick={() => onEditMaterial?.(mat)}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          style={{ width: 30, height: 30, color: 'var(--danger)' }}
+                          title={lang === 'ar' ? 'حذف' : 'Delete'}
+                          onClick={() => setConfirmDeleteId(mat.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
               {mat.description && (
                 <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{mat.description}</p>

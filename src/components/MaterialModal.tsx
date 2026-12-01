@@ -22,6 +22,7 @@ interface MaterialModalProps {
   isOfflineSaved: boolean;
   currentUser: UserProfile;
   activeCategories?: MaterialCategory[];
+  initialEditMode?: boolean;
   onClose: () => void;
   onToggleOffline: (id: string) => void;
   onAddComment: (materialId: string, body: string) => void;
@@ -39,6 +40,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   isOfflineSaved,
   currentUser,
   activeCategories = ALL_MATERIAL_CATEGORIES,
+  initialEditMode = false,
   onClose,
   onToggleOffline,
   onAddComment,
@@ -50,7 +52,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const dict = t(lang);
   const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(initialEditMode);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editTitle, setEditTitle] = useState(material.title);
   const [editSubjectId, setEditSubjectId] = useState(material.subjectId);
@@ -127,7 +129,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             <Sparkles size={16} />
             {aiLoading ? '...' : dict.generateAiSummary}
           </button>
-          {currentUser.role !== 'student' && (
+          {currentUser.role === 'admin' && (
             <>
               <button
                 type="button"
