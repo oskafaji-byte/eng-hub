@@ -136,7 +136,7 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
         contents: [{ role: 'user', parts }],
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 4096,
+          maxOutputTokens: 8192,
         },
       }),
     });
