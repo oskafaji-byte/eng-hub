@@ -233,6 +233,25 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
   });
 }
 
+export async function cloudUpdateAnnouncement(
+  id: string,
+  patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
+): Promise<void> {
+  if (!supabase) return;
+  const payload: Record<string, unknown> = {};
+  if (patch.title !== undefined) payload.title = patch.title;
+  if (patch.body !== undefined) payload.body = patch.body;
+  if (patch.priority !== undefined) payload.priority = patch.priority;
+  if (patch.stage !== undefined) payload.stage = patch.stage;
+  if (patch.isPinned !== undefined) payload.is_pinned = patch.isPinned;
+  await supabase.from('announcements').update(payload).eq('id', id);
+}
+
+export async function cloudDeleteAnnouncement(id: string): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('announcements').delete().eq('id', id);
+}
+
 export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
@@ -275,6 +294,8 @@ export function subscribeToLiveChanges(
         });
       }
     )
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'announcements' }, () => onAnyChange())
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'announcements' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => onAnyChange())

@@ -25,9 +25,11 @@ import {
   cloudAddMaterial,
   cloudAddSubject,
   cloudCreateInvite,
+  cloudDeleteAnnouncement,
   cloudDeleteMaterial,
   cloudSaveSettings,
   cloudTogglePinComment,
+  cloudUpdateAnnouncement,
   cloudUpdateInvite,
   cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
@@ -643,6 +645,43 @@ export function App() {
                   readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
                 }));
                 void trackOperation('نشر تبليغ', 'Post Notice', cloudAddAnnouncement(nextAnn));
+              }}
+              onUpdateAnnouncement={(annId, patch) => {
+                setState((p) => ({
+                  ...p,
+                  announcements: p.announcements.map((a) => (a.id === annId ? { ...a, ...patch } : a)),
+                }));
+                void trackOperation('تعديل تبليغ', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
+              }}
+              onDeleteAnnouncement={(annId) => {
+                setState((p) => ({
+                  ...p,
+                  announcements: p.announcements.filter((a) => a.id !== annId),
+                  readAnnouncementIds: p.readAnnouncementIds.filter((id) => id !== annId),
+                }));
+                void trackOperation('حذف تبليغ', 'Delete Notice', cloudDeleteAnnouncement(annId));
+              }}
+              onResendAnnouncement={(ann) => {
+                const freshAnn = {
+                  title: ann.title,
+                  body: ann.body,
+                  priority: ann.priority,
+                  stage: ann.stage,
+                  isPinned: ann.isPinned,
+                  id: crypto.randomUUID(),
+                  createdAt: new Date().toISOString(),
+                };
+                knownAnnouncementIdsRef.current.add(freshAnn.id);
+                setState((p) => ({
+                  ...p,
+                  announcements: [freshAnn, ...p.announcements.filter((a) => a.id !== ann.id)],
+                  readAnnouncementIds: [...p.readAnnouncementIds.filter((id) => id !== ann.id), freshAnn.id],
+                }));
+                void trackOperation(
+                  'إعادة إرسال تبليغ',
+                  'Resend Notice',
+                  Promise.all([cloudDeleteAnnouncement(ann.id), cloudAddAnnouncement(freshAnn)])
+                );
               }}
             />
           )}

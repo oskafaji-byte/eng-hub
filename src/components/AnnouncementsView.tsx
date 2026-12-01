@@ -5,13 +5,19 @@ import {
   BellOff,
   BellRing,
   CalendarClock,
+  Check,
   CheckCheck,
   Clock,
+  Copy,
   FileWarning,
   Megaphone,
+  Pencil,
   Pin,
+  PinOff,
   Plus,
+  Send,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile } from '../types';
 import { t } from '../i18n';
@@ -28,6 +34,12 @@ interface AnnouncementsViewProps {
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
   onAddAnnouncement: (ann: Omit<Announcement, 'id' | 'createdAt'>) => void;
+  onUpdateAnnouncement: (
+    id: string,
+    patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
+  ) => void;
+  onDeleteAnnouncement: (id: string) => void;
+  onResendAnnouncement: (ann: Announcement) => void;
 }
 
 const PRIORITY_STYLES: Record<
@@ -71,20 +83,37 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onMarkRead,
   onMarkAllRead,
   onAddAnnouncement,
+  onUpdateAnnouncement,
+  onDeleteAnnouncement,
+  onResendAnnouncement,
 }) => {
   const dict = t(lang);
   const [showForm, setShowForm] = useState(false);
   const [stageFilter, setStageFilter] = useState<'all' | 'mine'>('all');
+  const [priorityFilter, setPriorityFilter] = useState<'all' | AnnouncementPriority>('all');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<AnnouncementPriority>('general');
   const [stage, setStage] = useState<string>('all');
   const [isPinned, setIsPinned] = useState(false);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [editPriority, setEditPriority] = useState<AnnouncementPriority>('general');
+  const [editStage, setEditStage] = useState<string>('all');
+  const [editPinned, setEditPinned] = useState(false);
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [resentId, setResentId] = useState<string | null>(null);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showForm) {
-        setShowForm(false);
+      if (e.key === 'Escape') {
+        if (confirmDeleteId) setConfirmDeleteId(null);
+        else if (editingId) setEditingId(null);
+        else if (showForm) setShowForm(false);
         return;
       }
       if (!isTypingTarget(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -96,13 +125,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showForm, currentUser.role]);
+  }, [showForm, editingId, confirmDeleteId, currentUser.role]);
 
   const filteredAndSorted = useMemo(() => {
     return [...announcements]
       .filter((a) => {
-        if (stageFilter === 'mine') {
-          return a.stage === null || a.stage === currentUser.stage;
+        if (stageFilter === 'mine' && a.stage !== null && a.stage !== currentUser.stage) {
+          return false;
+        }
+        if (priorityFilter !== 'all' && a.priority !== priorityFilter) {
+          return false;
         }
         return true;
       })
@@ -110,7 +142,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
-  }, [announcements, stageFilter, currentUser.stage]);
+  }, [announcements, stageFilter, priorityFilter, currentUser.stage]);
 
   const unreadCount = useMemo(
     () => announcements.filter((a) => !readIds.includes(a.id)).length,
@@ -131,6 +163,39 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setBody('');
     setIsPinned(false);
     setShowForm(false);
+  };
+
+  const startEditing = (ann: Announcement) => {
+    setEditingId(ann.id);
+    setEditTitle(ann.title);
+    setEditBody(ann.body);
+    setEditPriority(ann.priority);
+    setEditStage(ann.stage ? String(ann.stage) : 'all');
+    setEditPinned(ann.isPinned);
+    setConfirmDeleteId(null);
+  };
+
+  const handleSaveEdit = (e: React.FormEvent, id: string) => {
+    e.preventDefault();
+    if (!editTitle.trim() || !editBody.trim()) return;
+    onUpdateAnnouncement(id, {
+      title: editTitle.trim(),
+      body: editBody.trim(),
+      priority: editPriority,
+      stage: editStage === 'all' ? null : Number(editStage),
+      isPinned: editPinned,
+    });
+    setEditingId(null);
+  };
+
+  const handleCopy = async (ann: Announcement) => {
+    try {
+      await navigator.clipboard.writeText(`${ann.title}\n\n${ann.body}`);
+      setCopiedId(ann.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // Ignore clipboard errors
+    }
   };
 
   const formatTime = (iso: string) => {
@@ -159,8 +224,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             </div>
             <small style={{ color: 'var(--text-muted)' }}>
               {lang === 'ar'
-                ? 'تنبيهات فورية وتبليغات رسمية منظمة حسب المرحلة'
-                : 'Live official notices organized by academic stage'}
+                ? 'تنبيهات فورية وتبليغات رسمية منظمة حسب المرحلة والأهمية'
+                : 'Live official notices organized by stage and priority'}
             </small>
           </div>
         </div>
@@ -226,22 +291,37 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
       )}
 
-      {/* Stage Filter Pills */}
-      <div className="stage-tabs" style={{ marginBottom: 4 }}>
-        <button
-          type="button"
-          className={`stage-pill ${stageFilter === 'all' ? 'active' : ''}`}
-          onClick={() => setStageFilter('all')}
-        >
-          {dict.allStages} ({announcements.length})
-        </button>
-        <button
-          type="button"
-          className={`stage-pill ${stageFilter === 'mine' ? 'active' : ''}`}
-          onClick={() => setStageFilter('mine')}
-        >
-          {dict.myStageOnly} ({dict.stageNames[currentUser.stage - 1]})
-        </button>
+      {/* Stage & Priority Filter Pills */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="stage-tabs" style={{ marginBottom: 0 }}>
+          <button
+            type="button"
+            className={`stage-pill ${stageFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setStageFilter('all')}
+          >
+            {dict.allStages} ({announcements.length})
+          </button>
+          <button
+            type="button"
+            className={`stage-pill ${stageFilter === 'mine' ? 'active' : ''}`}
+            onClick={() => setStageFilter('mine')}
+          >
+            {dict.myStageOnly} ({dict.stageNames[currentUser.stage - 1]})
+          </button>
+        </div>
+
+        <div className="stage-tabs" style={{ marginBottom: 0 }}>
+          {(['all', 'urgent', 'exam', 'schedule', 'general'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={`stage-pill ${priorityFilter === p ? 'active' : ''}`}
+              onClick={() => setPriorityFilter(p)}
+            >
+              {p === 'all' ? (lang === 'ar' ? 'كل الأولويات' : 'All Priorities') : dict.priorities[p]}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Compose Announcement Form */}
@@ -297,6 +377,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               {lang === 'ar' ? 'إلغاء' : 'Cancel'}
             </button>
             <button type="submit" className="btn btn-primary">
+              <Send size={15} />
               {dict.postAnnouncement}
             </button>
           </div>
@@ -306,59 +387,245 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       {/* Announcements List */}
       {filteredAndSorted.length === 0 && (
         <div className="card" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 32 }}>
-          {lang === 'ar' ? 'لا توجد تبليغات في هذا القسم حالياً.' : 'No announcements here yet.'}
+          {lang === 'ar' ? 'لا توجد تبليغات مطابقة في هذا القسم حالياً.' : 'No matching announcements here yet.'}
         </div>
       )}
 
       {filteredAndSorted.map((ann) => {
         const pStyle = PRIORITY_STYLES[ann.priority];
         const isUnread = !readIds.includes(ann.id);
+        const isEditingThis = editingId === ann.id;
+
         return (
           <div
             key={ann.id}
-            className="card card-interactive"
-            onClick={() => isUnread && onMarkRead(ann.id)}
+            className="card"
+            onClick={() => isUnread && !isEditingThis && onMarkRead(ann.id)}
             style={{
               borderInlineStart: `4px solid ${ann.isPinned ? 'var(--primary)' : pStyle.border}`,
-              background: isUnread ? 'var(--surface)' : undefined,
-              boxShadow: isUnread ? '0 8px 26px rgba(79, 70, 229, 0.12)' : undefined,
+              boxShadow: isUnread ? '0 8px 26px rgba(79, 70, 229, 0.14)' : undefined,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div className="icon-box" style={{ width: 34, height: 34, borderRadius: 10, background: pStyle.bg, color: pStyle.color }}>
-                  {pStyle.icon}
-                </div>
-                {ann.isPinned && <Pin size={16} color="var(--primary)" />}
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>{ann.title}</h3>
-                {isUnread && (
-                  <span
-                    className="badge"
-                    style={{
-                      background: 'var(--danger)',
-                      color: '#fff',
-                      fontSize: '0.7rem',
-                    }}
+            {isEditingThis ? (
+              <form
+                onSubmit={(e) => handleSaveEdit(e, ann.id)}
+                onClick={(e) => e.stopPropagation()}
+                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              >
+                <input
+                  className="input"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  required
+                />
+                <textarea
+                  className="textarea"
+                  rows={3}
+                  value={editBody}
+                  onChange={(e) => setEditBody(e.target.value)}
+                  required
+                />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  <select
+                    className="select"
+                    style={{ flex: 1, minWidth: 150 }}
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value as AnnouncementPriority)}
                   >
-                    <Sparkles size={11} />
-                    {dict.newBadge}
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <span className="badge" style={{ background: pStyle.bg, color: pStyle.color }}>
-                  {dict.priorities[ann.priority]}
-                </span>
-                <span className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
-                  {ann.stage ? dict.stageNames[ann.stage - 1] : dict.allStages}
-                </span>
-              </div>
-            </div>
-            <p style={{ margin: '0 0 10px', whiteSpace: 'pre-line', color: 'var(--text)', lineHeight: 1.7 }}>{ann.body}</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              <Clock size={13} />
-              <span>{formatTime(ann.createdAt)}</span>
-            </div>
+                    <option value="general">{dict.priorities.general}</option>
+                    <option value="urgent">{dict.priorities.urgent}</option>
+                    <option value="exam">{dict.priorities.exam}</option>
+                    <option value="schedule">{dict.priorities.schedule}</option>
+                  </select>
+                  <select
+                    className="select"
+                    style={{ flex: 1, minWidth: 150 }}
+                    value={editStage}
+                    onChange={(e) => setEditStage(e.target.value)}
+                  >
+                    <option value="all">{dict.allStages}</option>
+                    {settings.activeStages.map((s) => (
+                      <option key={s} value={s}>
+                        {dict.stageNames[s - 1]}
+                      </option>
+                    ))}
+                  </select>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 600 }}>
+                    <input type="checkbox" checked={editPinned} onChange={(e) => setEditPinned(e.target.checked)} />
+                    <span>{dict.pinTop}</span>
+                  </label>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <button type="button" className="btn" onClick={() => setEditingId(null)}>
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    <Check size={15} />
+                    {lang === 'ar' ? 'حفظ التعديل' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    marginBottom: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div
+                      className="icon-box"
+                      style={{ width: 36, height: 36, borderRadius: 10, background: pStyle.bg, color: pStyle.color }}
+                    >
+                      {pStyle.icon}
+                    </div>
+                    {ann.isPinned && <Pin size={16} color="var(--primary)" />}
+                    <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700 }}>{ann.title}</h3>
+                    {isUnread && (
+                      <span
+                        className="badge"
+                        style={{
+                          background: 'var(--danger)',
+                          color: '#fff',
+                          fontSize: '0.7rem',
+                        }}
+                      >
+                        <Sparkles size={11} />
+                        {dict.newBadge}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <span className="badge" style={{ background: pStyle.bg, color: pStyle.color }}>
+                      {dict.priorities[ann.priority]}
+                    </span>
+                    <span className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
+                      {ann.stage ? dict.stageNames[ann.stage - 1] : dict.allStages}
+                    </span>
+                  </div>
+                </div>
+
+                <p style={{ margin: '0 0 12px', whiteSpace: 'pre-line', color: 'var(--text)', lineHeight: 1.8 }}>
+                  {ann.body}
+                </p>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    paddingTop: 10,
+                    borderTop: '1px solid var(--border)',
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    <Clock size={13} />
+                    <span>{formatTime(ann.createdAt)}</span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                      onClick={() => void handleCopy(ann)}
+                    >
+                      {copiedId === ann.id ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
+                      {copiedId === ann.id ? (lang === 'ar' ? 'تم النسخ' : 'Copied') : lang === 'ar' ? 'نسخ' : 'Copy'}
+                    </button>
+
+                    {currentUser.role === 'admin' && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                          onClick={() => onUpdateAnnouncement(ann.id, { isPinned: !ann.isPinned })}
+                        >
+                          {ann.isPinned ? <PinOff size={13} /> : <Pin size={13} />}
+                          {ann.isPinned ? (lang === 'ar' ? 'إلغاء التثبيت' : 'Unpin') : lang === 'ar' ? 'تثبيت' : 'Pin'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.78rem', color: 'var(--primary)' }}
+                          onClick={() => {
+                            onResendAnnouncement(ann);
+                            setResentId(ann.id);
+                            setTimeout(() => setResentId(null), 2200);
+                          }}
+                        >
+                          <Send size={13} />
+                          {resentId === ann.id
+                            ? lang === 'ar'
+                              ? 'تمت إعادة الإرسال'
+                              : 'Resent'
+                            : lang === 'ar'
+                            ? 'إعادة إرسال'
+                            : 'Resend'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                          onClick={() => startEditing(ann)}
+                        >
+                          <Pencil size={13} />
+                          {lang === 'ar' ? 'تعديل' : 'Edit'}
+                        </button>
+                        {confirmDeleteId === ann.id ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{
+                                padding: '5px 10px',
+                                fontSize: '0.78rem',
+                                background: 'var(--danger)',
+                                color: '#fff',
+                                borderColor: 'var(--danger)',
+                              }}
+                              onClick={() => {
+                                onDeleteAnnouncement(ann.id);
+                                setConfirmDeleteId(null);
+                              }}
+                            >
+                              {lang === 'ar' ? 'تأكيد' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: '5px 10px', fontSize: '0.78rem', color: 'var(--danger)' }}
+                            onClick={() => setConfirmDeleteId(ann.id)}
+                          >
+                            <Trash2 size={13} />
+                            {lang === 'ar' ? 'حذف' : 'Delete'}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         );
       })}
