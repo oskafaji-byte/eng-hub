@@ -5,6 +5,7 @@ import {
   BookOpen,
   Cloud,
   GraduationCap,
+  HardDrive,
   Languages,
   LogOut,
   Megaphone,
@@ -12,6 +13,7 @@ import {
   Settings,
   Sun,
   X,
+  Zap,
 } from 'lucide-react';
 import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
@@ -50,9 +52,26 @@ export function App() {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
+  const [syncStatus, setSyncStatus] = useState<{ busy: boolean; labelAr: string; labelEn: string; durationMs: number | null }>({
+    busy: isCloudConfigured,
+    labelAr: 'تحميل السحابة',
+    labelEn: 'Cloud Load',
+    durationMs: null,
+  });
 
   const dict = t(lang);
   const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
+
+  const trackOperation = useCallback(async <T,>(labelAr: string, labelEn: string, task: Promise<T>): Promise<T> => {
+    const start = performance.now();
+    setSyncStatus({ busy: true, labelAr, labelEn, durationMs: null });
+    try {
+      return await task;
+    } finally {
+      const elapsed = Math.round(performance.now() - start);
+      setSyncStatus({ busy: false, labelAr, labelEn, durationMs: elapsed });
+    }
+  }, []);
 
   useEffect(() => {
     saveState(state);
@@ -96,7 +115,7 @@ export function App() {
   useEffect(() => {
     if (!isCloudConfigured) return;
     let cancelled = false;
-    fetchCloudSnapshot().then((snapshot) => {
+    void trackOperation('تحميل الواجهة', 'Initial Load', fetchCloudSnapshot()).then((snapshot) => {
       if (cancelled || !snapshot) return;
       setState((prev) => ({
         ...prev,
@@ -111,14 +130,14 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [trackOperation]);
 
   // Realtime + polling fallback for all cloud tables
   useEffect(() => {
     if (!isCloudConfigured) return;
 
     const syncSnapshot = async () => {
-      const snapshot = await fetchCloudSnapshot();
+      const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot());
       if (!snapshot) return;
       const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id));
       newOnes.forEach((a) => knownAnnouncementIdsRef.current.add(a.id));
@@ -198,6 +217,24 @@ export function App() {
       ...prev,
       readAnnouncementIds: Array.from(new Set([...prev.readAnnouncementIds, ...prev.announcements.map((a) => a.id)])),
     }));
+  };
+
+  const storageStats = useMemo(() => {
+    const totalMb = 1024;
+    const totalKb = state.materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
+    const usedMb = totalKb / 1024;
+    const remainingMb = Math.max(0, totalMb - usedMb);
+    return {
+      totalMb,
+      usedMb: usedMb.toFixed(2),
+      remainingMb: remainingMb.toFixed(1),
+      filesCount: state.materials.length,
+    };
+  }, [state.materials]);
+
+  const formatDuration = (ms: number | null) => {
+    if (ms === null) return '...';
+    return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`;
   };
 
   if (!state.currentUser) {
@@ -331,6 +368,41 @@ export function App() {
               <Cloud size={13} color={isCloudConfigured ? 'var(--success)' : 'var(--warning)'} />
               {isCloudConfigured ? dict.cloudConnectedBanner : dict.demoModeBanner}
             </small>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+              <span
+                className="badge"
+                style={{
+                  background: 'var(--surface-2)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--border)',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                }}
+              >
+                <HardDrive size={12} color="var(--primary)" />
+                {lang === 'ar'
+                  ? `السحابة: ${storageStats.totalMb}MB | متبقي: ${storageStats.remainingMb}MB | الملفات: ${storageStats.filesCount}`
+                  : `Cloud: ${storageStats.totalMb}MB | Left: ${storageStats.remainingMb}MB | Files: ${storageStats.filesCount}`}
+              </span>
+              <span
+                className="badge"
+                style={{
+                  background: syncStatus.busy ? 'var(--warning-soft)' : 'var(--primary-soft)',
+                  color: syncStatus.busy ? 'var(--warning)' : 'var(--primary)',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                }}
+              >
+                <Zap size={12} />
+                {syncStatus.busy
+                  ? lang === 'ar'
+                    ? `جاري ${syncStatus.labelAr}...`
+                    : `${syncStatus.labelEn}...`
+                  : lang === 'ar'
+                  ? `${syncStatus.labelAr}: ${formatDuration(syncStatus.durationMs)}`
+                  : `${syncStatus.labelEn}: ${formatDuration(syncStatus.durationMs)}`}
+              </span>
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -449,7 +521,7 @@ export function App() {
                   ...p,
                   subjects: [...p.subjects, nextSub],
                 }));
-                void cloudAddSubject(nextSub);
+                void trackOperation('إضافة مادة', 'Add Subject', cloudAddSubject(nextSub));
               }}
               onAddMaterial={(mat) => {
                 const nextMat = { ...mat, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
@@ -457,7 +529,7 @@ export function App() {
                   ...p,
                   materials: [nextMat, ...p.materials],
                 }));
-                void cloudAddMaterial(nextMat);
+                void trackOperation('حفظ ملف', 'Save Material', cloudAddMaterial(nextMat));
               }}
               onOpenMaterial={(mat) => setOpenMaterialId(mat.id)}
             />
@@ -497,7 +569,7 @@ export function App() {
                   announcements: [nextAnn, ...p.announcements],
                   readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
                 }));
-                void cloudAddAnnouncement(nextAnn);
+                void trackOperation('نشر تبليغ', 'Post Notice', cloudAddAnnouncement(nextAnn));
               }}
             />
           )}
@@ -510,7 +582,7 @@ export function App() {
               materials={state.materials}
               onSaveSettings={(next) => {
                 setState((p) => ({ ...p, settings: next }));
-                void cloudSaveSettings(next);
+                void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
               }}
               onCreateInvite={(label) => {
                 const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -630,7 +702,7 @@ export function App() {
               ...p,
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, ...patch } : m)),
             }));
-            void cloudUpdateMaterial(materialId, patch);
+            void trackOperation('تعديل ملف', 'Update Material', cloudUpdateMaterial(materialId, patch));
           }}
           onDeleteMaterial={(materialId) => {
             const target = state.materials.find((m) => m.id === materialId);
@@ -640,7 +712,7 @@ export function App() {
               offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
             }));
             setOpenMaterialId(null);
-            void cloudDeleteMaterial(materialId, target?.fileUrl);
+            void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
           }}
         />
       )}
