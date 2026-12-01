@@ -317,7 +317,7 @@ export async function cloudUploadMaterialFile(
 
 export async function cloudUpdateMaterial(
   id: string,
-  patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags'>>
+  patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>
 ): Promise<void> {
   if (!supabase) return;
   const payload: Record<string, unknown> = {};
@@ -325,6 +325,7 @@ export async function cloudUpdateMaterial(
   if (patch.description !== undefined) payload.description = patch.description ?? null;
   if (patch.category !== undefined) payload.category = patch.category;
   if (patch.tags !== undefined) payload.tags = patch.tags;
+  if (patch.subjectId !== undefined) payload.subject_id = patch.subjectId;
   await supabase.from('materials').update(payload).eq('id', id);
 }
 

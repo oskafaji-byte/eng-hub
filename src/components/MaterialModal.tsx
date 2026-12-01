@@ -11,12 +11,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, UserProfile } from '../types';
+import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
 
 interface MaterialModalProps {
   lang: Lang;
   material: Material;
+  subjects: Subject[];
   comments: Comment[];
   isOfflineSaved: boolean;
   currentUser: UserProfile;
@@ -26,13 +27,14 @@ interface MaterialModalProps {
   onAddComment: (materialId: string, body: string) => void;
   onTogglePinComment: (commentId: string) => void;
   onSaveAiSummary: (materialId: string, summary: string) => void;
-  onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags'>>) => void;
+  onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
   onDeleteMaterial: (id: string) => void;
 }
 
 export const MaterialModal: React.FC<MaterialModalProps> = ({
   lang,
   material,
+  subjects,
   comments,
   isOfflineSaved,
   currentUser,
@@ -51,15 +53,20 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editTitle, setEditTitle] = useState(material.title);
+  const [editSubjectId, setEditSubjectId] = useState(material.subjectId);
   const [editCategory, setEditCategory] = useState<MaterialCategory>(material.category);
   const [editDesc, setEditDesc] = useState(material.description || '');
   const [editTags, setEditTags] = useState(material.tags.join(', '));
+
+  const currentSubject = subjects.find((s) => s.id === material.subjectId);
+  const targetSubject = subjects.find((s) => s.id === editSubjectId);
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editTitle.trim()) return;
     onUpdateMaterial(material.id, {
       title: editTitle.trim(),
+      subjectId: editSubjectId,
       category: editCategory,
       description: editDesc.trim() || undefined,
       tags: editTags
@@ -127,6 +134,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 className="btn"
                 onClick={() => {
                   setEditTitle(material.title);
+                  setEditSubjectId(material.subjectId);
                   setEditCategory(material.category);
                   setEditDesc(material.description || '');
                   setEditTags(material.tags.join(', '));
@@ -201,6 +209,38 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 ))}
               </select>
             </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 4 }}>
+                {lang === 'ar' ? 'نقل إلى مادة أخرى (الدرس)' : 'Move to Subject'}
+              </label>
+              <select
+                className="select"
+                value={editSubjectId}
+                onChange={(e) => setEditSubjectId(e.target.value)}
+              >
+                {subjects.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {dict.stageNames[sub.stage - 1]} • {sub.code} — {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {(editSubjectId !== material.subjectId || editCategory !== material.category) && (
+              <div
+                style={{
+                  background: 'var(--primary-soft)',
+                  color: 'var(--primary)',
+                  borderRadius: 10,
+                  padding: '8px 12px',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                }}
+              >
+                {lang === 'ar'
+                  ? `نقل من: (${currentSubject ? currentSubject.nameAr : '—'} / ${dict.categories[material.category]}) ← إلى: (${targetSubject ? targetSubject.nameAr : '—'} / ${dict.categories[editCategory]})`
+                  : `Moving from: (${currentSubject ? currentSubject.nameEn : '—'} / ${dict.categories[material.category]}) → to: (${targetSubject ? targetSubject.nameEn : '—'} / ${dict.categories[editCategory]})`}
+              </div>
+            )}
             <textarea
               className="textarea"
               rows={3}

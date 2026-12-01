@@ -351,24 +351,26 @@ export function App() {
 
       {/* Main Content */}
       <div className="main-area">
-        <header className="topbar">
-          <div style={{ minWidth: 0 }}>
-            <strong
-              style={{
-                display: 'block',
-                fontSize: '1rem',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
-            </strong>
-            <small style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-              <Cloud size={13} color={isCloudConfigured ? 'var(--success)' : 'var(--warning)'} />
-              {isCloudConfigured ? dict.cloudConnectedBanner : dict.demoModeBanner}
-            </small>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+        <header className="topbar" style={{ flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <strong
+                style={{
+                  display: 'block',
+                  fontSize: '0.98rem',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
+              </strong>
+              <small style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)', fontSize: '0.73rem' }}>
+                <Cloud size={12} color={isCloudConfigured ? 'var(--success)' : 'var(--warning)'} />
+                {isCloudConfigured ? dict.cloudConnectedBanner : dict.demoModeBanner}
+              </small>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               <span
                 className="badge"
                 style={{
@@ -652,6 +654,7 @@ export function App() {
         <MaterialModal
           lang={lang}
           material={openMaterial}
+          subjects={state.subjects}
           comments={state.comments.filter((c) => c.materialId === openMaterial.id)}
           isOfflineSaved={state.offlineMaterialIds.includes(openMaterial.id)}
           currentUser={state.currentUser}
