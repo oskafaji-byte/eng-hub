@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, HardDrive, KeyRound, Plus, Settings, Trash2 } from 'lucide-react';
+import { Check, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, RegistrationMode } from '../types';
 import { t } from '../i18n';
+import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 
 interface AdminPanelProps {
   lang: Lang;
@@ -26,6 +27,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [form, setForm] = useState<PlatformSettings>(settings);
   const [savedToast, setSavedToast] = useState(false);
   const [newCodeLabel, setNewCodeLabel] = useState('');
+  const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
+  const [aiSaved, setAiSaved] = useState(false);
+  const hasEnvAiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
 
   const totalKb = materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
   const totalMb = (totalKb / 1024).toFixed(2);
@@ -269,6 +273,65 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Gemini AI Settings */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={20} color="var(--primary)" />
+            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+              {lang === 'ar' ? 'الذكاء الاصطناعي (Google Gemini)' : 'AI Assistant (Google Gemini)'}
+            </h2>
+          </div>
+          <span
+            className="badge"
+            style={{
+              background: isAiConfigured() ? 'var(--success-soft)' : 'var(--warning-soft)',
+              color: isAiConfigured() ? 'var(--success)' : 'var(--warning)',
+            }}
+          >
+            {isAiConfigured()
+              ? lang === 'ar'
+                ? 'مفعّل'
+                : 'Connected'
+              : lang === 'ar'
+              ? 'غير مفعّل'
+              : 'Not Configured'}
+          </span>
+        </div>
+        <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+          {lang === 'ar'
+            ? 'للتفعيل لجميع الطلاب تلقائياً أضف VITE_GEMINI_API_KEY في إعدادات الاستضافة (Netlify / Cloudflare). وللفحص السريع على هذا الجهاز يمكنك لصق المفتاح المجاني من aistudio.google.com هنا:'
+            : 'Set VITE_GEMINI_API_KEY in hosting env vars for all students, or paste a key locally here for testing:'}
+        </p>
+        {!hasEnvAiKey && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              type="password"
+              className="input"
+              style={{ flex: 1, minWidth: 220, fontFamily: 'monospace' }}
+              placeholder="AIzaSy..."
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setLocalGeminiApiKey(geminiKey);
+                setAiSaved(true);
+                setTimeout(() => setAiSaved(false), 2500);
+              }}
+            >
+              <Check size={16} />
+              {lang === 'ar' ? 'حفظ المفتاح محلياً' : 'Save Key Locally'}
+            </button>
+          </div>
+        )}
+        {aiSaved && (
+          <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.88rem' }}>{dict.savedSuccess}</span>
+        )}
       </div>
     </div>
   );

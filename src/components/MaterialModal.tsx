@@ -2,10 +2,14 @@ import React, { useEffect, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
+  Bot,
+  Check,
+  Copy,
   ExternalLink,
   MessageSquare,
   Pencil,
   Pin,
+  RefreshCw,
   Send,
   Sparkles,
   Trash2,
@@ -13,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
+import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 
 interface MaterialModalProps {
   lang: Lang;
@@ -52,6 +57,11 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const dict = t(lang);
   const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [copiedAi, setCopiedAi] = useState(false);
+  const [tutorQuestion, setTutorQuestion] = useState('');
+  const [tutorAnswer, setTutorAnswer] = useState('');
+  const [tutorLoading, setTutorLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(initialEditMode);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editTitle, setEditTitle] = useState(material.title);
@@ -99,16 +109,63 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     setCommentText('');
   };
 
-  const handleGenerateAi = () => {
+  const handleGenerateAi = async () => {
     setAiLoading(true);
-    setTimeout(() => {
-      const generated =
-        lang === 'ar'
-          ? `• الفكرة الأساسية: ${material.title}\n• نقاط المراجعة المهمة: ركّز على التعاريف والقوانين الرئيسية والأمثلة المحلولة.\n• سؤال تدريبي (MCQ): ما هي الخطوة الأولى عند تطبيق مفاهيم "${material.title}"؟`
-          : `• Core Topic: ${material.title}\n• Key Study Points: Focus on fundamental equations and solved examples.\n• Practice MCQ: Which principle governs the primary workflow in "${material.title}"?`;
+    setAiError('');
+    try {
+      const generated = await generateMaterialAiSummary(material, lang);
       onSaveAiSummary(material.id, generated);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'NO_API_KEY') {
+        setAiError(
+          lang === 'ar'
+            ? 'الذكاء الاصطناعي غير مفعّل بعد: أضف مفتاح Gemini المجاني في "إدارة المنصة ← الذكاء الاصطناعي" أو في متغير البيئة VITE_GEMINI_API_KEY.'
+            : 'Gemini AI is not configured yet. Add your free Gemini key in Admin Settings or VITE_GEMINI_API_KEY.'
+        );
+      } else {
+        setAiError(
+          lang === 'ar'
+            ? `تعذّر الاتصال بـ Gemini AI (${msg}). تأكد من صحة المفتاح والإنترنت.`
+            : `Gemini AI error: ${msg}`
+        );
+      }
+    } finally {
       setAiLoading(false);
-    }, 500);
+    }
+  };
+
+  const handleAskTutor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tutorQuestion.trim()) return;
+    setTutorLoading(true);
+    setAiError('');
+    try {
+      const answer = await askMaterialAiTutor(material, tutorQuestion.trim(), lang);
+      setTutorAnswer(answer);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setAiError(
+        msg === 'NO_API_KEY'
+          ? lang === 'ar'
+            ? 'يرجى إضافة مفتاح Gemini AI في إدارة المنصة أولاً.'
+            : 'Please add a Gemini AI key in Admin Settings first.'
+          : msg
+      );
+    } finally {
+      setTutorLoading(false);
+    }
+  };
+
+  const handleCopyAi = async () => {
+    if (!material.aiSummary) return;
+    try {
+      await navigator.clipboard.writeText(material.aiSummary);
+      setCopiedAi(true);
+      setTimeout(() => setCopiedAi(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
   };
 
   return (
@@ -348,25 +405,116 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         </div>
         )}
 
+        {/* AI Error Alert */}
+        {aiError && (
+          <div
+            style={{
+              background: 'var(--danger-soft)',
+              color: 'var(--danger)',
+              borderRadius: 12,
+              padding: '10px 14px',
+              marginBottom: 14,
+              fontSize: '0.88rem',
+              fontWeight: 600,
+            }}
+          >
+            {aiError}
+          </div>
+        )}
+
         {/* AI Summary Box */}
         {material.aiSummary && (
           <div
             style={{
               background: 'var(--primary-soft)',
-              borderRadius: 12,
-              padding: 14,
-              marginBottom: 18,
+              border: '1px solid rgba(79, 70, 229, 0.2)',
+              borderRadius: 14,
+              padding: 16,
+              marginBottom: 16,
               whiteSpace: 'pre-line',
-              fontSize: '0.9rem',
+              fontSize: '0.92rem',
+              lineHeight: 1.75,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--primary)', marginBottom: 6 }}>
-              <Sparkles size={16} />
-              <span>{dict.aiSummaryTitle}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--primary)' }}>
+                <Sparkles size={17} />
+                <span>{dict.aiSummaryTitle}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                  onClick={() => void handleCopyAi()}
+                >
+                  {copiedAi ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
+                  {copiedAi ? (lang === 'ar' ? 'تم النسخ' : 'Copied') : (lang === 'ar' ? 'نسخ' : 'Copy')}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                  onClick={handleGenerateAi}
+                  disabled={aiLoading}
+                >
+                  <RefreshCw size={13} />
+                  {aiLoading ? '...' : (lang === 'ar' ? 'إعادة التوليد' : 'Regenerate')}
+                </button>
+              </div>
             </div>
             {material.aiSummary}
           </div>
         )}
+
+        {/* Interactive AI Tutor */}
+        <div
+          style={{
+            background: 'var(--surface-2)',
+            border: '1px solid var(--border)',
+            borderRadius: 14,
+            padding: 14,
+            marginBottom: 18,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.92rem', marginBottom: 8 }}>
+            <Bot size={17} color="var(--primary)" />
+            <span>{lang === 'ar' ? 'اسأل الذكاء الاصطناعي عن هذه المحاضرة' : 'Ask AI Tutor About This Lecture'}</span>
+          </div>
+          <form onSubmit={handleAskTutor} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 200, background: 'var(--surface)' }}
+              placeholder={
+                lang === 'ar'
+                  ? 'مثال: اشرح الفكرة الرئيسية بأسلوب مبسط أو ترجم المصطلحات...'
+                  : 'e.g., Explain the main concept simply or solve an example...'
+              }
+              value={tutorQuestion}
+              onChange={(e) => setTutorQuestion(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={tutorLoading}>
+              <Sparkles size={15} />
+              {tutorLoading ? '...' : (lang === 'ar' ? 'اسأل AI' : 'Ask AI')}
+            </button>
+          </form>
+          {tutorAnswer && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 12,
+                borderRadius: 10,
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                whiteSpace: 'pre-line',
+                fontSize: '0.9rem',
+                lineHeight: 1.7,
+              }}
+            >
+              {tutorAnswer}
+            </div>
+          )}
+        </div>
 
         {/* Contextual Q&A */}
         <div>
