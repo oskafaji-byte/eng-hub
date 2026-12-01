@@ -1,7 +1,14 @@
 import { Lang, Material } from '../types';
 
 const LOCAL_KEY_STORAGE = 'enghub_gemini_api_key_v1';
-let resolvedGeminiModel = 'gemini-3.8-flash';
+const LAST_MODEL_STORAGE = 'enghub_gemini_last_model_v1';
+let resolvedGeminiModel = (() => {
+  try {
+    return localStorage.getItem(LAST_MODEL_STORAGE)?.trim() || 'gemini-3.8-flash';
+  } catch {
+    return 'gemini-3.8-flash';
+  }
+})();
 
 export function getGeminiApiKey(): string {
   const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
@@ -157,6 +164,11 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
       const tryRes = await sendWithModel(candidate);
       if (tryRes.ok) {
         resolvedGeminiModel = candidate;
+        try {
+          localStorage.setItem(LAST_MODEL_STORAGE, candidate);
+        } catch {
+          // Ignore storage errors
+        }
         res = tryRes;
         break;
       }
