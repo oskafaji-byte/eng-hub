@@ -106,23 +106,40 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             marginBottom: 16,
           }}
         >
-          {material.fileType === 'image' ? (
+          {material.fileUrl.startsWith('blob:') ? (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--danger)', fontWeight: 600 }}>
+              {lang === 'ar'
+                ? 'هذا الملف رُفع بالنسخة القديمة كرابط مؤقت (blob) ولا يمكن فتحه على الأجهزة الأخرى. يرجى إعادة رفعه من جديد.'
+                : 'This file was uploaded as a temporary local blob link and cannot be opened. Please re-upload it.'}
+            </div>
+          ) : material.fileType === 'image' ? (
             <img
               src={material.fileUrl}
               alt={material.title}
               style={{ width: '100%', maxHeight: 380, objectFit: 'contain', display: 'block' }}
             />
           ) : material.fileType === 'pdf' ? (
-            <iframe
-              src={material.fileUrl}
-              title={material.title}
-              style={{ width: '100%', height: 380, border: 'none' }}
-            />
+            <div>
+              <iframe
+                src={material.fileUrl}
+                title={material.title}
+                style={{ width: '100%', height: 380, border: 'none', display: 'block' }}
+              />
+              <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <small style={{ color: 'var(--text-muted)' }}>
+                  {lang === 'ar' ? 'إذا لم تظهر المعاينة على هاتفك:' : 'If preview does not load on mobile:'}
+                </small>
+                <a href={material.fileUrl} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ padding: '6px 12px', fontSize: '0.82rem' }}>
+                  <ExternalLink size={14} />
+                  {dict.openExternal}
+                </a>
+              </div>
+            </div>
           ) : (
             <div style={{ padding: 24, textAlign: 'center' }}>
               <a href={material.fileUrl} target="_blank" rel="noreferrer" className="btn btn-primary">
                 <ExternalLink size={16} />
-                {material.fileUrl}
+                {dict.openExternal}
               </a>
             </div>
           )}

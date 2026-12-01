@@ -101,7 +101,7 @@ button, input, select, textarea {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-inline-end: 1px solid var(--border);
-  padding: 20px 14px;
+  padding: 20px 14px 78px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -429,6 +429,9 @@ button, input, select, textarea {
   .sidebar {
     display: none;
   }
+  .main-area {
+    padding-bottom: 132px;
+  }
   .content-wrap {
     padding: 16px;
   }
@@ -444,8 +447,8 @@ button, input, select, textarea {
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border-top: 1px solid var(--border);
-    z-index: 30;
-    padding: 6px 8px;
+    z-index: 40;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
   }
   .mobile-nav button {
     flex: 1;

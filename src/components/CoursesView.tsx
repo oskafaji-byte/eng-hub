@@ -20,6 +20,8 @@ import {
   UserProfile,
 } from '../types';
 import { t } from '../i18n';
+import { isCloudConfigured } from '../lib/supabase';
+import { cloudUploadMaterialFile } from '../lib/cloud';
 
 interface CoursesViewProps {
   lang: Lang;
@@ -66,6 +68,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [upFileType, setUpFileType] = useState<MaterialFileType>('pdf');
   const [upUrl, setUpUrl] = useState('');
   const [upTags, setUpTags] = useState('');
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+  const [pickedSizeKb, setPickedSizeKb] = useState<number>(0);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const visibleSubjects = useMemo(() => {
     return subjects.filter((s) => {
@@ -120,25 +126,71 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const handleLocalFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError('');
+    setPickedFile(file);
+    setPickedSizeKb(Math.max(1, Math.round(file.size / 1024)));
     if (!upTitle) setUpTitle(file.name);
     if (file.type.startsWith('image/')) setUpFileType('image');
-    else if (file.type === 'application/pdf') setUpFileType('pdf');
+    else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) setUpFileType('pdf');
     else setUpFileType('doc');
-    const objectUrl = URL.createObjectURL(file);
-    setUpUrl(objectUrl);
+    setUpUrl(file.name);
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSubject || !upTitle.trim() || !upUrl.trim()) return;
+    if (!selectedSubject || !upTitle.trim() || (!upUrl.trim() && !pickedFile)) return;
+    setUploadError('');
+
+    let finalUrl = upUrl.trim();
+    let finalSizeKb = 0;
+
+    if (pickedFile) {
+      setUploading(true);
+      if (isCloudConfigured) {
+        const res = await cloudUploadMaterialFile(pickedFile);
+        if ('error' in res) {
+          setUploading(false);
+          setUploadError(
+            lang === 'ar'
+              ? `فشل رفع الملف إلى السحابة (${res.error}). تأكد من تشغيل كود Storage في Supabase SQL Editor.`
+              : `Cloud upload failed: ${res.error}`
+          );
+          return;
+        }
+        finalUrl = res.url;
+        finalSizeKb = res.sizeKb;
+      } else {
+        if (pickedFile.size > 3 * 1024 * 1024) {
+          setUploading(false);
+          setUploadError(
+            lang === 'ar'
+              ? 'في الوضع المحلي الحد الأقصى 3MB. اربط Supabase لرفع ملفات أكبر.'
+              : 'Max 3MB in local demo mode.'
+          );
+          return;
+        }
+        finalUrl = await readFileAsDataUrl(pickedFile);
+        finalSizeKb = pickedSizeKb;
+      }
+      setUploading(false);
+    }
+
     onAddMaterial({
       subjectId: selectedSubject.id,
       category: upCategory,
       title: upTitle.trim(),
       description: upDesc.trim() || undefined,
-      fileUrl: upUrl.trim(),
+      fileUrl: finalUrl,
       fileType: upFileType,
-      fileSizeKb: 350,
+      fileSizeKb: finalSizeKb,
       tags: upTags
         .split(',')
         .map((x) => x.trim())
@@ -148,6 +200,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setUpDesc('');
     setUpUrl('');
     setUpTags('');
+    setPickedFile(null);
+    setPickedSizeKb(0);
     setShowUpload(false);
   };
 
@@ -268,11 +322,25 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 style={{ flex: 2, minWidth: 220 }}
                 placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب أو اختر ملفاً من جهازك' : 'File/YouTube URL or pick a local file'}
                 value={upUrl}
-                onChange={(e) => setUpUrl(e.target.value)}
+                onChange={(e) => {
+                  setUpUrl(e.target.value);
+                  setPickedFile(null);
+                  setPickedSizeKb(0);
+                }}
                 required
               />
               <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
             </div>
+            {pickedFile && (
+              <small style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                {lang === 'ar'
+                  ? `ملف جاهز للرفع: ${pickedFile.name} (${pickedSizeKb} KB)`
+                  : `Ready to upload: ${pickedFile.name} (${pickedSizeKb} KB)`}
+              </small>
+            )}
+            {uploadError && (
+              <div style={{ color: 'var(--danger)', fontSize: '0.86rem', fontWeight: 600 }}>{uploadError}</div>
+            )}
             <input
               className="input"
               placeholder={lang === 'ar' ? 'وسوم ذكية مفصولة بفاصلة (مثال: Laplace, فصل1)' : 'Smart tags comma-separated'}
@@ -280,8 +348,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               onChange={(e) => setUpTags(e.target.value)}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" className="btn btn-primary">
-                {dict.uploadMaterial}
+              <button type="submit" className="btn btn-primary" disabled={uploading}>
+                {uploading
+                  ? lang === 'ar'
+                    ? 'جاري رفع الملف للسحابة...'
+                    : 'Uploading to cloud...'
+                  : dict.uploadMaterial}
               </button>
             </div>
           </form>

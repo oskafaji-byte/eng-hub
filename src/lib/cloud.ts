@@ -276,3 +276,32 @@ export function subscribeToLiveChanges(
     void supabase?.removeChannel(channel);
   };
 }
+
+export async function cloudUploadMaterialFile(
+  file: File
+): Promise<{ url: string; sizeKb: number } | { error: string }> {
+  const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  if (!supabase) {
+    return { error: 'Supabase is not configured.' };
+  }
+
+  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'bin' : 'bin';
+  const safeBase = file.name
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 40) || 'file';
+  const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeBase}.${ext}`;
+
+  const { error } = await supabase.storage.from('materials').upload(filePath, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type || undefined,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  const { data } = supabase.storage.from('materials').getPublicUrl(filePath);
+  return { url: data.publicUrl, sizeKb };
+}

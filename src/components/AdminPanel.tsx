@@ -66,7 +66,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <strong>{dict.storageUsed}</strong>
             <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              {totalMb} MB / 11,264 MB (10 GB R2 + 1 GB Supabase)
+              {totalMb} MB / 1,024 MB ({materials.length} {lang === 'ar' ? 'ملف' : 'files'})
             </div>
           </div>
         </div>

@@ -134,3 +134,29 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ============================================================================
+-- تخزين الملفات والمحاضرات (Supabase Storage - Bucket: materials)
+-- ============================================================================
+insert into storage.buckets (id, name, public)
+values ('materials', 'materials', true)
+on conflict (id) do nothing;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Public read materials bucket'
+  ) then
+    create policy "Public read materials bucket"
+      on storage.objects for select
+      using (bucket_id = 'materials');
+  end if;
+
+  if not exists (
+    select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Public upload materials bucket'
+  ) then
+    create policy "Public upload materials bucket"
+      on storage.objects for insert
+      with check (bucket_id = 'materials');
+  end if;
+end $$;
