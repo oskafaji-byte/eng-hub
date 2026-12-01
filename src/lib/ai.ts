@@ -1,7 +1,7 @@
 import { Lang, Material } from '../types';
 
 const LOCAL_KEY_STORAGE = 'enghub_gemini_api_key_v1';
-let resolvedGeminiModel = 'gemini-2.0-flash';
+let resolvedGeminiModel = 'gemini-3.8-flash';
 
 export function getGeminiApiKey(): string {
   const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
@@ -143,7 +143,13 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
 
   let res = await sendWithModel(resolvedGeminiModel);
 
-  if (res.status === 404 || res.status === 429) {
+  // Retry once on transient 503 high-demand spikes
+  if (res.status === 503) {
+    await new Promise((r) => setTimeout(r, 1200));
+    res = await sendWithModel(resolvedGeminiModel);
+  }
+
+  if (res.status === 404 || res.status === 429 || res.status === 503) {
     const candidates = await discoverFlashModels(apiKey);
     for (const candidate of candidates) {
       if (candidate === resolvedGeminiModel) continue;
@@ -153,10 +159,11 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
         res = tryRes;
         break;
       }
-      if (tryRes.status !== 404 && tryRes.status !== 429) {
+      if (tryRes.status !== 404 && tryRes.status !== 429 && tryRes.status !== 503) {
         res = tryRes;
         break;
       }
+      res = tryRes;
     }
   }
 
