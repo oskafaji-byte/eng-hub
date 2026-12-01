@@ -19,6 +19,40 @@ import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Sub
 import { t } from '../i18n';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 
+function renderInlineBold(line: string): React.ReactNode {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={idx}>{part.slice(2, -2)}</strong>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
+
+function renderFormattedAiText(text: string): React.ReactNode {
+  return text.split('\n').map((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) return <div key={idx} style={{ height: 6 }} />;
+    if (line === '---' || line === '***') {
+      return <hr key={idx} style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '8px 0' }} />;
+    }
+    if (line.startsWith('### ') || line.startsWith('## ') || line.startsWith('# ')) {
+      const heading = line.replace(/^#{1,3}\s+/, '');
+      return (
+        <div key={idx} style={{ fontWeight: 800, color: 'var(--primary)', marginTop: 8, marginBottom: 4 }}>
+          {renderInlineBold(heading)}
+        </div>
+      );
+    }
+    return (
+      <div key={idx} style={{ marginBottom: 2 }}>
+        {renderInlineBold(rawLine)}
+      </div>
+    );
+  });
+}
+
 interface MaterialModalProps {
   lang: Lang;
   material: Material;
@@ -463,7 +497,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 </button>
               </div>
             </div>
-            {material.aiSummary}
+            {renderFormattedAiText(material.aiSummary)}
           </div>
         )}
 
@@ -511,7 +545,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 lineHeight: 1.7,
               }}
             >
-              {tutorAnswer}
+              {renderFormattedAiText(tutorAnswer)}
             </div>
           )}
         </div>
