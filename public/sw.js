@@ -1,5 +1,5 @@
-const CACHE_NAME = 'enghub-v3';
-const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'enghub-v4';
+const STATIC_ASSETS = ['/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,8 +21,15 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  // Never intercept external API calls (Supabase, Google Fonts, etc.)
   if (url.origin !== self.location.origin) return;
+
+  // Never serve stale HTML/navigation from cache when online
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(new Request(event.request, { cache: 'no-store' })).catch(() => caches.match('/'))
+    );
+    return;
+  }
 
   // Hashed Vite assets: Cache-First for instant refresh
   if (url.pathname.startsWith('/assets/')) {
@@ -41,7 +48,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell / HTML: Network-First with fast cache fallback
   event.respondWith(
     fetch(event.request)
       .then((res) => {
