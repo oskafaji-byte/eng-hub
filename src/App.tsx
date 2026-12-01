@@ -47,10 +47,38 @@ type Tab = 'courses' | 'announcements' | 'offline' | 'admin';
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
-  const [lang, setLang] = useState<Lang>('ar');
-  const [dark, setDark] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<Tab>('courses');
-  const [openMaterialId, setOpenMaterialId] = useState<string | null>(null);
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      return localStorage.getItem('enghub_lang') === 'en' ? 'en' : 'ar';
+    } catch {
+      return 'ar';
+    }
+  });
+  const [dark, setDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('enghub_dark') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    try {
+      const saved = sessionStorage.getItem('enghub_active_tab');
+      if (saved === 'courses' || saved === 'announcements' || saved === 'offline' || saved === 'admin') {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return 'courses';
+  });
+  const [openMaterialId, setOpenMaterialId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem('enghub_open_material_id') || null;
+    } catch {
+      return null;
+    }
+  });
   const [openInEditMode, setOpenInEditMode] = useState<boolean>(false);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -199,11 +227,38 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      localStorage.setItem('enghub_lang', lang);
+    } catch {
+      // Ignore storage errors
+    }
   }, [lang]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    try {
+      localStorage.setItem('enghub_dark', String(dark));
+    } catch {
+      // Ignore storage errors
+    }
   }, [dark]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('enghub_active_tab', activeTab);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    try {
+      if (openMaterialId) sessionStorage.setItem('enghub_open_material_id', openMaterialId);
+      else sessionStorage.removeItem('enghub_open_material_id');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [openMaterialId]);
 
   // Global keyboard shortcuts
   useEffect(() => {

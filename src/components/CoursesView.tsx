@@ -59,11 +59,49 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   onDeleteMaterial,
 }) => {
   const dict = t(lang);
-  const [selectedStage, setSelectedStage] = useState<number>(settings.defaultStage);
-  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
+  const [selectedStage, setSelectedStage] = useState<number>(() => {
+    try {
+      const saved = Number(sessionStorage.getItem('enghub_selected_stage'));
+      if (saved >= 1 && saved <= 6) return saved;
+    } catch {
+      // Ignore
+    }
+    return settings.defaultStage;
+  });
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>(() => {
+    try {
+      const saved = sessionStorage.getItem('enghub_semester_filter');
+      if (saved === '1') return 1;
+      if (saved === '2') return 2;
+    } catch {
+      // Ignore
+    }
+    return 'all';
+  });
   const [search, setSearch] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>('all');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem('enghub_selected_subject_id') || null;
+    } catch {
+      return null;
+    }
+  });
+  const selectedSubject = useMemo(
+    () => subjects.find((s) => s.id === selectedSubjectId) ?? null,
+    [subjects, selectedSubjectId]
+  );
+  const setSelectedSubject = (sub: Subject | null) => {
+    setSelectedSubjectId(sub ? sub.id : null);
+  };
+  const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>(() => {
+    try {
+      const saved = sessionStorage.getItem('enghub_category_filter') as 'all' | MaterialCategory | null;
+      if (saved) return saved;
+    } catch {
+      // Ignore
+    }
+    return 'all';
+  });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,6 +124,19 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [pickedSizeKb, setPickedSizeKb] = useState<number>(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => {
+    if (onlyOffline) return;
+    try {
+      sessionStorage.setItem('enghub_selected_stage', String(selectedStage));
+      sessionStorage.setItem('enghub_semester_filter', String(semesterFilter));
+      sessionStorage.setItem('enghub_category_filter', categoryFilter);
+      if (selectedSubjectId) sessionStorage.setItem('enghub_selected_subject_id', selectedSubjectId);
+      else sessionStorage.removeItem('enghub_selected_subject_id');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [onlyOffline, selectedStage, semesterFilter, categoryFilter, selectedSubjectId]);
 
   useEffect(() => {
     if (isModalOpen) return;
