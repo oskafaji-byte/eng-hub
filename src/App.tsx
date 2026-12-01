@@ -18,6 +18,7 @@ import {
 import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
+import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
 import { isCloudConfigured } from './lib/supabase';
 import {
   cloudAddAnnouncement,
@@ -830,14 +831,23 @@ export function App() {
             setOpenMaterialId(null);
             setOpenInEditMode(false);
           }}
-          onToggleOffline={(id) =>
+          onToggleOffline={(id) => {
+            const target = state.materials.find((m) => m.id === id);
+            const currentlySaved = state.offlineMaterialIds.includes(id);
             setState((p) => ({
               ...p,
-              offlineMaterialIds: p.offlineMaterialIds.includes(id)
+              offlineMaterialIds: currentlySaved
                 ? p.offlineMaterialIds.filter((x) => x !== id)
                 : [...p.offlineMaterialIds, id],
-            }))
-          }
+            }));
+            if (target?.fileUrl) {
+              if (currentlySaved) {
+                void removeMaterialFromOfflineCache(target.fileUrl);
+              } else {
+                void cacheMaterialForOffline(target.fileUrl);
+              }
+            }
+          }}
           onAddComment={(materialId, body) => {
             const nextComment = {
               id: crypto.randomUUID(),

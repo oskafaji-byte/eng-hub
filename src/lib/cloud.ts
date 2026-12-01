@@ -182,7 +182,7 @@ export async function cloudAddSubject(sub: Subject): Promise<void> {
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {
   if (!supabase) return;
-  await supabase.from('materials').insert({
+  const { error } = await supabase.from('materials').insert({
     id: mat.id,
     subject_id: mat.subjectId,
     category: mat.category,
@@ -195,6 +195,9 @@ export async function cloudAddMaterial(mat: Material): Promise<void> {
     ai_summary: mat.aiSummary ?? null,
     created_at: mat.createdAt,
   });
+  if (error) {
+    console.error('Supabase insert material error:', error);
+  }
 }
 
 export async function cloudUpdateMaterialAiSummary(materialId: string, aiSummary: string): Promise<void> {
