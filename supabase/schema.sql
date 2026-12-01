@@ -11,6 +11,7 @@ create table if not exists public.platform_settings (
   department_name_ar text not null default 'قسم الهندسة (قابل للتعديل)',
   department_name_en text not null default 'Engineering Department',
   active_stages int[] not null default '{1,2,3,4,5,6}',
+  active_categories text[] not null default '{lecture,lab,summary,assignment,exam,link}',
   default_stage int not null default 2 check (default_stage between 1 and 6),
   registration_mode text not null default 'invite' check (registration_mode in ('invite', 'open')),
   updated_at timestamptz not null default now()
@@ -158,5 +159,13 @@ begin
     create policy "Public upload materials bucket"
       on storage.objects for insert
       with check (bucket_id = 'materials');
+  end if;
+
+  if not exists (
+    select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Public delete materials bucket'
+  ) then
+    create policy "Public delete materials bucket"
+      on storage.objects for delete
+      using (bucket_id = 'materials');
   end if;
 end $$;

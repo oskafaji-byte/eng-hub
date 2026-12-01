@@ -4,12 +4,14 @@ import {
   BookmarkPlus,
   ExternalLink,
   MessageSquare,
+  Pencil,
   Pin,
   Send,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
-import { Comment, Lang, Material, UserProfile } from '../types';
+import { Comment, Lang, Material, MaterialCategory, UserProfile } from '../types';
 import { t } from '../i18n';
 
 interface MaterialModalProps {
@@ -23,6 +25,8 @@ interface MaterialModalProps {
   onAddComment: (materialId: string, body: string) => void;
   onTogglePinComment: (commentId: string) => void;
   onSaveAiSummary: (materialId: string, summary: string) => void;
+  onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags'>>) => void;
+  onDeleteMaterial: (id: string) => void;
 }
 
 export const MaterialModal: React.FC<MaterialModalProps> = ({
@@ -36,10 +40,33 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   onAddComment,
   onTogglePinComment,
   onSaveAiSummary,
+  onUpdateMaterial,
+  onDeleteMaterial,
 }) => {
   const dict = t(lang);
   const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editTitle, setEditTitle] = useState(material.title);
+  const [editCategory, setEditCategory] = useState<MaterialCategory>(material.category);
+  const [editDesc, setEditDesc] = useState(material.description || '');
+  const [editTags, setEditTags] = useState(material.tags.join(', '));
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTitle.trim()) return;
+    onUpdateMaterial(material.id, {
+      title: editTitle.trim(),
+      category: editCategory,
+      description: editDesc.trim() || undefined,
+      tags: editTags
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    });
+    setIsEditing(false);
+  };
 
   const handleSendComment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,11 +93,6 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{material.title}</h2>
-            {material.description && (
-              <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                {material.description}
-              </p>
-            )}
           </div>
           <button type="button" className="btn btn-ghost" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -86,17 +108,141 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             {isOfflineSaved ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
             {isOfflineSaved ? dict.savedOffline : dict.saveOffline}
           </button>
-          <a className="btn" href={material.fileUrl} target="_blank" rel="noreferrer">
-            <ExternalLink size={16} />
-            {dict.openExternal}
-          </a>
+          {material.fileUrl && (
+            <a className="btn" href={material.fileUrl} target="_blank" rel="noreferrer">
+              <ExternalLink size={16} />
+              {dict.openExternal}
+            </a>
+          )}
           <button type="button" className="btn" onClick={handleGenerateAi} disabled={aiLoading}>
             <Sparkles size={16} />
             {aiLoading ? '...' : dict.generateAiSummary}
           </button>
+          {currentUser.role !== 'student' && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setEditTitle(material.title);
+                  setEditCategory(material.category);
+                  setEditDesc(material.description || '');
+                  setEditTags(material.tags.join(', '));
+                  setIsEditing((v) => !v);
+                  setConfirmDelete(false);
+                }}
+              >
+                <Pencil size={15} />
+                {lang === 'ar' ? 'تعديل' : 'Edit'}
+              </button>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 size={15} />
+                  {lang === 'ar' ? 'حذف' : 'Delete'}
+                </button>
+              ) : (
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
+                    onClick={() => onDeleteMaterial(material.id)}
+                  >
+                    {lang === 'ar' ? 'تأكيد الحذف' : 'Confirm Delete'}
+                  </button>
+                  <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
+        {isEditing && (
+          <form
+            onSubmit={handleSaveEdit}
+            style={{
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 12,
+              padding: 14,
+              marginBottom: 16,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <input
+                className="input"
+                style={{ flex: 2, minWidth: 200 }}
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                required
+              />
+              <select
+                className="select"
+                style={{ flex: 1, minWidth: 140 }}
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value as MaterialCategory)}
+              >
+                <option value="lecture">{dict.categories.lecture}</option>
+                <option value="lab">{dict.categories.lab}</option>
+                <option value="summary">{dict.categories.summary}</option>
+                <option value="assignment">{dict.categories.assignment}</option>
+                <option value="exam">{dict.categories.exam}</option>
+                <option value="link">{dict.categories.link}</option>
+              </select>
+            </div>
+            <textarea
+              className="textarea"
+              rows={3}
+              value={editDesc}
+              onChange={(e) => setEditDesc(e.target.value)}
+              placeholder={lang === 'ar' ? 'الشرح أو الملاحظات المرفقة...' : 'Notes or attached text...'}
+            />
+            <input
+              className="input"
+              value={editTags}
+              onChange={(e) => setEditTags(e.target.value)}
+              placeholder={lang === 'ar' ? 'الوسوم مفصولة بفاصلة' : 'Comma-separated tags'}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setIsEditing(false)}>
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button type="submit" className="btn btn-primary">
+                {lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {material.description && (
+          <div
+            style={{
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
+              borderRadius: 12,
+              padding: 14,
+              marginBottom: 16,
+              whiteSpace: 'pre-line',
+              lineHeight: 1.7,
+              fontSize: '0.94rem',
+            }}
+          >
+            {material.description}
+          </div>
+        )}
+
         {/* In-App Preview */}
+        {material.fileUrl && (
         <div
           style={{
             border: '1px solid var(--border)',
@@ -144,6 +290,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             </div>
           )}
         </div>
+        )}
 
         {/* AI Summary Box */}
         {material.aiSummary && (

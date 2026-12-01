@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  ALL_MATERIAL_CATEGORIES,
   Lang,
   Material,
   MaterialCategory,
@@ -146,7 +147,15 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSubject || !upTitle.trim() || (!upUrl.trim() && !pickedFile)) return;
+    if (!selectedSubject || !upTitle.trim()) return;
+    if (!upUrl.trim() && !pickedFile && !upDesc.trim()) {
+      setUploadError(
+        lang === 'ar'
+          ? 'يرجى إرفاق ملف أو رابط، أو كتابة نص/ملاحظات على الأقل.'
+          : 'Please attach a file/URL or write text notes.'
+      );
+      return;
+    }
     setUploadError('');
 
     let finalUrl = upUrl.trim();
@@ -266,6 +275,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button type="button" className="btn" onClick={() => setSelectedSubject(null)}>
               <BackIcon size={16} />
+              <span>{lang === 'ar' ? 'رجوع' : 'Back'}</span>
             </button>
             <div>
               <h2 style={{ margin: 0 }}>
@@ -310,9 +320,14 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 <option value="link">{dict.categories.link}</option>
               </select>
             </div>
-            <input
-              className="input"
-              placeholder={lang === 'ar' ? 'وصف مختصر (اختياري)' : 'Short description (optional)'}
+            <textarea
+              className="textarea"
+              rows={3}
+              placeholder={
+                lang === 'ar'
+                  ? 'اكتب شرحاً، ملاحظات مرفقة مع الملف، أو منشوراً نصياً (اختياري إذا رفعت ملفاً)'
+                  : 'Write notes, instructions, or a text-only post (optional if attaching a file)'
+              }
               value={upDesc}
               onChange={(e) => setUpDesc(e.target.value)}
             />
@@ -320,14 +335,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <input
                 className="input"
                 style={{ flex: 2, minWidth: 220 }}
-                placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب أو اختر ملفاً من جهازك' : 'File/YouTube URL or pick a local file'}
+                placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب (أو اتركه فارغاً للنشر كنص فقط)' : 'File/YouTube URL (or leave empty for text-only post)'}
                 value={upUrl}
                 onChange={(e) => {
                   setUpUrl(e.target.value);
                   setPickedFile(null);
                   setPickedSizeKb(0);
                 }}
-                required
               />
               <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
             </div>
@@ -347,7 +361,17 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               value={upTags}
               onChange={(e) => setUpTags(e.target.value)}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setShowUpload(false);
+                  setUploadError('');
+                }}
+              >
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
               <button type="submit" className="btn btn-primary" disabled={uploading}>
                 {uploading
                   ? lang === 'ar'
@@ -360,7 +384,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         )}
 
         <div className="stage-tabs">
-          {(['all', 'lecture', 'lab', 'summary', 'assignment', 'exam', 'link'] as const).map((cat) => (
+          {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => (
             <button
               key={cat}
               type="button"
@@ -496,7 +520,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <option value={2}>{dict.semester2}</option>
             </select>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button type="button" className="btn" onClick={() => setShowAddSubject(false)}>
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
             <button type="submit" className="btn btn-primary">
               {dict.addSubject}
             </button>

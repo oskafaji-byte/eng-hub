@@ -2,6 +2,14 @@ export type Lang = 'ar' | 'en';
 export type UserRole = 'admin' | 'contributor' | 'student';
 export type RegistrationMode = 'invite' | 'open';
 export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link';
+export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
+  'lecture',
+  'lab',
+  'summary',
+  'assignment',
+  'exam',
+  'link',
+];
 export type MaterialFileType = 'pdf' | 'image' | 'link' | 'doc';
 export type AnnouncementPriority = 'urgent' | 'exam' | 'schedule' | 'general';
 
@@ -11,6 +19,7 @@ export interface PlatformSettings {
   departmentNameAr: string;
   departmentNameEn: string;
   activeStages: number[]; // 1..6
+  activeCategories?: MaterialCategory[];
   defaultStage: number; // 1..6
   registrationMode: RegistrationMode;
 }

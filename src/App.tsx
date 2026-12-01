@@ -22,9 +22,11 @@ import {
   cloudAddMaterial,
   cloudAddSubject,
   cloudCreateInvite,
+  cloudDeleteMaterial,
   cloudSaveSettings,
   cloudTogglePinComment,
   cloudUpdateInvite,
+  cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
   fetchCloudSnapshot,
   subscribeToLiveChanges,
@@ -370,6 +372,16 @@ export function App() {
             <button type="button" className="btn btn-icon" onClick={() => setDark((d) => !d)} aria-label="Theme">
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
+            <button
+              type="button"
+              className="btn btn-icon"
+              style={{ color: 'var(--danger)' }}
+              onClick={() => setState((p) => ({ ...p, currentUser: null }))}
+              aria-label={dict.logout}
+              title={dict.logout}
+            >
+              <LogOut size={17} />
+            </button>
           </div>
         </header>
 
@@ -612,6 +624,23 @@ export function App() {
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, aiSummary: summary } : m)),
             }));
             void cloudUpdateMaterialAiSummary(materialId, summary);
+          }}
+          onUpdateMaterial={(materialId, patch) => {
+            setState((p) => ({
+              ...p,
+              materials: p.materials.map((m) => (m.id === materialId ? { ...m, ...patch } : m)),
+            }));
+            void cloudUpdateMaterial(materialId, patch);
+          }}
+          onDeleteMaterial={(materialId) => {
+            const target = state.materials.find((m) => m.id === materialId);
+            setState((p) => ({
+              ...p,
+              materials: p.materials.filter((m) => m.id !== materialId),
+              offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
+            }));
+            setOpenMaterialId(null);
+            void cloudDeleteMaterial(materialId, target?.fileUrl);
           }}
         />
       )}

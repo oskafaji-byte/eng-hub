@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, HardDrive, KeyRound, Plus, Settings, Trash2 } from 'lucide-react';
-import { InviteCode, Lang, Material, PlatformSettings, RegistrationMode } from '../types';
+import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, RegistrationMode } from '../types';
 import { t } from '../i18n';
 
 interface AdminPanelProps {
@@ -40,6 +40,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       ...form,
       activeStages: next,
       defaultStage: next.includes(form.defaultStage) ? form.defaultStage : next[0],
+    });
+  };
+
+  const activeCategories = form.activeCategories ?? ALL_MATERIAL_CATEGORIES;
+
+  const toggleCategory = (cat: MaterialCategory) => {
+    const exists = activeCategories.includes(cat);
+    const next = exists
+      ? activeCategories.filter((c) => c !== cat)
+      : ALL_MATERIAL_CATEGORIES.filter((c) => c === cat || activeCategories.includes(c));
+    if (next.length === 0) return;
+    setForm({
+      ...form,
+      activeCategories: next,
     });
   };
 
@@ -132,6 +146,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onClick={() => toggleStage(s)}
                 >
                   {dict.stageNames[s - 1]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
+            {lang === 'ar' ? 'التبويبات المفعلة داخل المواد' : 'Active Category Tabs Inside Subjects'}
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {ALL_MATERIAL_CATEGORIES.map((cat) => {
+              const active = activeCategories.includes(cat);
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`stage-pill ${active ? 'active' : ''}`}
+                  onClick={() => toggleCategory(cat)}
+                >
+                  {dict.categories[cat]}
                 </button>
               );
             })}

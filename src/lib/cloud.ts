@@ -63,6 +63,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
         departmentNameAr: s.department_name_ar,
         departmentNameEn: s.department_name_en,
         activeStages: s.active_stages,
+        activeCategories: s.active_categories ?? ['lecture', 'lab', 'summary', 'assignment', 'exam', 'link'],
         defaultStage: s.default_stage,
         registrationMode: s.registration_mode,
       }
@@ -124,7 +125,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
 
 export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
   if (!supabase) return;
-  await supabase.from('platform_settings').upsert({
+  const basePayload = {
     id: 1,
     college_name_ar: next.collegeNameAr,
     college_name_en: next.collegeNameEn,
@@ -134,7 +135,15 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
     default_stage: next.defaultStage,
     registration_mode: next.registrationMode,
     updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from('platform_settings').upsert({
+    ...basePayload,
+    ...(next.activeCategories ? { active_categories: next.activeCategories } : {}),
   });
+  if (error && next.activeCategories) {
+    // Fallback if active_categories column hasn't been added yet
+    await supabase.from('platform_settings').upsert(basePayload);
+  }
 }
 
 export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
@@ -304,4 +313,28 @@ export async function cloudUploadMaterialFile(
 
   const { data } = supabase.storage.from('materials').getPublicUrl(filePath);
   return { url: data.publicUrl, sizeKb };
+}
+
+export async function cloudUpdateMaterial(
+  id: string,
+  patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags'>>
+): Promise<void> {
+  if (!supabase) return;
+  const payload: Record<string, unknown> = {};
+  if (patch.title !== undefined) payload.title = patch.title;
+  if (patch.description !== undefined) payload.description = patch.description ?? null;
+  if (patch.category !== undefined) payload.category = patch.category;
+  if (patch.tags !== undefined) payload.tags = patch.tags;
+  await supabase.from('materials').update(payload).eq('id', id);
+}
+
+export async function cloudDeleteMaterial(id: string, fileUrl?: string): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('materials').delete().eq('id', id);
+  if (fileUrl && fileUrl.includes('/storage/v1/object/public/materials/')) {
+    const fileName = fileUrl.split('/storage/v1/object/public/materials/')[1]?.split('?')[0];
+    if (fileName) {
+      await supabase.storage.from('materials').remove([decodeURIComponent(fileName)]);
+    }
+  }
 }
