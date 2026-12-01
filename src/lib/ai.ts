@@ -1,7 +1,7 @@
 import { Lang, Material } from '../types';
 
 const LOCAL_KEY_STORAGE = 'enghub_gemini_api_key_v1';
-const GEMINI_MODEL = 'gemini-2.5-flash';
+let resolvedGeminiModel = 'gemini-2.5-flash';
 
 export function getGeminiApiKey(): string {
   const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
@@ -76,27 +76,74 @@ async function buildMaterialParts(material: Material): Promise<Array<Record<stri
   return parts;
 }
 
+async function discoverFlashModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const candidates = (data.models ?? [])
+      .filter(
+        (m) =>
+          m.name &&
+          m.name.includes('gemini') &&
+          m.name.includes('flash') &&
+          !m.name.includes('lite') &&
+          m.supportedGenerationMethods?.includes('generateContent')
+      )
+      .map((m) => m.name!.replace(/^models\//, ''));
+    if (candidates.length === 0) {
+      const anyGemini = (data.models ?? []).find(
+        (m) =>
+          m.name &&
+          m.name.includes('gemini') &&
+          m.supportedGenerationMethods?.includes('generateContent')
+      );
+      return anyGemini?.name ? anyGemini.name.replace(/^models\//, '') : null;
+    }
+    // Prefer newest version (highest sorted name, e.g. gemini-3.x > gemini-2.5)
+    candidates.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    return candidates[0];
+  } catch {
+    return null;
+  }
+}
+
 async function callGemini(parts: Array<Record<string, unknown>>): Promise<string> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error('NO_API_KEY');
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
+  const sendWithModel = async (model: string) => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+      apiKey
+    )}`;
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 2048,
+        },
+      }),
+    });
+  };
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 2048,
-      },
-    }),
-  });
+  let res = await sendWithModel(resolvedGeminiModel);
+
+  if (res.status === 404) {
+    const discovered = await discoverFlashModel(apiKey);
+    if (discovered && discovered !== resolvedGeminiModel) {
+      resolvedGeminiModel = discovered;
+      res = await sendWithModel(resolvedGeminiModel);
+    }
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
