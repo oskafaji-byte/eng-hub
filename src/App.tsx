@@ -62,16 +62,21 @@ export function App() {
   const dict = t(lang);
   const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
 
-  const trackOperation = useCallback(async <T,>(labelAr: string, labelEn: string, task: Promise<T>): Promise<T> => {
-    const start = performance.now();
-    setSyncStatus({ busy: true, labelAr, labelEn, durationMs: null });
-    try {
-      return await task;
-    } finally {
-      const elapsed = Math.round(performance.now() - start);
-      setSyncStatus({ busy: false, labelAr, labelEn, durationMs: elapsed });
-    }
-  }, []);
+  const trackOperation = useCallback(
+    async <T,>(labelAr: string, labelEn: string, task: Promise<T>, fromNavigationStart = false): Promise<T> => {
+      const start = performance.now();
+      setSyncStatus({ busy: true, labelAr, labelEn, durationMs: null });
+      try {
+        return await task;
+      } finally {
+        const elapsed = fromNavigationStart
+          ? Math.round(performance.now())
+          : Math.round(performance.now() - start);
+        setSyncStatus({ busy: false, labelAr, labelEn, durationMs: elapsed });
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     saveState(state);
@@ -113,9 +118,17 @@ export function App() {
 
   // Initial cloud snapshot
   useEffect(() => {
-    if (!isCloudConfigured) return;
+    if (!isCloudConfigured) {
+      setSyncStatus({
+        busy: false,
+        labelAr: 'تحميل الصفحة',
+        labelEn: 'Page Load',
+        durationMs: Math.round(performance.now()),
+      });
+      return;
+    }
     let cancelled = false;
-    void trackOperation('تحميل الواجهة', 'Initial Load', fetchCloudSnapshot()).then((snapshot) => {
+    void trackOperation('تحميل الصفحة', 'Page Load', fetchCloudSnapshot(), true).then((snapshot) => {
       if (cancelled || !snapshot) return;
       setState((prev) => ({
         ...prev,
