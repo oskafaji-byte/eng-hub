@@ -467,16 +467,22 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         {showUpload && renderUploadForm(selectedSubject.id)}
 
         <div className="stage-tabs">
-          {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`stage-pill ${categoryFilter === cat ? 'active' : ''}`}
-              onClick={() => setCategoryFilter(cat)}
-            >
-              {dict.categories[cat]}
-            </button>
-          ))}
+          {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => {
+            const catCount =
+              cat === 'all'
+                ? materials.filter((m) => m.subjectId === selectedSubject.id).length
+                : materials.filter((m) => m.subjectId === selectedSubject.id && m.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`stage-pill ${categoryFilter === cat ? 'active' : ''}`}
+                onClick={() => setCategoryFilter(cat)}
+              >
+                {dict.categories[cat]} ({catCount})
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid-cards">
@@ -687,8 +693,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           return (
             <div
               key={sub.id}
-              className="card"
-              style={{ cursor: 'pointer', borderTop: `4px solid ${sub.color}` }}
+              className="card card-interactive"
+              style={{ borderTop: `4px solid ${sub.color}` }}
               onClick={() => setSelectedSubject(sub)}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -702,9 +708,15 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <h3 style={{ margin: '6px 0', fontSize: '1.08rem' }}>
                 {lang === 'ar' ? sub.nameAr : sub.nameEn}
               </h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: '0.86rem', marginTop: 10 }}>
-                <BookOpen size={15} />
-                <span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+                <span
+                  className="badge"
+                  style={{
+                    background: count > 0 ? 'var(--primary-soft)' : 'var(--surface-2)',
+                    color: count > 0 ? 'var(--primary)' : 'var(--text-muted)',
+                  }}
+                >
+                  <BookOpen size={13} />
                   {count} {lang === 'ar' ? 'ملفات / محاضرات' : 'Files / Lectures'}
                 </span>
               </div>
