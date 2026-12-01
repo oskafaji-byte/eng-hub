@@ -34,6 +34,7 @@ import {
   cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
   fetchCloudSnapshot,
+  isR2Configured,
   subscribeToLiveChanges,
 } from './lib/cloud';
 import { AppState, loadState, saveState } from './lib/store';
@@ -314,7 +315,7 @@ export function App() {
   };
 
   const storageStats = useMemo(() => {
-    const totalMb = 1024;
+    const totalMb = isR2Configured ? 11264 : 1024;
     const totalKb = state.materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
     const usedMb = totalKb / 1024;
     const remainingMb = Math.max(0, totalMb - usedMb);

@@ -3,6 +3,7 @@ import { Check, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lu
 import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, RegistrationMode } from '../types';
 import { t } from '../i18n';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
+import { isR2Configured } from '../lib/cloud';
 
 interface AdminPanelProps {
   lang: Lang;
@@ -84,7 +85,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <strong>{dict.storageUsed}</strong>
             <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              {totalMb} MB / 1,024 MB ({materials.length} {lang === 'ar' ? 'ملف' : 'files'})
+              {totalMb} MB / {isR2Configured ? '11,264 MB (10 GB R2 + 1 GB Supabase)' : '1,024 MB'} ({materials.length} {lang === 'ar' ? 'ملف' : 'files'})
             </div>
           </div>
         </div>

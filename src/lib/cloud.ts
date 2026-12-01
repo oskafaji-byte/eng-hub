@@ -307,20 +307,45 @@ export function subscribeToLiveChanges(
   };
 }
 
+export const isR2Configured = Boolean(
+  (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim() &&
+    (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim()
+);
+
 export async function cloudUploadMaterialFile(
   file: File
 ): Promise<{ url: string; sizeKb: number } | { error: string }> {
   const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'bin' : 'bin';
+  const safeBase =
+    file.name
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 40) || 'file';
+  const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeBase}.${ext}`;
+
+  const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
+  const r2PublicBase = (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+
+  if (r2Endpoint && r2PublicBase) {
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('key', filePath);
+      const res = await fetch(r2Endpoint, { method: 'POST', body: form });
+      if (!res.ok) {
+        const msg = await res.text().catch(() => '');
+        return { error: `R2 ${res.status}: ${msg.slice(0, 120)}` };
+      }
+      return { url: `${r2PublicBase}/${filePath}`, sizeKb };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'R2 upload failed' };
+    }
+  }
+
   if (!supabase) {
     return { error: 'Supabase is not configured.' };
   }
-
-  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'bin' : 'bin';
-  const safeBase = file.name
-    .replace(/\.[^/.]+$/, '')
-    .replace(/[^a-zA-Z0-9_-]/g, '_')
-    .slice(0, 40) || 'file';
-  const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeBase}.${ext}`;
 
   const { error } = await supabase.storage.from('materials').upload(filePath, file, {
     cacheControl: '3600',
@@ -357,6 +382,14 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string): Promise
     const fileName = fileUrl.split('/storage/v1/object/public/materials/')[1]?.split('?')[0];
     if (fileName) {
       await supabase.storage.from('materials').remove([decodeURIComponent(fileName)]);
+    }
+  }
+  const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
+  const r2PublicBase = (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+  if (r2Endpoint && r2PublicBase && fileUrl && fileUrl.startsWith(r2PublicBase + '/')) {
+    const key = fileUrl.slice(r2PublicBase.length + 1).split('?')[0];
+    if (key) {
+      await fetch(`${r2Endpoint}?key=${encodeURIComponent(key)}`, { method: 'DELETE' }).catch(() => {});
     }
   }
 }
