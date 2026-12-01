@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
+import { isTypingTarget } from './lib/keyboard';
 import { isCloudConfigured } from './lib/supabase';
 import {
   cloudAddAnnouncement,
@@ -201,6 +202,28 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   }, [dark]);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    if (!state.currentUser) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && toastAnnouncement && !openMaterialId) {
+        setToastAnnouncement(null);
+        return;
+      }
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (openMaterialId) return;
+
+      if (e.key === '1') setActiveTab('courses');
+      else if (e.key === '2') setActiveTab('announcements');
+      else if (e.key === '3') setActiveTab('offline');
+      else if (e.key === '4' && state.currentUser?.role === 'admin') setActiveTab('admin');
+      else if (e.key.toLowerCase() === 't') setDark((d) => !d);
+      else if (e.key.toLowerCase() === 'l') setLang((l) => (l === 'ar' ? 'en' : 'ar'));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [state.currentUser, toastAnnouncement, openMaterialId]);
 
   const toggleLang = () => setLang((l) => (l === 'ar' ? 'en' : 'ar'));
 
@@ -531,6 +554,7 @@ export function App() {
               materials={state.materials}
               offlineIds={state.offlineMaterialIds}
               currentUser={state.currentUser}
+              isModalOpen={Boolean(openMaterialId)}
               onAddSubject={(sub) => {
                 const nextSub = { ...sub, id: crypto.randomUUID() };
                 setState((p) => ({
@@ -575,6 +599,7 @@ export function App() {
               materials={state.materials}
               offlineIds={state.offlineMaterialIds}
               currentUser={state.currentUser}
+              isModalOpen={Boolean(openMaterialId)}
               onlyOffline
               onAddSubject={() => {}}
               onAddMaterial={() => {}}

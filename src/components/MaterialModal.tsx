@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
@@ -62,6 +62,19 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
 
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (confirmDelete) setConfirmDelete(false);
+        else if (isEditing) setIsEditing(false);
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDelete, isEditing, onClose]);
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();

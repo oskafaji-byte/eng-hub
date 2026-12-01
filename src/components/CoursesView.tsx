@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,6 +23,7 @@ import {
   UserProfile,
 } from '../types';
 import { t } from '../i18n';
+import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
 import { cloudUploadMaterialFile } from '../lib/cloud';
 
@@ -34,6 +35,7 @@ interface CoursesViewProps {
   offlineIds: string[];
   currentUser: UserProfile;
   onlyOffline?: boolean;
+  isModalOpen?: boolean;
   onAddSubject: (sub: Omit<Subject, 'id'>) => void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
@@ -49,6 +51,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   offlineIds,
   currentUser,
   onlyOffline = false,
+  isModalOpen = false,
   onAddSubject,
   onAddMaterial,
   onOpenMaterial,
@@ -62,6 +65,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [newSubCode, setNewSubCode] = useState('');
@@ -82,6 +86,49 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [pickedSizeKb, setPickedSizeKb] = useState<number>(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => {
+    if (isModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (confirmDeleteId) {
+          setConfirmDeleteId(null);
+          return;
+        }
+        if (showUpload) {
+          setShowUpload(false);
+          setUploadError('');
+          return;
+        }
+        if (showAddSubject) {
+          setShowAddSubject(false);
+          return;
+        }
+        if (selectedSubject) {
+          setSelectedSubject(null);
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Backspace' && selectedSubject) {
+        e.preventDefault();
+        setSelectedSubject(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isModalOpen, confirmDeleteId, showUpload, showAddSubject, selectedSubject]);
 
   const visibleSubjects = useMemo(() => {
     return subjects.filter((s) => {
@@ -547,6 +594,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             style={{ position: 'absolute', top: '50%', insetInlineStart: 12, transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
           />
           <input
+            ref={searchInputRef}
             className="input"
             style={{ paddingInlineStart: 36 }}
             placeholder={dict.searchPlaceholder}

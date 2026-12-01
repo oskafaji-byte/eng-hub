@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile } from '../types';
 import { t } from '../i18n';
+import { isTypingTarget } from '../lib/keyboard';
 
 interface AnnouncementsViewProps {
   lang: Lang;
@@ -79,6 +80,23 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [priority, setPriority] = useState<AnnouncementPriority>('general');
   const [stage, setStage] = useState<string>('all');
   const [isPinned, setIsPinned] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showForm) {
+        setShowForm(false);
+        return;
+      }
+      if (!isTypingTarget(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key.toLowerCase() === 'n' && currentUser.role === 'admin') {
+          e.preventDefault();
+          setShowForm((v) => !v);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showForm, currentUser.role]);
 
   const filteredAndSorted = useMemo(() => {
     return [...announcements]
