@@ -90,12 +90,12 @@ async function discoverFlashModels(apiKey: string): Promise<string[]> {
         const name = m.name?.toLowerCase() ?? '';
         return (
           name.includes('gemini') &&
-          name.includes('flash') &&
           !name.includes('tts') &&
           !name.includes('image') &&
           !name.includes('audio') &&
           !name.includes('live') &&
           !name.includes('robotics') &&
+          !name.includes('embedding') &&
           m.supportedGenerationMethods?.includes('generateContent')
         );
       })
@@ -105,6 +105,7 @@ async function discoverFlashModels(apiKey: string): Promise<string[]> {
       const lower = name.toLowerCase();
       let score = 0;
       if (!lower.includes('preview') && !lower.includes('exp') && !lower.includes('omni')) score += 1000;
+      if (lower.includes('flash')) score += 300;
       if (!lower.includes('lite')) score += 100;
       const verMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
       if (verMatch) score += parseFloat(verMatch[1]) * 10;
