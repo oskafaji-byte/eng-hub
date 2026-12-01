@@ -63,9 +63,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [newSubSem, setNewSubSem] = useState<1 | 2>(1);
 
   const [showUpload, setShowUpload] = useState(false);
+  const [upSubjectId, setUpSubjectId] = useState('');
   const [upTitle, setUpTitle] = useState('');
   const [upDesc, setUpDesc] = useState('');
-  const [upCategory, setUpCategory] = useState<MaterialCategory>('lecture');
+  const activeCategories = settings.activeCategories ?? ALL_MATERIAL_CATEGORIES;
+  const [upCategory, setUpCategory] = useState<MaterialCategory>(activeCategories[0] ?? 'lecture');
   const [upFileType, setUpFileType] = useState<MaterialFileType>('pdf');
   const [upUrl, setUpUrl] = useState('');
   const [upTags, setUpTags] = useState('');
@@ -147,7 +149,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSubject || !upTitle.trim()) return;
+    const targetSubjectId = selectedSubject?.id || upSubjectId || visibleSubjects[0]?.id || subjects[0]?.id;
+    if (!targetSubjectId || !upTitle.trim()) return;
     if (!upUrl.trim() && !pickedFile && !upDesc.trim()) {
       setUploadError(
         lang === 'ar'
@@ -193,8 +196,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     }
 
     onAddMaterial({
-      subjectId: selectedSubject.id,
-      category: upCategory,
+      subjectId: targetSubjectId,
+      category: activeCategories.includes(upCategory) ? upCategory : activeCategories[0] ?? 'lecture',
       title: upTitle.trim(),
       description: upDesc.trim() || undefined,
       fileUrl: finalUrl,
@@ -233,6 +236,118 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       <div className="icon-box" style={{ width: 36, height: 36, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
         <FileText size={18} />
       </div>
+    );
+  };
+
+  const renderUploadForm = (fixedSubjectId?: string) => {
+    const selectableSubjects = visibleSubjects.length > 0 ? visibleSubjects : subjects;
+    const effectiveSubId = upSubjectId || selectableSubjects[0]?.id || '';
+    const effectiveCat = activeCategories.includes(upCategory) ? upCategory : activeCategories[0] ?? 'lecture';
+
+    return (
+      <form className="card" onSubmit={handleUploadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {!fixedSubjectId && (
+          <div>
+            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 4 }}>
+              {lang === 'ar' ? 'اختر المادة الدراسية' : 'Select Subject'}
+            </label>
+            <select
+              className="select"
+              value={effectiveSubId}
+              onChange={(e) => setUpSubjectId(e.target.value)}
+              required
+            >
+              {selectableSubjects.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.code} — {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <input
+            className="input"
+            style={{ flex: 2, minWidth: 200 }}
+            placeholder={lang === 'ar' ? 'عنوان المحاضرة أو الملف' : 'Lecture / File Title'}
+            value={upTitle}
+            onChange={(e) => setUpTitle(e.target.value)}
+            required
+          />
+          <select
+            className="select"
+            style={{ flex: 1, minWidth: 150 }}
+            value={effectiveCat}
+            onChange={(e) => setUpCategory(e.target.value as MaterialCategory)}
+          >
+            {activeCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {dict.categories[cat]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <textarea
+          className="textarea"
+          rows={3}
+          placeholder={
+            lang === 'ar'
+              ? 'اكتب شرحاً، ملاحظات مرفقة مع الملف، أو منشوراً نصياً (اختياري إذا رفعت ملفاً)'
+              : 'Write notes, instructions, or a text-only post (optional if attaching a file)'
+          }
+          value={upDesc}
+          onChange={(e) => setUpDesc(e.target.value)}
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <input
+            className="input"
+            style={{ flex: 2, minWidth: 220 }}
+            placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب (أو اتركه فارغاً للنشر كنص فقط)' : 'File/YouTube URL (or leave empty for text-only post)'}
+            value={upUrl}
+            onChange={(e) => {
+              setUpUrl(e.target.value);
+              setPickedFile(null);
+              setPickedSizeKb(0);
+            }}
+          />
+          <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
+        </div>
+        {pickedFile && (
+          <small style={{ color: 'var(--primary)', fontWeight: 600 }}>
+            {lang === 'ar'
+              ? `ملف جاهز للرفع: ${pickedFile.name} (${pickedSizeKb} KB)`
+              : `Ready to upload: ${pickedFile.name} (${pickedSizeKb} KB)`}
+          </small>
+        )}
+        {uploadError && (
+          <div style={{ color: 'var(--danger)', fontSize: '0.86rem', fontWeight: 600 }}>{uploadError}</div>
+        )}
+        <input
+          className="input"
+          placeholder={lang === 'ar' ? 'وسوم ذكية مفصولة بفاصلة (مثال: Laplace, فصل1)' : 'Smart tags comma-separated'}
+          value={upTags}
+          onChange={(e) => setUpTags(e.target.value)}
+        />
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setShowUpload(false);
+              setUploadError('');
+            }}
+          >
+            {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={uploading}>
+            {uploading
+              ? lang === 'ar'
+                ? 'جاري رفع الملف للسحابة...'
+                : 'Uploading to cloud...'
+              : dict.uploadMaterial}
+          </button>
+        </div>
+      </form>
     );
   };
 
@@ -295,93 +410,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
-        {showUpload && (
-          <form className="card" onSubmit={handleUploadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              <input
-                className="input"
-                style={{ flex: 2, minWidth: 200 }}
-                placeholder={lang === 'ar' ? 'عنوان المحاضرة أو الملف' : 'Lecture / File Title'}
-                value={upTitle}
-                onChange={(e) => setUpTitle(e.target.value)}
-                required
-              />
-              <select
-                className="select"
-                style={{ flex: 1, minWidth: 150 }}
-                value={upCategory}
-                onChange={(e) => setUpCategory(e.target.value as MaterialCategory)}
-              >
-                <option value="lecture">{dict.categories.lecture}</option>
-                <option value="lab">{dict.categories.lab}</option>
-                <option value="summary">{dict.categories.summary}</option>
-                <option value="assignment">{dict.categories.assignment}</option>
-                <option value="exam">{dict.categories.exam}</option>
-                <option value="link">{dict.categories.link}</option>
-              </select>
-            </div>
-            <textarea
-              className="textarea"
-              rows={3}
-              placeholder={
-                lang === 'ar'
-                  ? 'اكتب شرحاً، ملاحظات مرفقة مع الملف، أو منشوراً نصياً (اختياري إذا رفعت ملفاً)'
-                  : 'Write notes, instructions, or a text-only post (optional if attaching a file)'
-              }
-              value={upDesc}
-              onChange={(e) => setUpDesc(e.target.value)}
-            />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-              <input
-                className="input"
-                style={{ flex: 2, minWidth: 220 }}
-                placeholder={lang === 'ar' ? 'رابط الملف / يوتيوب (أو اتركه فارغاً للنشر كنص فقط)' : 'File/YouTube URL (or leave empty for text-only post)'}
-                value={upUrl}
-                onChange={(e) => {
-                  setUpUrl(e.target.value);
-                  setPickedFile(null);
-                  setPickedSizeKb(0);
-                }}
-              />
-              <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
-            </div>
-            {pickedFile && (
-              <small style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                {lang === 'ar'
-                  ? `ملف جاهز للرفع: ${pickedFile.name} (${pickedSizeKb} KB)`
-                  : `Ready to upload: ${pickedFile.name} (${pickedSizeKb} KB)`}
-              </small>
-            )}
-            {uploadError && (
-              <div style={{ color: 'var(--danger)', fontSize: '0.86rem', fontWeight: 600 }}>{uploadError}</div>
-            )}
-            <input
-              className="input"
-              placeholder={lang === 'ar' ? 'وسوم ذكية مفصولة بفاصلة (مثال: Laplace, فصل1)' : 'Smart tags comma-separated'}
-              value={upTags}
-              onChange={(e) => setUpTags(e.target.value)}
-            />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setShowUpload(false);
-                  setUploadError('');
-                }}
-              >
-                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={uploading}>
-                {uploading
-                  ? lang === 'ar'
-                    ? 'جاري رفع الملف للسحابة...'
-                    : 'Uploading to cloud...'
-                  : dict.uploadMaterial}
-              </button>
-            </div>
-          </form>
-        )}
+        {showUpload && renderUploadForm(selectedSubject.id)}
 
         <div className="stage-tabs">
           {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => (
@@ -478,6 +507,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <option value={2}>{dict.semester2}</option>
         </select>
 
+        {currentUser.role !== 'student' && subjects.length > 0 && (
+          <button type="button" className="btn" onClick={() => setShowUpload((v) => !v)}>
+            <Upload size={16} />
+            {dict.uploadMaterial}
+          </button>
+        )}
+
         {currentUser.role === 'admin' && (
           <button type="button" className="btn btn-primary" onClick={() => setShowAddSubject((v) => !v)}>
             <FolderPlus size={16} />
@@ -485,6 +521,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           </button>
         )}
       </div>
+
+      {showUpload && renderUploadForm()}
 
       {showAddSubject && (
         <form className="card" onSubmit={handleCreateSubject} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

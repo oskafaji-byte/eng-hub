@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Comment, Lang, Material, MaterialCategory, UserProfile } from '../types';
+import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, UserProfile } from '../types';
 import { t } from '../i18n';
 
 interface MaterialModalProps {
@@ -20,6 +20,7 @@ interface MaterialModalProps {
   comments: Comment[];
   isOfflineSaved: boolean;
   currentUser: UserProfile;
+  activeCategories?: MaterialCategory[];
   onClose: () => void;
   onToggleOffline: (id: string) => void;
   onAddComment: (materialId: string, body: string) => void;
@@ -35,6 +36,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   comments,
   isOfflineSaved,
   currentUser,
+  activeCategories = ALL_MATERIAL_CATEGORIES,
   onClose,
   onToggleOffline,
   onAddComment,
@@ -192,12 +194,11 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value as MaterialCategory)}
               >
-                <option value="lecture">{dict.categories.lecture}</option>
-                <option value="lab">{dict.categories.lab}</option>
-                <option value="summary">{dict.categories.summary}</option>
-                <option value="assignment">{dict.categories.assignment}</option>
-                <option value="exam">{dict.categories.exam}</option>
-                <option value="link">{dict.categories.link}</option>
+                {activeCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {dict.categories[cat]}
+                  </option>
+                ))}
               </select>
             </div>
             <textarea

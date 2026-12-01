@@ -655,6 +655,7 @@ export function App() {
           comments={state.comments.filter((c) => c.materialId === openMaterial.id)}
           isOfflineSaved={state.offlineMaterialIds.includes(openMaterial.id)}
           currentUser={state.currentUser}
+          activeCategories={state.settings.activeCategories}
           onClose={() => setOpenMaterialId(null)}
           onToggleOffline={(id) =>
             setState((p) => ({
