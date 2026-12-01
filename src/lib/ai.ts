@@ -1,7 +1,7 @@
 import { Lang, Material } from '../types';
 
 const LOCAL_KEY_STORAGE = 'enghub_gemini_api_key_v1';
-let resolvedGeminiModel = 'gemini-2.5-flash';
+let resolvedGeminiModel = 'gemini-2.0-flash';
 
 export function getGeminiApiKey(): string {
   const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
@@ -76,39 +76,45 @@ async function buildMaterialParts(material: Material): Promise<Array<Record<stri
   return parts;
 }
 
-async function discoverFlashModel(apiKey: string): Promise<string | null> {
+async function discoverFlashModels(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
     );
-    if (!res.ok) return null;
+    if (!res.ok) return [];
     const data = (await res.json()) as {
       models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
     };
     const candidates = (data.models ?? [])
-      .filter(
-        (m) =>
-          m.name &&
-          m.name.includes('gemini') &&
-          m.name.includes('flash') &&
-          !m.name.includes('lite') &&
+      .filter((m) => {
+        const name = m.name?.toLowerCase() ?? '';
+        return (
+          name.includes('gemini') &&
+          name.includes('flash') &&
+          !name.includes('tts') &&
+          !name.includes('image') &&
+          !name.includes('audio') &&
+          !name.includes('live') &&
+          !name.includes('robotics') &&
           m.supportedGenerationMethods?.includes('generateContent')
-      )
+        );
+      })
       .map((m) => m.name!.replace(/^models\//, ''));
-    if (candidates.length === 0) {
-      const anyGemini = (data.models ?? []).find(
-        (m) =>
-          m.name &&
-          m.name.includes('gemini') &&
-          m.supportedGenerationMethods?.includes('generateContent')
-      );
-      return anyGemini?.name ? anyGemini.name.replace(/^models\//, '') : null;
-    }
-    // Prefer newest version (highest sorted name, e.g. gemini-3.x > gemini-2.5)
-    candidates.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-    return candidates[0];
+
+    const scoreModel = (name: string) => {
+      const lower = name.toLowerCase();
+      let score = 0;
+      if (!lower.includes('preview') && !lower.includes('exp') && !lower.includes('omni')) score += 1000;
+      if (!lower.includes('lite')) score += 100;
+      const verMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
+      if (verMatch) score += parseFloat(verMatch[1]) * 10;
+      return score;
+    };
+
+    candidates.sort((a, b) => scoreModel(b) - scoreModel(a));
+    return candidates;
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -137,11 +143,20 @@ async function callGemini(parts: Array<Record<string, unknown>>): Promise<string
 
   let res = await sendWithModel(resolvedGeminiModel);
 
-  if (res.status === 404) {
-    const discovered = await discoverFlashModel(apiKey);
-    if (discovered && discovered !== resolvedGeminiModel) {
-      resolvedGeminiModel = discovered;
-      res = await sendWithModel(resolvedGeminiModel);
+  if (res.status === 404 || res.status === 429) {
+    const candidates = await discoverFlashModels(apiKey);
+    for (const candidate of candidates) {
+      if (candidate === resolvedGeminiModel) continue;
+      const tryRes = await sendWithModel(candidate);
+      if (tryRes.ok) {
+        resolvedGeminiModel = candidate;
+        res = tryRes;
+        break;
+      }
+      if (tryRes.status !== 404 && tryRes.status !== 429) {
+        res = tryRes;
+        break;
+      }
     }
   }
 
