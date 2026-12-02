@@ -140,9 +140,14 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
     ...basePayload,
     ...(next.activeCategories ? { active_categories: next.activeCategories } : {}),
   });
-  if (error && next.activeCategories) {
-    // Fallback if active_categories column hasn't been added yet
-    await supabase.from('platform_settings').upsert(basePayload);
+  if (error) {
+    if (next.activeCategories) {
+      // Fallback if active_categories column hasn't been added yet
+      const retry = await supabase.from('platform_settings').upsert(basePayload);
+      if (retry.error) console.error('Supabase save settings error:', retry.error);
+    } else {
+      console.error('Supabase save settings error:', error);
+    }
   }
 }
 
@@ -169,7 +174,7 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
 
 export async function cloudAddSubject(sub: Subject): Promise<void> {
   if (!supabase) return;
-  await supabase.from('subjects').insert({
+  const { error } = await supabase.from('subjects').insert({
     id: sub.id,
     stage: sub.stage,
     semester: sub.semester,
@@ -178,6 +183,7 @@ export async function cloudAddSubject(sub: Subject): Promise<void> {
     name_en: sub.nameEn,
     color: sub.color,
   });
+  if (error) console.error('Supabase insert subject error:', error);
 }
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {

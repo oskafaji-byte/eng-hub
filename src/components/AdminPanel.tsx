@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, RegistrationMode } from '../types';
 import { t } from '../i18n';
@@ -26,6 +26,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 }) => {
   const dict = t(lang);
   const [form, setForm] = useState<PlatformSettings>(settings);
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
   const [savedToast, setSavedToast] = useState(false);
   const [newCodeLabel, setNewCodeLabel] = useState('');
   const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
