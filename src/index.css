@@ -108,7 +108,27 @@ button, input, select, textarea {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
+  overflow-y: auto;
   z-index: 25;
+}
+
+.sidebar > * {
+  flex-shrink: 0;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 18px;
+}
+
+.sidebar-account {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
 .brand-badge {
@@ -421,6 +441,12 @@ button, input, select, textarea {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.sidebar-toggle,
+.sidebar-close,
+.sidebar-scrim {
+  display: none;
+}
+
 .mobile-nav {
   display: none;
 }
@@ -428,6 +454,40 @@ button, input, select, textarea {
 @media (max-width: 860px) {
   .sidebar {
     display: none;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(280px, calc(100% - 40px));
+    height: auto;
+    max-height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    background: var(--surface);
+    z-index: 61;
+  }
+  .sidebar-is-open .sidebar {
+    display: flex;
+  }
+  .sidebar-is-open .sidebar-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(15 23 42 / 48%);
+  }
+  .sidebar-is-open .mobile-nav {
+    visibility: hidden;
+  }
+  html:has(.sidebar-is-open) {
+    overflow: hidden;
+  }
+  .sidebar-toggle,
+  .sidebar-close {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .sidebar-close {
+    margin-inline-start: auto;
   }
   .main-area {
     padding-bottom: 132px;

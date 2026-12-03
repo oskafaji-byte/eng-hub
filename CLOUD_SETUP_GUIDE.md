@@ -60,3 +60,7 @@ Administrators can order each subject manually with the drag handle (mouse, touc
 Lecture cards show recorded file sizes. Subject cards and subject pages show the sum of known sizes. The stage overview shows totals for the selected stage, its semesters, and all stages. Search does not change these totals. External links and files without a recorded size do not contribute.
 
 Lecture cards use a compact layout, with management controls at the bottom left. Drag targets are identified by the lecture card so releasing over another card saves the move to the ordering draft. Use Save order to publish the draft.
+
+## 7. Mobile navigation
+
+At widths up to 860px the sidebar opens as a drawer from the top-bar arrow. It closes after selecting a section, by its close arrow, by tapping outside, or by pressing Escape. The drawer scrolls independently so account details and sign-out remain reachable on short screens.

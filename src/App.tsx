@@ -4,6 +4,8 @@ import {
   BookmarkCheck,
   BookOpen,
   Cloud,
+  ChevronLeft,
+  ChevronRight,
   GraduationCap,
   HardDrive,
   Languages,
@@ -64,6 +66,36 @@ export function App() {
       return false;
     }
   });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+
+  const closeSidebar = () => {
+    setSidebarOpen(false);
+    window.requestAnimationFrame(() => sidebarToggleRef.current?.focus());
+  };
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const mobile = window.matchMedia('(max-width: 860px)');
+    const onResize = () => {
+      if (!mobile.matches) setSidebarOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setSidebarOpen(false);
+      window.requestAnimationFrame(() => sidebarToggleRef.current?.focus());
+    };
+    sidebarCloseRef.current?.focus();
+    mobile.addEventListener('change', onResize);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      mobile.removeEventListener('change', onResize);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [sidebarOpen]);
+
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
       const saved = sessionStorage.getItem('enghub_active_tab');
@@ -375,10 +407,16 @@ export function App() {
   const visibleNav = navItems.filter((n) => !n.adminOnly || state.currentUser?.role === 'admin');
 
   return (
-    <div className="app-shell">
-      {/* Desktop Sidebar */}
-      <aside className="sidebar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 8px 18px' }}>
+    <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}>
+      {sidebarOpen && <div className="sidebar-scrim" aria-hidden="true" onClick={closeSidebar} />}
+      <aside
+        id="app-sidebar"
+        className="sidebar"
+        role={sidebarOpen ? 'dialog' : undefined}
+        aria-modal={sidebarOpen || undefined}
+        aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}
+      >
+        <div className="sidebar-brand">
           <div className="brand-badge">
             <GraduationCap size={23} />
           </div>
@@ -396,6 +434,15 @@ export function App() {
               {lang === 'ar' ? state.settings.collegeNameAr : state.settings.collegeNameEn}
             </div>
           </div>
+          <button
+            ref={sidebarCloseRef}
+            type="button"
+            className="btn btn-icon sidebar-close"
+            aria-label={lang === 'ar' ? 'إخفاء الشريط الجانبي' : 'Hide sidebar'}
+            onClick={closeSidebar}
+          >
+            {lang === 'ar' ? <ChevronRight size={21} /> : <ChevronLeft size={21} />}
+          </button>
         </div>
 
         {visibleNav.map((item) => (
@@ -403,7 +450,10 @@ export function App() {
             key={item.id}
             type="button"
             className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(item.id)}
+            onClick={() => {
+              setActiveTab(item.id);
+              if (sidebarOpen) closeSidebar();
+            }}
           >
             <span className="nav-item-main">
               {item.icon}
@@ -413,7 +463,7 @@ export function App() {
           </button>
         ))}
 
-        <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+        <div className="sidebar-account">
           <div
             style={{
               fontSize: '0.82rem',
@@ -436,7 +486,10 @@ export function App() {
             type="button"
             className="nav-item"
             style={{ color: 'var(--danger)' }}
-            onClick={() => setState((p) => ({ ...p, currentUser: null }))}
+            onClick={() => {
+              setSidebarOpen(false);
+              setState((p) => ({ ...p, currentUser: null }));
+            }}
           >
             <span className="nav-item-main">
               <LogOut size={18} />
@@ -447,9 +500,20 @@ export function App() {
       </aside>
 
       {/* Main Content */}
-      <div className="main-area">
+      <div className="main-area" inert={sidebarOpen}>
         <header className="topbar" style={{ flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
+            <button
+              ref={sidebarToggleRef}
+              type="button"
+              className="btn btn-icon sidebar-toggle"
+              aria-label={lang === 'ar' ? 'إظهار الشريط الجانبي' : 'Show sidebar'}
+              aria-expanded={sidebarOpen}
+              aria-controls="app-sidebar"
+              onClick={() => setSidebarOpen(true)}
+            >
+              {lang === 'ar' ? <ChevronLeft size={21} /> : <ChevronRight size={21} />}
+            </button>
             <div style={{ minWidth: 0 }}>
               <strong
                 style={{
@@ -797,7 +861,7 @@ export function App() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="mobile-nav">
+      <nav inert={sidebarOpen} className="mobile-nav">
         {visibleNav.map((item) => (
           <button
             key={item.id}
