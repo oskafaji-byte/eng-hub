@@ -63,7 +63,7 @@ Lecture cards use a compact layout, with management controls at the bottom left.
 
 ## 7. Mobile navigation
 
-At widths up to 860px the sidebar opens as a drawer from the top-bar arrow. It closes after selecting a section, by its close arrow, by tapping outside, or by pressing Escape. The drawer scrolls independently so account details and sign-out remain reachable on short screens.
+At widths up to 1024px the sidebar opens as a drawer from the top-bar arrow. It closes after selecting a section, by its close arrow, by tapping outside, or by pressing Escape. The drawer scrolls independently so account details and sign-out remain reachable on short screens.
 
 The content panel scrolls independently of the top bar and sidebar. Its vertical scrollbar stays next to the lesson grid, with extra space below the content for the fixed navigation on mobile.
 

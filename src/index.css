@@ -460,7 +460,7 @@ button, input, select, textarea {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1024px) {
   .sidebar {
     display: none;
     position: fixed;

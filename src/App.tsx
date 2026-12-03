@@ -77,7 +77,7 @@ export function App() {
 
   useEffect(() => {
     if (!sidebarOpen) return;
-    const mobile = window.matchMedia('(max-width: 860px)');
+    const mobile = window.matchMedia('(max-width: 1024px)');
     const onResize = () => {
       if (!mobile.matches) setSidebarOpen(false);
     };
