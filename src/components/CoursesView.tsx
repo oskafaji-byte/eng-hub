@@ -24,6 +24,7 @@ import {
   MaterialSort,
   PlatformSettings,
   Subject,
+  SubjectDetails,
   UserProfile,
 } from '../types';
 import { t } from '../i18n';
@@ -41,6 +42,8 @@ interface CoursesViewProps {
   onlyOffline?: boolean;
   isModalOpen?: boolean;
   onSaveMaterialOrder?: (subjectId: string, order: MaterialOrder, passphrase: string) => Promise<void>;
+  onEditSubject?: (id: string, details: SubjectDetails) => Promise<void>;
+  onDeleteSubject?: (id: string) => Promise<void>;
   onAddSubject: (sub: Omit<Subject, 'id'>) => void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
@@ -59,6 +62,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   isModalOpen = false,
   onSaveMaterialOrder,
   onAddSubject,
+  onEditSubject,
+  onDeleteSubject,
   onAddMaterial,
   onOpenMaterial,
   onEditMaterial,
@@ -129,6 +134,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showAddSubject, setShowAddSubject] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [newSubStage, setNewSubStage] = useState(1);
+  const [subjectToDelete, setSubjectToDelete] = useState<string>();
+  const [subjectBusy, setSubjectBusy] = useState(false);
+  const [subjectError, setSubjectError] = useState('');
   const [newSubCode, setNewSubCode] = useState('');
   const [newSubAr, setNewSubAr] = useState('');
   const [newSubEn, setNewSubEn] = useState('');
@@ -318,21 +328,58 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     ['za', 'الاسم تنازلياً', 'Name descending'],
   ];
 
-  const handleCreateSubject = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSubAr.trim() && !newSubEn.trim()) return;
-    onAddSubject({
-      stage: selectedStage,
+  const openSubjectForm = (subject: Subject | null) => {
+    scrollCoursesToTop();
+    setEditingSubject(subject);
+    setNewSubCode(subject?.code ?? '');
+    setNewSubAr(subject?.nameAr ?? '');
+    setNewSubEn(subject?.nameEn ?? '');
+    setNewSubSem(subject?.semester ?? 1);
+    setNewSubStage(subject?.stage ?? selectedStage);
+    setSubjectError('');
+    setSubjectToDelete(undefined);
+    setShowAddSubject(true);
+  };
+
+  const handleSaveSubject = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (subjectBusy || (!newSubAr.trim() && !newSubEn.trim())) return;
+    const details = {
+      stage: editingSubject ? newSubStage : selectedStage,
       semester: newSubSem,
-      code: newSubCode.trim() || `ENG${selectedStage}0${subjects.length + 1}`,
+      code: newSubCode.trim() || editingSubject?.code || `ENG${selectedStage}0${subjects.length + 1}`,
       nameAr: newSubAr.trim() || newSubEn.trim(),
       nameEn: newSubEn.trim() || newSubAr.trim(),
-      color: '#2563eb',
-    });
-    setNewSubCode('');
-    setNewSubAr('');
-    setNewSubEn('');
-    setShowAddSubject(false);
+    };
+    if (!editingSubject) {
+      onAddSubject({ ...details, color: '#2563eb' });
+      setShowAddSubject(false);
+      return;
+    }
+    setSubjectBusy(true);
+    setSubjectError('');
+    try {
+      await onEditSubject?.(editingSubject.id, details);
+      setShowAddSubject(false);
+    } catch {
+      setSubjectError(lang === 'ar' ? 'تعذر تعديل المادة. جرّبي مرة ثانية.' : 'Could not update the subject. Try again.');
+    } finally {
+      setSubjectBusy(false);
+    }
+  };
+
+  const deleteSubject = async (id: string) => {
+    if (subjectBusy || !onDeleteSubject) return;
+    setSubjectBusy(true);
+    setSubjectError('');
+    try {
+      await onDeleteSubject(id);
+      setSubjectToDelete(undefined);
+    } catch {
+      setSubjectError(lang === 'ar' ? 'تعذر حذف المادة. تأكدي أنها فارغة وأن تحديث قاعدة البيانات مطبّق.' : 'Could not delete the subject. Check that it is empty and the database update is installed.');
+    } finally {
+      setSubjectBusy(false);
+    }
   };
 
   const handleLocalFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -928,8 +975,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             aria-label={dict.addSubject}
             title={dict.addSubject}
             onClick={() => {
-              if (!showAddSubject) scrollCoursesToTop();
-              setShowAddSubject((open) => !open);
+              if (showAddSubject && !editingSubject) setShowAddSubject(false);
+              else openSubjectForm(null);
             }}
           >
             <FolderPlus size={16} />
@@ -951,7 +998,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       {showUpload && renderUploadForm()}
 
       {showAddSubject && (
-        <form className="card" onSubmit={handleCreateSubject} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <form className="card" onSubmit={(event) => void handleSaveSubject(event)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {editingSubject && <strong>{lang === 'ar' ? 'تعديل المادة' : 'Edit subject'}</strong>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <input
               className="input"
@@ -974,6 +1022,19 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               value={newSubEn}
               onChange={(e) => setNewSubEn(e.target.value)}
             />
+            {editingSubject && (
+              <select
+                className="select"
+                style={{ flex: 1, minWidth: 130 }}
+                aria-label={lang === 'ar' ? 'المرحلة' : 'Stage'}
+                value={newSubStage}
+                onChange={(event) => setNewSubStage(Number(event.target.value))}
+              >
+                {Array.from(new Set([editingSubject.stage, ...settings.activeStages])).sort((a, b) => a - b).map((stage) => (
+                  <option key={stage} value={stage}>{dict.stageNames[stage - 1]}</option>
+                ))}
+              </select>
+            )}
             <select
               className="select"
               style={{ flex: 1, minWidth: 130 }}
@@ -985,15 +1046,17 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             </select>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn" onClick={() => setShowAddSubject(false)}>
+            <button type="button" className="btn" disabled={subjectBusy} onClick={() => setShowAddSubject(false)}>
               {lang === 'ar' ? 'إلغاء' : 'Cancel'}
             </button>
-            <button type="submit" className="btn btn-primary">
-              {dict.addSubject}
+            <button type="submit" className="btn btn-primary" disabled={subjectBusy}>
+              {editingSubject ? (lang === 'ar' ? '"""+labels[4]+"""' : 'Save changes') : dict.addSubject}
             </button>
           </div>
         </form>
       )}
+
+      {subjectError && <div className="card" role="alert">{subjectError}</div>}
 
       {/* Subjects Grid */}
       <div className="grid-cards">
@@ -1035,6 +1098,43 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 </span>
                 <small className="material-size">{lang === 'ar' ? 'مجموع أحجام الملفات' : 'Total file size'} <bdi>{formatSize(sizesBySubject.get(sub.id) ?? 0)}</bdi></small>
               </div>
+              {currentUser.role === 'admin' && onEditSubject && onDeleteSubject && (
+                <div className="subject-card-actions" onClick={(event) => event.stopPropagation()}>
+                  {subjectToDelete === sub.id && count === 0 ? (
+                    <>
+                      <small>{lang === 'ar' ? 'أكدي حذف المادة الفارغة' : 'Confirm deleting this empty subject'}</small>
+                      <button type="button" className="btn" disabled={subjectBusy} onClick={() => setSubjectToDelete(undefined)}>
+                        {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                      </button>
+                      <button type="button" className="btn" style={{ color: 'var(--danger)' }} disabled={subjectBusy}
+                        onClick={() => void deleteSubject(sub.id)}>
+                        {lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
+                        aria-label={lang === 'ar' ? 'تعديل المادة' : 'Edit subject'}
+                        onClick={() => openSubjectForm(sub)}>
+                        <Pencil size={15} />
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
+                        aria-label={lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
+                        onClick={() => {
+                          setSubjectError('');
+                          if (count === 0) setSubjectToDelete(sub.id);
+                          else {
+                            setSubjectToDelete(undefined);
+                            setSubjectError(lang === 'ar' ? 'احذفي المحاضرات أو انقليها قبل حذف المادة' : 'Move or remove the lectures before deleting this subject.');
+                            scrollCoursesToTop();
+                          }
+                        }}>
+                        <Trash2 size={15} color="var(--danger)" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

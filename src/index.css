@@ -828,3 +828,17 @@ button, input, select, textarea {
     order: 2;
   }
 }
+
+.subject-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  justify-content: end;
+  margin-top: 6px;
+}
+
+.subject-card-actions .btn-icon {
+  width: 32px;
+  height: 32px;
+}

@@ -29,6 +29,8 @@ import {
   cloudAddComment,
   cloudAddMaterial,
   cloudAddSubject,
+  cloudUpdateSubject,
+  cloudDeleteEmptySubject,
   cloudCreateInvite,
   cloudDeleteAnnouncement,
   cloudDeleteMaterial,
@@ -713,6 +715,27 @@ export function App() {
                     subjects: previous.subjects.map((subject) =>
                       subject.id === subjectId ? { ...subject, materialOrder: order } : subject
                     ),
+                  }));
+                }}
+                onEditSubject={async (id, details) => {
+                  if (state.currentUser?.role !== 'admin') return;
+                  await cloudUpdateSubject(id, details);
+                  setState((previous) => ({
+                    ...previous,
+                    subjects: previous.subjects.map((subject) =>
+                      subject.id === id ? { ...subject, ...details } : subject
+                    ),
+                  }));
+                }}
+                onDeleteSubject={async (id) => {
+                  if (state.currentUser?.role !== 'admin') return;
+                  if (state.materials.some((material) => material.subjectId === id)) {
+                    throw new Error('Subject contains lectures.');
+                  }
+                  await cloudDeleteEmptySubject(id);
+                  setState((previous) => ({
+                    ...previous,
+                    subjects: previous.subjects.filter((subject) => subject.id !== id),
                   }));
                 }}
                 onAddSubject={(sub) => {

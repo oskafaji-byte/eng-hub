@@ -59,6 +59,8 @@ export interface Subject {
   materialOrder?: MaterialOrder;
 }
 
+export type SubjectDetails = Pick<Subject, 'stage' | 'semester' | 'code' | 'nameAr' | 'nameEn'>;
+
 export interface Material {
   id: string;
   subjectId: string;

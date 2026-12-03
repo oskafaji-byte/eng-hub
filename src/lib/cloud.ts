@@ -6,6 +6,7 @@ import {
   MaterialOrder,
   PlatformSettings,
   Subject,
+  SubjectDetails,
 } from '../types';
 import { supabase } from './supabase';
 
@@ -185,6 +186,24 @@ export async function cloudAddSubject(sub: Subject): Promise<void> {
     color: sub.color,
   });
   if (error) console.error('Supabase insert subject error:', error);
+}
+
+export async function cloudUpdateSubject(id: string, details: SubjectDetails): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('subjects').update({
+    stage: details.stage,
+    semester: details.semester,
+    code: details.code,
+    name_ar: details.nameAr,
+    name_en: details.nameEn,
+  }).eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
+export async function cloudDeleteEmptySubject(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('delete_empty_subject', { target_id: id });
+  if (error) throw error;
 }
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {

@@ -74,3 +74,7 @@ The mobile top bar starts collapsed. Its down arrow shows the department, cloud 
 The subject header combines the title, total file size, search, category, sorting, and upload controls in one desktop row. On mobile, the filter button expands search, category, and sorting only when needed.
 
 Both course toolbars remain sticky below the app header while their cards scroll. The overview uses compact stage and semester selectors. Its details button shows the storage totals and exposes search on mobile.
+
+## 8. Subject card management
+
+Administrators can edit a subject's names, code, stage and semester from its card. Deletion is offered with confirmation for empty subjects. Apply `supabase/migrations/20261203203000_delete_empty_subject.sql` in Supabase before enabling cloud deletion. The database operation checks for lectures under a row lock before it deletes. The interface uses the existing administrator role checks and existing Supabase access policies.
