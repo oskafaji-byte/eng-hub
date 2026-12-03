@@ -675,3 +675,79 @@ button, input, select, textarea {
   margin-right: auto;
   direction: rtl;
 }
+
+.subject-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subject-toolbar,
+.subject-filters {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+
+.subject-toolbar-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+}
+
+.subject-toolbar-size {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.subject-filters {
+  flex: 0 1 54%;
+}
+
+.subject-filters .input {
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.subject-toolbar .btn-icon {
+  flex-shrink: 0;
+}
+
+.subject-toolbar .subject-filters-toggle {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .subject-toolbar {
+    flex-wrap: wrap;
+  }
+  .subject-toolbar-title {
+    font-size: 0.88rem;
+  }
+  .subject-toolbar .btn-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .subject-toolbar .subject-filters-toggle {
+    display: inline-flex;
+  }
+  .subject-filters {
+    display: none;
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .subject-filters-open .subject-filters {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .subject-filters .input {
+    flex: 1 1 min(135px, 100%);
+  }
+}

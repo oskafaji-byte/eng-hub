@@ -70,3 +70,5 @@ The content panel scrolls independently of the top bar and sidebar. Its vertical
 The vertical scrollbar sits at the left edge of the full content area. The centered inner layout retains the selected language direction.
 
 The mobile top bar starts collapsed. Its down arrow shows the department, cloud status, notifications, language, theme, and sign-out controls. The sidebar arrow remains available in the collapsed row.
+
+The subject header combines the title, total file size, search, category, sorting, and upload controls in one desktop row. On mobile, the filter button expands search, category, and sorting only when needed.

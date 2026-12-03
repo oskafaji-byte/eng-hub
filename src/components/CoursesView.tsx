@@ -10,6 +10,7 @@ import {
   Link as LinkIcon,
   Pencil,
   Search,
+  SlidersHorizontal,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -65,6 +66,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 }) => {
   const dict = t(lang);
   const [materialSearch, setMaterialSearch] = useState('');
+  const [subjectFiltersOpen, setSubjectFiltersOpen] = useState(false);
   const [orderDraft, setOrderDraft] = useState<{ subjectId: string; order: MaterialOrder }>();
   const [orderPassphrase, setOrderPassphrase] = useState('');
   const [orderError, setOrderError] = useState('');
@@ -105,6 +107,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const setSelectedSubject = (sub: Subject | null) => {
     setSelectedSubjectId(sub ? sub.id : null);
     setMaterialSearch('');
+    setSubjectFiltersOpen(false);
     setOrderDraft(undefined);
     setOrderPassphrase('');
     setOrderError('');
@@ -608,66 +611,89 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   // Inside a Subject
   if (selectedSubject) {
     const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
+    const subjectName = lang === 'ar' ? selectedSubject.nameAr : selectedSubject.nameEn;
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button type="button" className="btn" onClick={() => setSelectedSubject(null)}>
-              <BackIcon size={16} />
-              <span>{lang === 'ar' ? 'رجوع' : 'Back'}</span>
-            </button>
-            <div>
-              <h2 style={{ margin: 0 }}>
-                {lang === 'ar' ? selectedSubject.nameAr : selectedSubject.nameEn}
-              </h2>
-              <small style={{ color: 'var(--text-muted)' }}>
-                {selectedSubject.code} • {dict.stageNames[selectedSubject.stage - 1]}
-              </small>
-            </div>
-          </div>
-
-          {currentUser.role !== 'student' && (
-            <button type="button" className="btn btn-primary" onClick={() => setShowUpload((v) => !v)}>
-              <Upload size={16} />
-              {dict.uploadMaterial}
-            </button>
-          )}
-        </div>
-
-        <div className="material-size-summary">
-          {lang === 'ar' ? 'مجموع أحجام الملفات' : 'Total file size'} <bdi>{formatSize(sizesBySubject.get(selectedSubject.id) ?? 0)}</bdi>
-        </div>
-        {showUpload && renderUploadForm(selectedSubject.id)}
-
-        <div className="material-order-toolbar">
-          <input
-            className="input"
-            type="search"
-            aria-label={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
-            placeholder={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
-            value={materialSearch}
-            onChange={(event) => setMaterialSearch(event.target.value)}
-          />
-          {canSort && (
+      <div className="subject-view">
+        <div className={`subject-toolbar${subjectFiltersOpen ? ' subject-filters-open' : ''}`}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={lang === 'ar' ? 'رجوع' : 'Back'}
+            onClick={() => setSelectedSubject(null)}
+          >
+            <BackIcon size={16} />
+          </button>
+          <h2 className="subject-toolbar-title" title={subjectName}>{subjectName}</h2>
+          <bdi className="subject-toolbar-size">{formatSize(sizesBySubject.get(selectedSubject.id) ?? 0)}</bdi>
+          <button
+            type="button"
+            className="btn btn-icon subject-filters-toggle"
+            aria-label={lang === 'ar' ? 'البحث والفلاتر' : 'Search and filters'}
+            aria-controls="subject-filters"
+            aria-expanded={subjectFiltersOpen}
+            onClick={() => setSubjectFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={16} />
+          </button>
+          <div id="subject-filters" className="subject-filters">
+            <input
+              className="input"
+              type="search"
+              aria-label={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
+              placeholder={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
+              value={materialSearch}
+              onChange={(event) => setMaterialSearch(event.target.value)}
+            />
+            {canSort && (
+              <select
+                className="input"
+                aria-label={lang === 'ar' ? 'ترتيب المحاضرات' : 'Lecture order'}
+                disabled={savingOrder}
+                value={sortMode}
+                onChange={(event) => {
+                  const sort = event.target.value as MaterialSort;
+                  const ids = sort === 'manual' ? subjectMaterials.map(({ id }) => id) : materialOrder?.ids ?? [];
+                  setOrderDraft({ subjectId: selectedSubject.id, order: { sort, ids } });
+                  setOrderError('');
+                }}
+              >
+                {sortOptions.map(([value, ar, en]) => (
+                  <option key={value} value={value}>{lang === 'ar' ? ar : en}</option>
+                ))}
+              </select>
+            )}
             <select
               className="input"
-              aria-label={lang === 'ar' ? 'ترتيب المحاضرات' : 'Lecture order'}
-              disabled={savingOrder}
-              value={sortMode}
-              onChange={(event) => {
-                const sort = event.target.value as MaterialSort;
-                const ids = sort === 'manual' ? subjectMaterials.map(({ id }) => id) : materialOrder?.ids ?? [];
-                setOrderDraft({ subjectId: selectedSubject.id, order: { sort, ids } });
-                setOrderError('');
-              }}
+              aria-label={lang === 'ar' ? 'نوع المحاضرة' : 'Lecture category'}
+              value={categoryFilter}
+              onChange={(event) => setCategoryFilter(event.target.value as MaterialCategory | 'all')}
             >
-              {sortOptions.map(([value, ar, en]) => (
-                <option key={value} value={value}>{lang === 'ar' ? ar : en}</option>
+              {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((category) => (
+                <option key={category} value={category}>
+                  {dict.categories[category]} ({category === 'all'
+                    ? subjectMaterials.length
+                    : subjectMaterials.filter((material) => material.category === category).length})
+                </option>
               ))}
             </select>
+          </div>
+          {currentUser.role !== 'student' && (
+            <button
+              type="button"
+              className="btn btn-primary btn-icon subject-upload-toggle"
+              aria-label={dict.uploadMaterial}
+              aria-expanded={showUpload}
+              onClick={() => setShowUpload((open) => !open)}
+            >
+              <Upload size={16} />
+            </button>
           )}
-          {canSort && draft && (
-            <>
+        </div>
+
+        {showUpload && renderUploadForm(selectedSubject.id)}
+
+        {canSort && draft && (
+          <div className="material-order-toolbar">
               {isCloudConfigured && (
                 <input
                   className="input"
@@ -694,29 +720,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               }}>
                 {lang === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>
-            </>
-          )}
-          {orderError && <span role="alert">{orderError}</span>}
-        </div>
 
-        <div className="stage-tabs">
-          {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => {
-            const catCount =
-              cat === 'all'
-                ? materials.filter((m) => m.subjectId === selectedSubject.id).length
-                : materials.filter((m) => m.subjectId === selectedSubject.id && m.category === cat).length;
-            return (
-              <button
-                key={cat}
-                type="button"
-                className={`stage-pill ${categoryFilter === cat ? 'active' : ''}`}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {dict.categories[cat]} ({catCount})
-              </button>
-            );
-          })}
-        </div>
+            {orderError && <span role="alert">{orderError}</span>}
+          </div>
+        )}
 
         <div className="grid-cards lecture-grid">
           {visibleMaterials.length === 0 && (
