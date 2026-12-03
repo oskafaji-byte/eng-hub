@@ -68,3 +68,5 @@ At widths up to 1024px the sidebar opens as a drawer from the top-bar arrow. It 
 The content panel scrolls independently of the top bar and sidebar. Its vertical scrollbar stays next to the lesson grid, with extra space below the content for the fixed navigation on mobile.
 
 The vertical scrollbar sits at the left edge of the full content area. The centered inner layout retains the selected language direction.
+
+The mobile top bar starts collapsed. Its down arrow shows the department, cloud status, notifications, language, theme, and sign-out controls. The sidebar arrow remains available in the collapsed row.
