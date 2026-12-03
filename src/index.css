@@ -569,6 +569,6 @@ button, input, select, textarea {
 
 .lecture-card-actions {
   align-self: stretch;
-  margin-left: auto;
+  margin-right: auto;
   direction: rtl;
 }
