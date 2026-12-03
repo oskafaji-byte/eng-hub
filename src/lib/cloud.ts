@@ -3,6 +3,7 @@ import {
   Comment,
   InviteCode,
   Material,
+  MaterialOrder,
   PlatformSettings,
   Subject,
 } from '../types';
@@ -409,6 +410,26 @@ export async function cloudUploadMaterialFile(
 
   const { data } = supabase.storage.from('materials').getPublicUrl(filePath);
   return { url: data.publicUrl, sizeKb };
+}
+
+export async function fetchMaterialOrder(subjectId: string, signal: AbortSignal): Promise<MaterialOrder | null> {
+  const response = await fetch(`/api/material-order?subjectId=${encodeURIComponent(subjectId)}`, { signal });
+  if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) return null;
+  return response.json();
+}
+
+export async function cloudSaveMaterialOrder(subjectId: string, order: MaterialOrder, passphrase: string): Promise<void> {
+  if (!supabase) return;
+  const response = await fetch('/api/material-order', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    body: JSON.stringify({ subjectId, ...order }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    const details = await response.json().catch(() => null);
+    throw new Error(details?.error ?? `Could not save order (HTTP ${response.status}).`);
+  }
 }
 
 export async function cloudUpdateMaterial(

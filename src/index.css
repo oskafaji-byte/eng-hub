@@ -471,3 +471,32 @@ button, input, select, textarea {
     background: var(--primary-soft);
   }
 }
+
+.material-order-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.material-order-toolbar .input {
+  width: auto;
+  flex: 1 1 175px;
+}
+
+.material-drag-handle {
+  width: 30px;
+  height: 30px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.material-drag-handle:active {
+  cursor: grabbing;
+}
+
+.material-drop-target {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

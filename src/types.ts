@@ -41,6 +41,13 @@ export interface UserProfile {
   stage: number;
 }
 
+export type MaterialSort = 'manual' | 'newest' | 'oldest' | 'largest' | 'smallest' | 'az' | 'za';
+
+export interface MaterialOrder {
+  sort: MaterialSort;
+  ids: string[];
+}
+
 export interface Subject {
   id: string;
   stage: number;
@@ -49,6 +56,7 @@ export interface Subject {
   nameAr: string;
   nameEn: string;
   color: string;
+  materialOrder?: MaterialOrder;
 }
 
 export interface Material {

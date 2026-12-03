@@ -5,6 +5,7 @@ import {
   BookOpen,
   FileText,
   FolderPlus,
+  GripVertical,
   Image as ImageIcon,
   Link as LinkIcon,
   Pencil,
@@ -18,6 +19,8 @@ import {
   Material,
   MaterialCategory,
   MaterialFileType,
+  MaterialOrder,
+  MaterialSort,
   PlatformSettings,
   Subject,
   UserProfile,
@@ -25,7 +28,7 @@ import {
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
-import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
+import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder } from '../lib/cloud';
 
 interface CoursesViewProps {
   lang: Lang;
@@ -36,6 +39,7 @@ interface CoursesViewProps {
   currentUser: UserProfile;
   onlyOffline?: boolean;
   isModalOpen?: boolean;
+  onSaveMaterialOrder?: (subjectId: string, order: MaterialOrder, passphrase: string) => Promise<void>;
   onAddSubject: (sub: Omit<Subject, 'id'>) => void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
@@ -52,6 +56,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   currentUser,
   onlyOffline = false,
   isModalOpen = false,
+  onSaveMaterialOrder,
   onAddSubject,
   onAddMaterial,
   onOpenMaterial,
@@ -59,6 +64,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   onDeleteMaterial,
 }) => {
   const dict = t(lang);
+  const [materialSearch, setMaterialSearch] = useState('');
+  const [orderDraft, setOrderDraft] = useState<{ subjectId: string; order: MaterialOrder }>();
+  const [orderPassphrase, setOrderPassphrase] = useState('');
+  const [orderError, setOrderError] = useState('');
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [dropTarget, setDropTarget] = useState<string>();
+  const [cloudOrder, setCloudOrder] = useState<{ subjectId: string; order: MaterialOrder }>();
   const [selectedStage, setSelectedStage] = useState<number>(() => {
     try {
       const saved = Number(sessionStorage.getItem('enghub_selected_stage'));
@@ -92,6 +104,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   );
   const setSelectedSubject = (sub: Subject | null) => {
     setSelectedSubjectId(sub ? sub.id : null);
+    setMaterialSearch('');
+    setOrderDraft(undefined);
+    setOrderPassphrase('');
+    setOrderError('');
   };
   const [categoryFilter, setCategoryFilter] = useState<'all' | MaterialCategory>(() => {
     try {
@@ -200,22 +216,84 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     });
   }, [subjects, selectedStage, semesterFilter, search]);
 
-  const visibleMaterials = useMemo(() => {
-    return materials.filter((m) => {
-      if (onlyOffline && !offlineIds.includes(m.id)) return false;
-      if (!onlyOffline && selectedSubject && m.subjectId !== selectedSubject.id) return false;
-      if (categoryFilter !== 'all' && m.category !== categoryFilter) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        return (
-          m.title.toLowerCase().includes(q) ||
-          (m.description || '').toLowerCase().includes(q) ||
-          m.tags.some((tag) => tag.toLowerCase().includes(q))
-        );
+  useEffect(() => {
+    if (!isCloudConfigured || onlyOffline || !selectedSubjectId) return;
+    const controller = new AbortController();
+    void fetchMaterialOrder(selectedSubjectId, controller.signal).then((order) => {
+      if (order && !controller.signal.aborted) setCloudOrder({ subjectId: selectedSubjectId, order });
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [onlyOffline, selectedSubjectId]);
+
+  const draft = orderDraft?.subjectId === selectedSubject?.id ? orderDraft?.order : undefined;
+  const savedOrder = cloudOrder?.subjectId === selectedSubjectId ? cloudOrder?.order : undefined;
+  const materialOrder = draft ?? savedOrder ?? selectedSubject?.materialOrder;
+  const sortMode = materialOrder?.sort ?? 'newest';
+  const canSort = currentUser.role === 'admin' && !onlyOffline && Boolean(onSaveMaterialOrder);
+  const subjectMaterials = useMemo(() => {
+    const entries = materials.filter((material) => material.subjectId === selectedSubjectId);
+    const rank = new Map(materialOrder?.ids.map((id, index) => [id, index]));
+    const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' });
+    const newest = (a: Material, b: Material) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+    return entries.sort((a, b) => {
+      switch (sortMode) {
+        case 'manual':
+          return (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || newest(a, b);
+        case 'oldest': return newest(b, a);
+        case 'largest': return b.fileSizeKb - a.fileSizeKb || newest(a, b);
+        case 'smallest': return a.fileSizeKb - b.fileSizeKb || newest(a, b);
+        case 'az': return collator.compare(a.title, b.title) || newest(a, b);
+        case 'za': return collator.compare(b.title, a.title) || newest(a, b);
+        default: return newest(a, b);
       }
-      return true;
     });
-  }, [materials, onlyOffline, offlineIds, selectedSubject, categoryFilter, search]);
+  }, [materials, selectedSubjectId, materialOrder, sortMode, lang]);
+
+  const query = (onlyOffline ? search : materialSearch).trim().toLocaleLowerCase();
+  const visibleMaterials = (onlyOffline ? materials : subjectMaterials).filter((material) => {
+    if (onlyOffline && !offlineIds.includes(material.id)) return false;
+    if (categoryFilter !== 'all' && material.category !== categoryFilter) return false;
+    return !query || [material.title, material.description ?? '', ...material.tags]
+      .some((value) => value.toLocaleLowerCase().includes(query));
+  });
+
+  const moveMaterial = (from: string, to: string) => {
+    if (!canSort || !selectedSubject || from === to || savingOrder) return;
+    const ids = subjectMaterials.map(({ id }) => id);
+    const index = ids.indexOf(from);
+    const destination = ids.indexOf(to);
+    if (index < 0 || destination < 0) return;
+    ids.splice(index, 1);
+    ids.splice(destination, 0, from);
+    setOrderDraft({ subjectId: selectedSubject.id, order: { sort: 'manual', ids } });
+  };
+
+  const saveOrder = async () => {
+    if (!selectedSubject || !draft || !onSaveMaterialOrder || savingOrder) return;
+    const subjectId = selectedSubject.id;
+    setSavingOrder(true);
+    setOrderError('');
+    try {
+      await onSaveMaterialOrder(subjectId, draft, orderPassphrase);
+      if (isCloudConfigured) setCloudOrder({ subjectId, order: draft });
+      setOrderDraft(undefined);
+      setOrderPassphrase('');
+    } catch (err) {
+      setOrderError(err instanceof Error ? err.message : 'Could not save order.');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const sortOptions: Array<[MaterialSort, string, string]> = [
+    ['manual', 'ترتيب يدوي', 'Manual order'],
+    ['newest', 'الأحدث أولاً', 'Newest first'],
+    ['oldest', 'الأقدم أولاً', 'Oldest first'],
+    ['largest', 'الأكبر حجماً', 'Largest first'],
+    ['smallest', 'الأصغر حجماً', 'Smallest first'],
+    ['az', 'الاسم تصاعدياً', 'Name ascending'],
+    ['za', 'الاسم تنازلياً', 'Name descending'],
+  ];
 
   const handleCreateSubject = (e: React.FormEvent) => {
     e.preventDefault();
@@ -489,7 +567,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           {visibleMaterials.map((mat) => (
             <div
               key={mat.id}
-              className="card card-interactive"
+              data-material-id={mat.id}
+              className={`card card-interactive${dropTarget === mat.id ? ' material-drop-target' : ''}`}
               style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               onClick={() => onOpenMaterial(mat)}
             >
@@ -536,6 +615,66 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
         {showUpload && renderUploadForm(selectedSubject.id)}
 
+        <div className="material-order-toolbar">
+          <input
+            className="input"
+            type="search"
+            aria-label={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
+            placeholder={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
+            value={materialSearch}
+            onChange={(event) => setMaterialSearch(event.target.value)}
+          />
+          {canSort && (
+            <select
+              className="input"
+              aria-label={lang === 'ar' ? 'ترتيب المحاضرات' : 'Lecture order'}
+              disabled={savingOrder}
+              value={sortMode}
+              onChange={(event) => {
+                const sort = event.target.value as MaterialSort;
+                const ids = sort === 'manual' ? subjectMaterials.map(({ id }) => id) : materialOrder?.ids ?? [];
+                setOrderDraft({ subjectId: selectedSubject.id, order: { sort, ids } });
+                setOrderError('');
+              }}
+            >
+              {sortOptions.map(([value, ar, en]) => (
+                <option key={value} value={value}>{lang === 'ar' ? ar : en}</option>
+              ))}
+            </select>
+          )}
+          {canSort && draft && (
+            <>
+              {isCloudConfigured && (
+                <input
+                  className="input"
+                  type="password"
+                  autoComplete="off"
+                  aria-label={lang === 'ar' ? 'رمز إدارة الملفات' : 'File administration passphrase'}
+                  placeholder={lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase'}
+                  value={orderPassphrase}
+                  onChange={(event) => setOrderPassphrase(event.target.value)}
+                />
+              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={savingOrder || (isCloudConfigured && !orderPassphrase)}
+                onClick={() => void saveOrder()}
+              >
+                {lang === 'ar' ? 'حفظ الترتيب' : 'Save order'}
+              </button>
+              <button type="button" className="btn" disabled={savingOrder} onClick={() => {
+                setOrderDraft(undefined);
+                setOrderPassphrase('');
+                setOrderError('');
+              }}>
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
+            </>
+          )}
+          {orderError && <span role="alert">{orderError}</span>}
+        </div>
+
         <div className="stage-tabs">
           {(['all', ...(settings.activeCategories ?? ALL_MATERIAL_CATEGORIES)] as const).map((cat) => {
             const catCount =
@@ -578,6 +717,40 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                     style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {canSort && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon material-drag-handle"
+                        disabled={savingOrder}
+                        aria-label={lang === 'ar' ? 'تحريك المحاضرة، أو استخدم سهم أعلى وأسفل' : 'Move lecture, or use up and down arrows'}
+                        onPointerDown={(event) => {
+                          if (event.button !== 0 || !event.isPrimary) return;
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                        }}
+                        onPointerMove={(event) => {
+                          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                          const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-material-id]');
+                          setDropTarget(target?.dataset.materialId);
+                        }}
+                        onPointerUp={(event) => {
+                          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                          const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-material-id]');
+                          if (target?.dataset.materialId) moveMaterial(mat.id, target.dataset.materialId);
+                          setDropTarget(undefined);
+                        }}
+                        onLostPointerCapture={() => setDropTarget(undefined)}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          const index = visibleMaterials.findIndex(({ id }) => id === mat.id);
+                          const next = visibleMaterials[index + (event.key === 'ArrowUp' ? -1 : 1)];
+                          if (next) moveMaterial(mat.id, next.id);
+                        }}
+                      >
+                        <GripVertical size={15} />
+                      </button>
+                    )}
                     {confirmDeleteId === mat.id ? (
                       <>
                         <button

@@ -29,6 +29,7 @@ import {
   cloudDeleteAnnouncement,
   cloudDeleteMaterial,
   cloudSaveSettings,
+  cloudSaveMaterialOrder,
   cloudTogglePinComment,
   cloudUpdateAnnouncement,
   cloudUpdateInvite,
@@ -614,6 +615,16 @@ export function App() {
               offlineIds={state.offlineMaterialIds}
               currentUser={state.currentUser}
               isModalOpen={Boolean(openMaterialId)}
+              onSaveMaterialOrder={async (subjectId, order, passphrase) => {
+                if (state.currentUser?.role !== 'admin') return;
+                await cloudSaveMaterialOrder(subjectId, order, passphrase);
+                setState((previous) => ({
+                  ...previous,
+                  subjects: previous.subjects.map((subject) =>
+                    subject.id === subjectId ? { ...subject, materialOrder: order } : subject
+                  ),
+                }));
+              }}
               onAddSubject={(sub) => {
                 const nextSub = { ...sub, id: crypto.randomUUID() };
                 setState((p) => ({
