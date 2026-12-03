@@ -167,12 +167,15 @@ button, input, select, textarea {
   z-index: 20;
 }
 
-.content-wrap {
+.content-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior-y: contain;
+}
+
+.content-wrap {
   padding: 24px;
   max-width: 1240px;
   width: 100%;

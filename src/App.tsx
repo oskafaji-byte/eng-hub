@@ -669,194 +669,196 @@ export function App() {
           </div>
         )}
 
-        <main className="content-wrap">
-          {activeTab === 'courses' && (
-            <CoursesView
-              lang={lang}
-              settings={state.settings}
-              subjects={state.subjects}
-              materials={state.materials}
-              offlineIds={state.offlineMaterialIds}
-              currentUser={state.currentUser}
-              isModalOpen={Boolean(openMaterialId)}
-              onSaveMaterialOrder={async (subjectId, order, passphrase) => {
-                if (state.currentUser?.role !== 'admin') return;
-                await cloudSaveMaterialOrder(subjectId, order, passphrase);
-                setState((previous) => ({
-                  ...previous,
-                  subjects: previous.subjects.map((subject) =>
-                    subject.id === subjectId ? { ...subject, materialOrder: order } : subject
-                  ),
-                }));
-              }}
-              onAddSubject={(sub) => {
-                const nextSub = { ...sub, id: crypto.randomUUID() };
-                setState((p) => ({
-                  ...p,
-                  subjects: [...p.subjects, nextSub],
-                }));
-                void trackOperation('إضافة مادة', 'Add Subject', cloudAddSubject(nextSub));
-              }}
-              onAddMaterial={(mat) => {
-                const nextMat = { ...mat, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-                setState((p) => ({
-                  ...p,
-                  materials: [nextMat, ...p.materials],
-                }));
-                void trackOperation('حفظ ملف', 'Save Material', cloudAddMaterial(nextMat));
-              }}
-              onOpenMaterial={(mat) => {
-                setOpenInEditMode(false);
-                setOpenMaterialId(mat.id);
-              }}
-              onEditMaterial={(mat) => {
-                setOpenInEditMode(true);
-                setOpenMaterialId(mat.id);
-              }}
-              onDeleteMaterial={(materialId) => {
-                const target = state.materials.find((m) => m.id === materialId);
-                setState((p) => ({
-                  ...p,
-                  materials: p.materials.filter((m) => m.id !== materialId),
-                  offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
-                }));
-                void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
-              }}
-            />
-          )}
+        <main className="content-scroll" dir="rtl">
+          <div className="content-wrap" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {activeTab === 'courses' && (
+              <CoursesView
+                lang={lang}
+                settings={state.settings}
+                subjects={state.subjects}
+                materials={state.materials}
+                offlineIds={state.offlineMaterialIds}
+                currentUser={state.currentUser}
+                isModalOpen={Boolean(openMaterialId)}
+                onSaveMaterialOrder={async (subjectId, order, passphrase) => {
+                  if (state.currentUser?.role !== 'admin') return;
+                  await cloudSaveMaterialOrder(subjectId, order, passphrase);
+                  setState((previous) => ({
+                    ...previous,
+                    subjects: previous.subjects.map((subject) =>
+                      subject.id === subjectId ? { ...subject, materialOrder: order } : subject
+                    ),
+                  }));
+                }}
+                onAddSubject={(sub) => {
+                  const nextSub = { ...sub, id: crypto.randomUUID() };
+                  setState((p) => ({
+                    ...p,
+                    subjects: [...p.subjects, nextSub],
+                  }));
+                  void trackOperation('إضافة مادة', 'Add Subject', cloudAddSubject(nextSub));
+                }}
+                onAddMaterial={(mat) => {
+                  const nextMat = { ...mat, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+                  setState((p) => ({
+                    ...p,
+                    materials: [nextMat, ...p.materials],
+                  }));
+                  void trackOperation('حفظ ملف', 'Save Material', cloudAddMaterial(nextMat));
+                }}
+                onOpenMaterial={(mat) => {
+                  setOpenInEditMode(false);
+                  setOpenMaterialId(mat.id);
+                }}
+                onEditMaterial={(mat) => {
+                  setOpenInEditMode(true);
+                  setOpenMaterialId(mat.id);
+                }}
+                onDeleteMaterial={(materialId) => {
+                  const target = state.materials.find((m) => m.id === materialId);
+                  setState((p) => ({
+                    ...p,
+                    materials: p.materials.filter((m) => m.id !== materialId),
+                    offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
+                  }));
+                  void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
+                }}
+              />
+            )}
 
-          {activeTab === 'offline' && (
-            <CoursesView
-              lang={lang}
-              settings={state.settings}
-              subjects={state.subjects}
-              materials={state.materials}
-              offlineIds={state.offlineMaterialIds}
-              currentUser={state.currentUser}
-              isModalOpen={Boolean(openMaterialId)}
-              onlyOffline
-              onAddSubject={() => {}}
-              onAddMaterial={() => {}}
-              onOpenMaterial={(mat) => {
-                setOpenInEditMode(false);
-                setOpenMaterialId(mat.id);
-              }}
-              onEditMaterial={(mat) => {
-                setOpenInEditMode(true);
-                setOpenMaterialId(mat.id);
-              }}
-              onDeleteMaterial={(materialId) => {
-                const target = state.materials.find((m) => m.id === materialId);
-                setState((p) => ({
-                  ...p,
-                  materials: p.materials.filter((m) => m.id !== materialId),
-                  offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
-                }));
-                void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
-              }}
-            />
-          )}
+            {activeTab === 'offline' && (
+              <CoursesView
+                lang={lang}
+                settings={state.settings}
+                subjects={state.subjects}
+                materials={state.materials}
+                offlineIds={state.offlineMaterialIds}
+                currentUser={state.currentUser}
+                isModalOpen={Boolean(openMaterialId)}
+                onlyOffline
+                onAddSubject={() => {}}
+                onAddMaterial={() => {}}
+                onOpenMaterial={(mat) => {
+                  setOpenInEditMode(false);
+                  setOpenMaterialId(mat.id);
+                }}
+                onEditMaterial={(mat) => {
+                  setOpenInEditMode(true);
+                  setOpenMaterialId(mat.id);
+                }}
+                onDeleteMaterial={(materialId) => {
+                  const target = state.materials.find((m) => m.id === materialId);
+                  setState((p) => ({
+                    ...p,
+                    materials: p.materials.filter((m) => m.id !== materialId),
+                    offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
+                  }));
+                  void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
+                }}
+              />
+            )}
 
-          {activeTab === 'announcements' && (
-            <AnnouncementsView
-              lang={lang}
-              announcements={state.announcements}
-              settings={state.settings}
-              currentUser={state.currentUser}
-              readIds={state.readAnnouncementIds}
-              notifPermission={notifPermission}
-              onRequestNotifPermission={requestNotifPermission}
-              onMarkRead={markAnnouncementRead}
-              onMarkAllRead={markAllAnnouncementsRead}
-              onAddAnnouncement={(ann) => {
-                const nextAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-                knownAnnouncementIdsRef.current.add(nextAnn.id);
-                setState((p) => ({
-                  ...p,
-                  announcements: [nextAnn, ...p.announcements],
-                  readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
-                }));
-                void trackOperation('نشر تبليغ', 'Post Notice', cloudAddAnnouncement(nextAnn));
-              }}
-              onUpdateAnnouncement={(annId, patch) => {
-                setState((p) => ({
-                  ...p,
-                  announcements: p.announcements.map((a) => (a.id === annId ? { ...a, ...patch } : a)),
-                }));
-                void trackOperation('تعديل تبليغ', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
-              }}
-              onDeleteAnnouncement={(annId) => {
-                setState((p) => ({
-                  ...p,
-                  announcements: p.announcements.filter((a) => a.id !== annId),
-                  readAnnouncementIds: p.readAnnouncementIds.filter((id) => id !== annId),
-                }));
-                void trackOperation('حذف تبليغ', 'Delete Notice', cloudDeleteAnnouncement(annId));
-              }}
-              onResendAnnouncement={(ann) => {
-                const freshAnn = {
-                  title: ann.title,
-                  body: ann.body,
-                  priority: ann.priority,
-                  stage: ann.stage,
-                  isPinned: ann.isPinned,
-                  id: crypto.randomUUID(),
-                  createdAt: new Date().toISOString(),
-                };
-                knownAnnouncementIdsRef.current.add(freshAnn.id);
-                setState((p) => ({
-                  ...p,
-                  announcements: [freshAnn, ...p.announcements.filter((a) => a.id !== ann.id)],
-                  readAnnouncementIds: [...p.readAnnouncementIds.filter((id) => id !== ann.id), freshAnn.id],
-                }));
-                void trackOperation(
-                  'إعادة إرسال تبليغ',
-                  'Resend Notice',
-                  Promise.all([cloudDeleteAnnouncement(ann.id), cloudAddAnnouncement(freshAnn)])
-                );
-              }}
-            />
-          )}
+            {activeTab === 'announcements' && (
+              <AnnouncementsView
+                lang={lang}
+                announcements={state.announcements}
+                settings={state.settings}
+                currentUser={state.currentUser}
+                readIds={state.readAnnouncementIds}
+                notifPermission={notifPermission}
+                onRequestNotifPermission={requestNotifPermission}
+                onMarkRead={markAnnouncementRead}
+                onMarkAllRead={markAllAnnouncementsRead}
+                onAddAnnouncement={(ann) => {
+                  const nextAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+                  knownAnnouncementIdsRef.current.add(nextAnn.id);
+                  setState((p) => ({
+                    ...p,
+                    announcements: [nextAnn, ...p.announcements],
+                    readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
+                  }));
+                  void trackOperation('نشر تبليغ', 'Post Notice', cloudAddAnnouncement(nextAnn));
+                }}
+                onUpdateAnnouncement={(annId, patch) => {
+                  setState((p) => ({
+                    ...p,
+                    announcements: p.announcements.map((a) => (a.id === annId ? { ...a, ...patch } : a)),
+                  }));
+                  void trackOperation('تعديل تبليغ', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
+                }}
+                onDeleteAnnouncement={(annId) => {
+                  setState((p) => ({
+                    ...p,
+                    announcements: p.announcements.filter((a) => a.id !== annId),
+                    readAnnouncementIds: p.readAnnouncementIds.filter((id) => id !== annId),
+                  }));
+                  void trackOperation('حذف تبليغ', 'Delete Notice', cloudDeleteAnnouncement(annId));
+                }}
+                onResendAnnouncement={(ann) => {
+                  const freshAnn = {
+                    title: ann.title,
+                    body: ann.body,
+                    priority: ann.priority,
+                    stage: ann.stage,
+                    isPinned: ann.isPinned,
+                    id: crypto.randomUUID(),
+                    createdAt: new Date().toISOString(),
+                  };
+                  knownAnnouncementIdsRef.current.add(freshAnn.id);
+                  setState((p) => ({
+                    ...p,
+                    announcements: [freshAnn, ...p.announcements.filter((a) => a.id !== ann.id)],
+                    readAnnouncementIds: [...p.readAnnouncementIds.filter((id) => id !== ann.id), freshAnn.id],
+                  }));
+                  void trackOperation(
+                    'إعادة إرسال تبليغ',
+                    'Resend Notice',
+                    Promise.all([cloudDeleteAnnouncement(ann.id), cloudAddAnnouncement(freshAnn)])
+                  );
+                }}
+              />
+            )}
 
-          {activeTab === 'admin' && state.currentUser.role === 'admin' && (
-            <AdminPanel
-              lang={lang}
-              settings={state.settings}
-              inviteCodes={state.inviteCodes}
-              materials={state.materials}
-              onSaveSettings={(next) => {
-                setState((p) => ({ ...p, settings: next }));
-                void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
-              }}
-              onCreateInvite={(label) => {
-                const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-                const nextInvite = {
-                  id: crypto.randomUUID(),
-                  code: `ENG-${rand}`,
-                  label,
-                  maxUses: 200,
-                  usesCount: 0,
-                  isActive: true,
-                  createdAt: new Date().toISOString(),
-                };
-                setState((p) => ({
-                  ...p,
-                  inviteCodes: [nextInvite, ...p.inviteCodes],
-                }));
-                void cloudCreateInvite(nextInvite);
-              }}
-              onToggleInvite={(id) => {
-                const target = state.inviteCodes.find((c) => c.id === id);
-                setState((p) => ({
-                  ...p,
-                  inviteCodes: p.inviteCodes.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)),
-                }));
-                if (target) {
-                  void cloudUpdateInvite(id, { isActive: !target.isActive });
-                }
-              }}
-            />
-          )}
+            {activeTab === 'admin' && state.currentUser.role === 'admin' && (
+              <AdminPanel
+                lang={lang}
+                settings={state.settings}
+                inviteCodes={state.inviteCodes}
+                materials={state.materials}
+                onSaveSettings={(next) => {
+                  setState((p) => ({ ...p, settings: next }));
+                  void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
+                }}
+                onCreateInvite={(label) => {
+                  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                  const nextInvite = {
+                    id: crypto.randomUUID(),
+                    code: `ENG-${rand}`,
+                    label,
+                    maxUses: 200,
+                    usesCount: 0,
+                    isActive: true,
+                    createdAt: new Date().toISOString(),
+                  };
+                  setState((p) => ({
+                    ...p,
+                    inviteCodes: [nextInvite, ...p.inviteCodes],
+                  }));
+                  void cloudCreateInvite(nextInvite);
+                }}
+                onToggleInvite={(id) => {
+                  const target = state.inviteCodes.find((c) => c.id === id);
+                  setState((p) => ({
+                    ...p,
+                    inviteCodes: p.inviteCodes.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)),
+                  }));
+                  if (target) {
+                    void cloudUpdateInvite(id, { isActive: !target.isActive });
+                  }
+                }}
+              />
+            )}
+          </div>
         </main>
       </div>
 
