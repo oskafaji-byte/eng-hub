@@ -92,7 +92,9 @@ button, input, select, textarea {
 
 .app-shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -148,7 +150,7 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-bottom: 84px;
+  min-height: 0;
 }
 
 .topbar {
@@ -160,13 +162,17 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: 12px;
-  position: sticky;
-  top: 0;
   z-index: 20;
 }
 
 .content-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: contain;
   padding: 24px;
   max-width: 1240px;
   width: 100%;
@@ -489,11 +495,9 @@ button, input, select, textarea {
   .sidebar-close {
     margin-inline-start: auto;
   }
-  .main-area {
-    padding-bottom: 132px;
-  }
   .content-wrap {
     padding: 16px;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .topbar {
     padding: 10px 14px;
