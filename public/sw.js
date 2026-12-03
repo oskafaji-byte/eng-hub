@@ -1,6 +1,31 @@
-const CACHE_NAME = 'enghub-v5';
+const CACHE_NAME = 'enghub-v6';
 const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
-const STATIC_ASSETS = ['/manifest.webmanifest', '/icon.svg'];
+const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+
+async function buildRangeResponse(cachedResponse, rangeHeader) {
+  if (!rangeHeader || cachedResponse.type === 'opaque') return cachedResponse;
+  const match = /^bytes=(\d+)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match) return cachedResponse;
+  const buf = await cachedResponse.arrayBuffer();
+  const total = buf.byteLength;
+  const start = Number(match[1]);
+  const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+  if (Number.isNaN(start) || start >= total || start > end) {
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${total}` },
+    });
+  }
+  const headers = new Headers(cachedResponse.headers);
+  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+  headers.set('Content-Length', String(end - start + 1));
+  headers.set('Accept-Ranges', 'bytes');
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    statusText: 'Partial Content',
+    headers,
+  });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,17 +55,29 @@ self.addEventListener('fetch', (event) => {
   // Serve any explicitly saved offline file (even from R2 or Supabase Storage)
   event.respondWith(
     caches.open(OFFLINE_FILES_CACHE).then(async (offlineCache) => {
-      const offlineHit = await offlineCache.match(event.request);
-      if (offlineHit) return offlineHit;
+      const offlineHit = await offlineCache.match(event.request.url, { ignoreVary: true });
+      if (offlineHit) {
+        const rangeHeader = event.request.headers.get('range');
+        return rangeHeader ? buildRangeResponse(offlineHit, rangeHeader) : offlineHit;
+      }
 
       // Never intercept external API calls (Supabase DB, Gemini API, etc.)
       if (url.origin !== self.location.origin) {
         return fetch(event.request);
       }
 
-      // Never serve stale HTML/navigation from cache when online
+      // Never serve stale HTML/navigation from cache when online, but keep '/' updated for offline launch
       if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
-        return fetch(new Request(event.request, { cache: 'no-store' })).catch(() => caches.match('/'));
+        try {
+          const res = await fetch(new Request(event.request, { cache: 'no-store' }));
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
+          }
+          return res;
+        } catch {
+          return (await caches.match('/', { ignoreSearch: true })) || Response.error();
+        }
       }
 
       // Hashed Vite assets: Cache-First for instant refresh

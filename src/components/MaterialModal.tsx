@@ -18,6 +18,7 @@ import {
 import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
+import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
 
 function renderInlineBold(line: string): React.ReactNode {
   const cleaned = line.replace(/`([^`]+)`/g, '$1');
@@ -71,7 +72,7 @@ interface MaterialModalProps {
   activeCategories?: MaterialCategory[];
   initialEditMode?: boolean;
   onClose: () => void;
-  onToggleOffline: (id: string) => void;
+  onToggleOffline: (id: string) => Promise<boolean> | void;
   onAddComment: (materialId: string, body: string) => void;
   onTogglePinComment: (commentId: string) => void;
   onSaveAiSummary: (materialId: string, summary: string) => void;
@@ -111,9 +112,44 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [editCategory, setEditCategory] = useState<MaterialCategory>(material.category);
   const [editDesc, setEditDesc] = useState(material.description || '');
   const [editTags, setEditTags] = useState(material.tags.join(', '));
+  const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
+  const [offlineLoading, setOfflineLoading] = useState(false);
+  const [offlineError, setOfflineError] = useState('');
 
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
+  const resolvedFileUrl = offlineBlobUrl || material.fileUrl;
+  const isStandalonePwa =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone));
+  const downloadFileName = (() => {
+    const base = (material.title || 'file').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'file';
+    const extMatch = material.fileUrl?.split('?')[0].match(/\.([a-z0-9]{1,10})$/i);
+    if (extMatch && !base.toLowerCase().endsWith(`.${extMatch[1].toLowerCase()}`)) {
+      return `${base}.${extMatch[1]}`;
+    }
+    return material.fileType === 'pdf' && !base.toLowerCase().endsWith('.pdf') ? `${base}.pdf` : base;
+  })();
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    setOfflineBlobUrl(null);
+    if (!material.fileUrl) return;
+    void getOfflineCachedBlobUrl(material.fileUrl).then((url) => {
+      if (!active) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      createdUrl = url;
+      setOfflineBlobUrl(url);
+    });
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [material.id, material.fileUrl, isOfflineSaved]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -226,13 +262,35 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
           <button
             type="button"
             className={`btn ${isOfflineSaved ? 'btn-primary' : ''}`}
-            onClick={() => onToggleOffline(material.id)}
+            disabled={offlineLoading}
+            onClick={async () => {
+              setOfflineError('');
+              setOfflineLoading(true);
+              try {
+                const ok = await onToggleOffline(material.id);
+                if (ok === false) {
+                  setOfflineError(
+                    lang === 'ar'
+                      ? 'تعذّر حفظ الملف أوفلاين. تأكد من الاتصال بالإنترنت وفتح الموقع عبر HTTPS.'
+                      : 'Failed to save file offline. Check internet connection and HTTPS.'
+                  );
+                }
+              } finally {
+                setOfflineLoading(false);
+              }
+            }}
           >
             {isOfflineSaved ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
-            {isOfflineSaved ? dict.savedOffline : dict.saveOffline}
+            {offlineLoading ? '...' : isOfflineSaved ? dict.savedOffline : dict.saveOffline}
           </button>
-          {material.fileUrl && (
-            <a className="btn" href={material.fileUrl} target="_blank" rel="noreferrer">
+          {resolvedFileUrl && (
+            <a
+              className="btn"
+              href={resolvedFileUrl}
+              download={offlineBlobUrl && isStandalonePwa ? downloadFileName : undefined}
+              target={offlineBlobUrl && isStandalonePwa ? undefined : '_blank'}
+              rel="noreferrer"
+            >
               <ExternalLink size={16} />
               {dict.openExternal}
             </a>
@@ -396,8 +454,24 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
           </div>
         )}
 
+        {offlineError && (
+          <div
+            style={{
+              background: 'var(--danger-soft)',
+              color: 'var(--danger)',
+              borderRadius: 12,
+              padding: '10px 14px',
+              marginBottom: 14,
+              fontSize: '0.88rem',
+              fontWeight: 600,
+            }}
+          >
+            {offlineError}
+          </div>
+        )}
+
         {/* In-App Preview */}
-        {material.fileUrl && (
+        {resolvedFileUrl && (
         <div
           style={{
             border: '1px solid var(--border)',
@@ -407,7 +481,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             marginBottom: 16,
           }}
         >
-          {material.fileUrl.startsWith('blob:') ? (
+          {material.fileUrl?.startsWith('blob:') ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--danger)', fontWeight: 600 }}>
               {lang === 'ar'
                 ? 'هذا الملف رُفع بالنسخة القديمة كرابط مؤقت (blob) ولا يمكن فتحه على الأجهزة الأخرى. يرجى إعادة رفعه من جديد.'
@@ -415,14 +489,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             </div>
           ) : material.fileType === 'image' ? (
             <img
-              src={material.fileUrl}
+              src={resolvedFileUrl}
               alt={material.title}
               style={{ width: '100%', maxHeight: 380, objectFit: 'contain', display: 'block' }}
             />
           ) : material.fileType === 'pdf' ? (
             <div>
               <iframe
-                src={material.fileUrl}
+                src={resolvedFileUrl}
                 title={material.title}
                 style={{ width: '100%', height: 380, border: 'none', display: 'block' }}
               />
@@ -430,7 +504,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 <small style={{ color: 'var(--text-muted)' }}>
                   {lang === 'ar' ? 'إذا لم تظهر المعاينة على هاتفك:' : 'If preview does not load on mobile:'}
                 </small>
-                <a href={material.fileUrl} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ padding: '6px 12px', fontSize: '0.82rem' }}>
+                <a
+                  href={resolvedFileUrl}
+                  download={offlineBlobUrl && isStandalonePwa ? downloadFileName : undefined}
+                  target={offlineBlobUrl && isStandalonePwa ? undefined : '_blank'}
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                >
                   <ExternalLink size={14} />
                   {dict.openExternal}
                 </a>
@@ -438,7 +519,13 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             </div>
           ) : (
             <div style={{ padding: 24, textAlign: 'center' }}>
-              <a href={material.fileUrl} target="_blank" rel="noreferrer" className="btn btn-primary">
+              <a
+                href={resolvedFileUrl}
+                download={offlineBlobUrl && isStandalonePwa ? downloadFileName : undefined}
+                target={offlineBlobUrl && isStandalonePwa ? undefined : '_blank'}
+                rel="noreferrer"
+                className="btn btn-primary"
+              >
                 <ExternalLink size={16} />
                 {dict.openExternal}
               </a>

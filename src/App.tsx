@@ -14,6 +14,7 @@ import {
   LogOut,
   Megaphone,
   Moon,
+  RefreshCw,
   Settings,
   Sun,
   X,
@@ -520,6 +521,15 @@ export function App() {
             <button
               type="button"
               className="btn btn-icon"
+              aria-label={lang === 'ar' ? 'تحديث الصفحة' : 'Refresh page'}
+              title={lang === 'ar' ? 'تحديث' : 'Refresh'}
+              onClick={() => window.location.reload()}
+            >
+              <RefreshCw size={19} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-icon"
               aria-label={lang === 'ar'
                 ? (topbarOpen ? 'إخفاء الشريط العلوي' : 'إظهار الشريط العلوي')
                 : (topbarOpen ? 'Hide top bar' : 'Show top bar')}
@@ -529,6 +539,128 @@ export function App() {
             >
               {topbarOpen ? <ChevronUp size={21} /> : <ChevronDown size={21} />}
             </button>
+          </div>
+          <div id="topbar-details" className="topbar-details">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
+              <div style={{ minWidth: 0 }}>
+                <strong
+                  style={{
+                    display: 'block',
+                    fontSize: '0.98rem',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
+                </strong>
+                <small style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)', fontSize: '0.73rem' }}>
+                  <Cloud size={12} color={isCloudConfigured ? 'var(--success)' : 'var(--warning)'} />
+                  {isCloudConfigured ? dict.cloudConnectedBanner : dict.demoModeBanner}
+                </small>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span
+                  className="badge"
+                  style={{
+                    background: 'var(--surface-2)',
+                    color: 'var(--text)',
+                    border: '1px solid var(--border)',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  <HardDrive size={12} color="var(--primary)" />
+                  {lang === 'ar'
+                    ? `السحابة: ${storageStats.totalMb}MB | متبقي: ${storageStats.remainingMb}MB | الملفات: ${storageStats.filesCount}`
+                    : `Cloud: ${storageStats.totalMb}MB | Left: ${storageStats.remainingMb}MB | Files: ${storageStats.filesCount}`}
+                </span>
+                <span
+                  className="badge"
+                  style={{
+                    background: syncStatus.busy ? 'var(--warning-soft)' : 'var(--primary-soft)',
+                    color: syncStatus.busy ? 'var(--warning)' : 'var(--primary)',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  <Zap size={12} />
+                  {syncStatus.busy
+                    ? lang === 'ar'
+                      ? `جاري ${syncStatus.labelAr}...`
+                      : `${syncStatus.labelEn}...`
+                    : lang === 'ar'
+                    ? `${syncStatus.labelAr}: ${formatDuration(syncStatus.durationMs)}`
+                    : `${syncStatus.labelEn}: ${formatDuration(syncStatus.durationMs)}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="topbar-actions">
+              {unreadAnnouncementsCount > 0 ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setActiveTab('announcements');
+                    setTopbarOpen(false);
+                  }}
+                  style={{
+                    background: 'var(--danger-soft)',
+                    color: 'var(--danger)',
+                    borderColor: 'rgba(239, 68, 68, 0.3)',
+                    fontWeight: 700,
+                  }}
+                >
+                  <Bell size={16} />
+                  <span>
+                    {lang === 'ar'
+                      ? `لديك ${unreadAnnouncementsCount} تبليغ غير مقروء`
+                      : `${unreadAnnouncementsCount} unread notice${unreadAnnouncementsCount > 1 ? 's' : ''}`}
+                  </span>
+                  <span className="unread-pill">{unreadAnnouncementsCount}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  onClick={() => {
+                    setActiveTab('announcements');
+                    setTopbarOpen(false);
+                  }}
+                  aria-label={dict.announcements}
+                  title={dict.announcements}
+                >
+                  <Bell size={17} />
+                </button>
+              )}
+              <button type="button" className="btn" onClick={toggleLang}>
+                <Languages size={16} />
+                {lang === 'ar' ? 'EN' : 'عربي'}
+              </button>
+              <button type="button" className="btn btn-icon" onClick={() => setDark((d) => !d)} aria-label="Theme">
+                {dark ? <Sun size={17} /> : <Moon size={17} />}
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={() => window.location.reload()}
+                aria-label={lang === 'ar' ? 'تحديث الصفحة' : 'Refresh page'}
+                title={lang === 'ar' ? 'تحديث' : 'Refresh'}
+              >
+                <RefreshCw size={17} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                style={{ color: 'var(--danger)' }}
+                onClick={() => setState((p) => ({ ...p, currentUser: null }))}
+                aria-label={dict.logout}
+                title={dict.logout}
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
           </div>
           <div id="topbar-details" className="topbar-details">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
@@ -955,22 +1087,30 @@ export function App() {
             setOpenMaterialId(null);
             setOpenInEditMode(false);
           }}
-          onToggleOffline={(id) => {
+          onToggleOffline={async (id) => {
             const target = state.materials.find((m) => m.id === id);
             const currentlySaved = state.offlineMaterialIds.includes(id);
+            if (currentlySaved) {
+              setState((p) => ({
+                ...p,
+                offlineMaterialIds: p.offlineMaterialIds.filter((x) => x !== id),
+              }));
+              if (target?.fileUrl) {
+                await removeMaterialFromOfflineCache(target.fileUrl);
+              }
+              return true;
+            }
+            if (target?.fileUrl) {
+              const cached = await cacheMaterialForOffline(target.fileUrl);
+              if (!cached) return false;
+            }
             setState((p) => ({
               ...p,
-              offlineMaterialIds: currentlySaved
-                ? p.offlineMaterialIds.filter((x) => x !== id)
+              offlineMaterialIds: p.offlineMaterialIds.includes(id)
+                ? p.offlineMaterialIds
                 : [...p.offlineMaterialIds, id],
             }));
-            if (target?.fileUrl) {
-              if (currentlySaved) {
-                void removeMaterialFromOfflineCache(target.fileUrl);
-              } else {
-                void cacheMaterialForOffline(target.fileUrl);
-              }
-            }
+            return true;
           }}
           onAddComment={(materialId, body) => {
             const nextComment = {
