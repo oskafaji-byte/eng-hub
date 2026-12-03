@@ -25,7 +25,7 @@ import {
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
-import { cloudUploadMaterialFile } from '../lib/cloud';
+import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
 
 interface CoursesViewProps {
   lang: Lang;
@@ -124,6 +124,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [pickedSizeKb, setPickedSizeKb] = useState<number>(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadPassphrase, setUploadPassphrase] = useState('');
+  const requiresUploadPassphrase = isCloudConfigured && pickedFile !== null && pickedFile.size > directUploadThreshold;
 
   useEffect(() => {
     if (onlyOffline) return;
@@ -148,6 +150,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         }
         if (showUpload) {
           setShowUpload(false);
+          setUploadPassphrase('');
           setUploadError('');
           return;
         }
@@ -272,7 +275,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     if (pickedFile) {
       setUploading(true);
       if (isCloudConfigured) {
-        const res = await cloudUploadMaterialFile(pickedFile);
+        const res = await cloudUploadMaterialFile(pickedFile, uploadPassphrase);
         if ('error' in res) {
           setUploading(false);
           setUploadError(
@@ -320,6 +323,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setPickedFile(null);
     setPickedSizeKb(0);
     setShowUpload(false);
+    setUploadPassphrase('');
   };
 
   const renderIcon = (type: MaterialFileType) => {
@@ -424,6 +428,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               : `Ready to upload: ${pickedFile.name} (${pickedSizeKb} KB)`}
           </small>
         )}
+        {requiresUploadPassphrase && (
+          <label className="field">
+            <span>{lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase'}</span>
+            <input
+              className="input"
+              type="password"
+              autoComplete="off"
+              required
+              disabled={uploading}
+              value={uploadPassphrase}
+              onChange={(event) => setUploadPassphrase(event.target.value)}
+            />
+          </label>
+        )}
         {uploadError && (
           <div style={{ color: 'var(--danger)', fontSize: '0.86rem', fontWeight: 600 }}>{uploadError}</div>
         )}
@@ -439,6 +457,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             className="btn"
             onClick={() => {
               setShowUpload(false);
+              setUploadPassphrase('');
               setUploadError('');
             }}
           >

@@ -322,11 +322,11 @@ export const isR2Configured = Boolean(
 );
 
 const directUploadPath = '/api/r2-upload';
-const directUploadThreshold = 45 * 1024 * 1024;
+export const directUploadThreshold = 45 * 1024 * 1024;
 let uploadPassphrase: string | null = null;
 
-async function directR2Request(method: 'POST' | 'DELETE', data: object): Promise<Response> {
-  const passphrase = uploadPassphrase ?? window.prompt('??? ????? ??? ??????? ??????? / Large file upload passphrase');
+async function directR2Request(method: 'POST' | 'DELETE', data: object, suppliedPassphrase?: string): Promise<Response> {
+  const passphrase = method === 'POST' ? suppliedPassphrase : uploadPassphrase ?? window.prompt('??? ????? ??? ??????? ??????? / Large file upload passphrase');
   if (!passphrase) throw new Error('Large file operation cancelled.');
   const response = await fetch(directUploadPath, {
     method,
@@ -344,7 +344,8 @@ async function directR2Request(method: 'POST' | 'DELETE', data: object): Promise
 }
 
 export async function cloudUploadMaterialFile(
-  file: File
+  file: File,
+  passphrase?: string
 ): Promise<{ url: string; sizeKb: number } | { error: string }> {
   const sizeKb = Math.max(1, Math.round(file.size / 1024));
   const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'bin' : 'bin';
@@ -361,7 +362,7 @@ export async function cloudUploadMaterialFile(
   if (file.size > directUploadThreshold) {
     try {
       const contentType = file.type || 'application/octet-stream';
-      const ticket = await directR2Request('POST', { filePath, contentType, size: file.size });
+      const ticket = await directR2Request('POST', { filePath, contentType, size: file.size }, passphrase);
       const { uploadUrl, publicUrl } = await ticket.json();
       const response = await fetch(uploadUrl, {
         method: 'PUT',
