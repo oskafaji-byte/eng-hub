@@ -718,7 +718,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           })}
         </div>
 
-        <div className="grid-cards">
+        <div className="grid-cards lecture-grid">
           {visibleMaterials.length === 0 && (
             <div className="card" style={{ color: 'var(--text-muted)' }}>
               {dict.noMaterials}
@@ -727,23 +727,35 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           {visibleMaterials.map((mat) => (
             <div
               key={mat.id}
-              className="card card-interactive"
-              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              data-material-id={mat.id}
+              className={`card card-interactive lecture-card${dropTarget === mat.id ? ' material-drop-target' : ''}`}
               onClick={() => onOpenMaterial(mat)}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <div className="lecture-card-heading">
                   {renderIcon(mat.fileType)}
                   <div>
-                    <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                    <strong className="lecture-card-title" title={mat.title}>{mat.title}</strong>
                     {mat.fileType !== 'link' && mat.fileSizeKb > 0 && (
                       <small className="material-size">{lang === 'ar' ? 'حجم الملف' : 'File size'} <bdi>{formatSize(mat.fileSizeKb)}</bdi></small>
                     )}
                   </div>
                 </div>
+              {mat.description && (
+                <p className="lecture-card-description">{mat.description}</p>
+              )}
+              <div className="lecture-card-tags">
+                <span className="badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                  {dict.categories[mat.category]}
+                </span>
+                {mat.tags.slice(0, 3).map((tag) => (
+                  <span key={tag} className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
+                    #{tag}
+                  </span>
+                ))}
+              </div>
                 {currentUser.role === 'admin' && (
                   <div
-                    style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
+                    className="lecture-card-actions"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {canSort && (
@@ -826,20 +838,6 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                     )}
                   </div>
                 )}
-              </div>
-              {mat.description && (
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{mat.description}</p>
-              )}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto' }}>
-                <span className="badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-                  {dict.categories[mat.category]}
-                </span>
-                {mat.tags.slice(0, 3).map((tag) => (
-                  <span key={tag} className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}>
-                    #{tag}
-                  </span>
-                ))}
-              </div>
             </div>
           ))}
         </div>

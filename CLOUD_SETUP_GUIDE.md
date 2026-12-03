@@ -58,3 +58,5 @@ Administrators can order each subject manually with the drag handle (mouse, touc
 ## 6. File size totals
 
 Lecture cards show recorded file sizes. Subject cards and subject pages show the sum of known sizes. The stage overview shows totals for the selected stage, its semesters, and all stages. Search does not change these totals. External links and files without a recorded size do not contribute.
+
+Lecture cards use a compact layout, with management controls at the bottom right. Drag targets are identified by the lecture card so releasing over another card saves the move to the ordering draft. Use Save order to publish the draft.

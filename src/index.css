@@ -514,3 +514,61 @@ button, input, select, textarea {
   color: var(--text-muted);
   font-size: 0.86rem;
 }
+
+.lecture-grid {
+  align-items: start;
+  gap: 12px;
+}
+
+.lecture-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+}
+
+.lecture-card-heading,
+.lecture-card-tags,
+.lecture-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lecture-card-heading > :first-child {
+  flex-shrink: 0;
+}
+
+.lecture-card-heading > :last-child {
+  min-width: 0;
+}
+
+.lecture-card-title,
+.lecture-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.lecture-card-title {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.lecture-card-description {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.lecture-card-tags {
+  flex-wrap: wrap;
+}
+
+.lecture-card-actions {
+  align-self: stretch;
+  margin-left: auto;
+  direction: rtl;
+}
