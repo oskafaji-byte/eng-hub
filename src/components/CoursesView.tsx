@@ -42,9 +42,9 @@ interface CoursesViewProps {
   onlyOffline?: boolean;
   isModalOpen?: boolean;
   onSaveMaterialOrder?: (subjectId: string, order: MaterialOrder, passphrase: string) => Promise<void>;
-  onEditSubject?: (id: string, details: SubjectDetails) => Promise<void>;
-  onDeleteSubject?: (id: string) => Promise<void>;
-  onAddSubject: (sub: Omit<Subject, 'id'>) => void;
+  onEditSubject?: (id: string, details: SubjectDetails, passphrase: string) => Promise<void>;
+  onDeleteSubject?: (id: string, passphrase: string) => Promise<void>;
+  onAddSubject: (sub: Omit<Subject, 'id'>, passphrase: string) => Promise<void> | void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
   onEditMaterial?: (mat: Material) => void;
@@ -137,6 +137,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [newSubStage, setNewSubStage] = useState(1);
   const [subjectToDelete, setSubjectToDelete] = useState<string>();
+  const [subjectPassphrase, setSubjectPassphrase] = useState('');
   const [subjectBusy, setSubjectBusy] = useState(false);
   const [subjectError, setSubjectError] = useState('');
   const [newSubCode, setNewSubCode] = useState('');
@@ -331,6 +332,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const openSubjectForm = (subject: Subject | null) => {
     scrollCoursesToTop();
     setEditingSubject(subject);
+    setSubjectPassphrase('');
     setNewSubCode(subject?.code ?? '');
     setNewSubAr(subject?.nameAr ?? '');
     setNewSubEn(subject?.nameEn ?? '');
@@ -351,18 +353,15 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       nameAr: newSubAr.trim() || newSubEn.trim(),
       nameEn: newSubEn.trim() || newSubAr.trim(),
     };
-    if (!editingSubject) {
-      onAddSubject({ ...details, color: '#2563eb' });
-      setShowAddSubject(false);
-      return;
-    }
     setSubjectBusy(true);
     setSubjectError('');
     try {
-      await onEditSubject?.(editingSubject.id, details);
+      if (editingSubject) await onEditSubject?.(editingSubject.id, details, subjectPassphrase);
+      else await onAddSubject({ ...details, color: '#2563eb' }, subjectPassphrase);
       setShowAddSubject(false);
+      setSubjectPassphrase('');
     } catch {
-      setSubjectError(lang === 'ar' ? 'تعذر تعديل المادة. جرّبي مرة ثانية.' : 'Could not update the subject. Try again.');
+      setSubjectError(lang === 'ar' ? 'تعذر حفظ المادة. تحققي من الرمز والإعدادات.' : 'Could not save the subject. Check the passphrase and settings.');
     } finally {
       setSubjectBusy(false);
     }
@@ -373,7 +372,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setSubjectBusy(true);
     setSubjectError('');
     try {
-      await onDeleteSubject(id);
+      await onDeleteSubject(id, subjectPassphrase);
+      setSubjectPassphrase('');
       setSubjectToDelete(undefined);
     } catch {
       setSubjectError(lang === 'ar' ? 'تعذر حذف المادة. تأكدي أنها فارغة وأن تحديث قاعدة البيانات مطبّق.' : 'Could not delete the subject. Check that it is empty and the database update is installed.');
@@ -908,6 +908,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   const stageSubjects = subjects.filter((subject) => subject.stage === selectedStage);
 
+  const subjectPassphraseLabel = lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase';
+  const renderSubjectPassphrase = () => isCloudConfigured && (
+    <input
+      className="input"
+      type="password"
+      autoComplete="off"
+      aria-label={subjectPassphraseLabel}
+      placeholder={subjectPassphraseLabel}
+      value={subjectPassphrase}
+      onChange={(event) => setSubjectPassphrase(event.target.value)}
+      required
+    />
+  );
+
   // Stages & Subjects Overview
   return (
     <div ref={courseViewRef} className="subject-view">
@@ -1045,12 +1059,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <option value={2}>{dict.semester2}</option>
             </select>
           </div>
+          {renderSubjectPassphrase()}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="btn" disabled={subjectBusy} onClick={() => setShowAddSubject(false)}>
               {lang === 'ar' ? 'إلغاء' : 'Cancel'}
             </button>
-            <button type="submit" className="btn btn-primary" disabled={subjectBusy}>
-              {editingSubject ? (lang === 'ar' ? '"""+labels[4]+"""' : 'Save changes') : dict.addSubject}
+            <button type="submit" className="btn btn-primary" disabled={subjectBusy || (isCloudConfigured && !subjectPassphrase)}>
+              {editingSubject ? (lang === 'ar' ? 'حفظ التعديلات' : 'Save changes') : dict.addSubject}
             </button>
           </div>
         </form>
@@ -1103,10 +1118,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                   {subjectToDelete === sub.id && count === 0 ? (
                     <>
                       <small>{lang === 'ar' ? 'أكدي حذف المادة الفارغة' : 'Confirm deleting this empty subject'}</small>
+                      {renderSubjectPassphrase()}
                       <button type="button" className="btn" disabled={subjectBusy} onClick={() => setSubjectToDelete(undefined)}>
                         {lang === 'ar' ? 'إلغاء' : 'Cancel'}
                       </button>
-                      <button type="button" className="btn" style={{ color: 'var(--danger)' }} disabled={subjectBusy}
+                      <button type="button" className="btn" style={{ color: 'var(--danger)' }} disabled={subjectBusy || (isCloudConfigured && !subjectPassphrase)}
                         onClick={() => void deleteSubject(sub.id)}>
                         {lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
                       </button>
@@ -1122,7 +1138,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                         aria-label={lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
                         onClick={() => {
                           setSubjectError('');
-                          if (count === 0) setSubjectToDelete(sub.id);
+                          if (count === 0) {
+                            setSubjectPassphrase('');
+                            setSubjectToDelete(sub.id);
+                          }
                           else {
                             setSubjectToDelete(undefined);
                             setSubjectError(lang === 'ar' ? 'احذفي المحاضرات أو انقليها قبل حذف المادة' : 'Move or remove the lectures before deleting this subject.');

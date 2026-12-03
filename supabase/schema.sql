@@ -110,7 +110,6 @@ create policy "Public read invite_codes" on public.invite_codes for select using
 create policy "Public write invite_codes" on public.invite_codes for all using (true) with check (true);
 
 create policy "Public read subjects" on public.subjects for select using (true);
-create policy "Public write subjects" on public.subjects for all using (true) with check (true);
 
 create policy "Public read materials" on public.materials for select using (true);
 create policy "Public write materials" on public.materials for all using (true) with check (true);
@@ -189,3 +188,13 @@ begin
   delete from public.subjects where id = target_id;
 end;
 $$;
+
+begin;
+
+drop policy if exists "Public write subjects" on public.subjects;
+revoke insert, update, delete, truncate on table public.subjects from public, anon, authenticated;
+revoke execute on function public.delete_empty_subject(uuid) from public, anon, authenticated;
+grant execute on function public.delete_empty_subject(uuid) to service_role;
+grant select, insert, update, delete on table public.subjects to service_role;
+
+commit;

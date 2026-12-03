@@ -77,4 +77,6 @@ Both course toolbars remain sticky below the app header while their cards scroll
 
 ## 8. Subject card management
 
-Administrators can edit a subject's names, code, stage and semester from its card. Deletion is offered with confirmation for empty subjects. Apply `supabase/migrations/20261203203000_delete_empty_subject.sql` in Supabase before enabling cloud deletion. The database operation checks for lectures under a row lock before it deletes. The interface uses the existing administrator role checks and existing Supabase access policies.
+Administrators add, edit, and delete subjects through the Pages Function using the existing large-file upload passphrase. Only empty subjects can be deleted. The database checks the subject under a row lock before deleting.
+
+Configure `SUPABASE_SERVICE_ROLE_KEY` as a Production secret in Cloudflare Pages. The Function uses `SUPABASE_URL`, or the existing `VITE_SUPABASE_URL` if present. Keep the service key server-side and do not prefix it with `VITE_`. Deploy the Pages Function and confirm that a valid passphrase can write and a missing or wrong passphrase is rejected. Apply the migrations `20261203203000_delete_empty_subject.sql` and `20261203204500_protect_subject_writes.sql` in that order. The second migration removes direct subject writes from anonymous and authenticated clients while keeping subject reads available.

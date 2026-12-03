@@ -174,36 +174,20 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
   await supabase.from('invite_codes').update(payload).eq('id', id);
 }
 
-export async function cloudAddSubject(sub: Subject): Promise<void> {
+export async function cloudWriteSubject(
+  action: 'add' | 'edit' | 'delete',
+  id: string,
+  passphrase: string,
+  details?: SubjectDetails
+): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('subjects').insert({
-    id: sub.id,
-    stage: sub.stage,
-    semester: sub.semester,
-    code: sub.code,
-    name_ar: sub.nameAr,
-    name_en: sub.nameEn,
-    color: sub.color,
+  const response = await fetch('/api/subjects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    body: JSON.stringify({ action, id, details }),
+    signal: AbortSignal.timeout(15000),
   });
-  if (error) console.error('Supabase insert subject error:', error);
-}
-
-export async function cloudUpdateSubject(id: string, details: SubjectDetails): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase.from('subjects').update({
-    stage: details.stage,
-    semester: details.semester,
-    code: details.code,
-    name_ar: details.nameAr,
-    name_en: details.nameEn,
-  }).eq('id', id).select('id').single();
-  if (error) throw error;
-}
-
-export async function cloudDeleteEmptySubject(id: string): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase.rpc('delete_empty_subject', { target_id: id });
-  if (error) throw error;
+  if (!response.ok) throw new Error(`Subject operation failed (HTTP ${response.status}).`);
 }
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {

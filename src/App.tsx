@@ -28,9 +28,7 @@ import {
   cloudAddAnnouncement,
   cloudAddComment,
   cloudAddMaterial,
-  cloudAddSubject,
-  cloudUpdateSubject,
-  cloudDeleteEmptySubject,
+  cloudWriteSubject,
   cloudCreateInvite,
   cloudDeleteAnnouncement,
   cloudDeleteMaterial,
@@ -717,9 +715,9 @@ export function App() {
                     ),
                   }));
                 }}
-                onEditSubject={async (id, details) => {
+                onEditSubject={async (id, details, passphrase) => {
                   if (state.currentUser?.role !== 'admin') return;
-                  await cloudUpdateSubject(id, details);
+                  await cloudWriteSubject('edit', id, passphrase, details);
                   setState((previous) => ({
                     ...previous,
                     subjects: previous.subjects.map((subject) =>
@@ -727,24 +725,25 @@ export function App() {
                     ),
                   }));
                 }}
-                onDeleteSubject={async (id) => {
+                onDeleteSubject={async (id, passphrase) => {
                   if (state.currentUser?.role !== 'admin') return;
                   if (state.materials.some((material) => material.subjectId === id)) {
                     throw new Error('Subject contains lectures.');
                   }
-                  await cloudDeleteEmptySubject(id);
+                  await cloudWriteSubject('delete', id, passphrase);
                   setState((previous) => ({
                     ...previous,
                     subjects: previous.subjects.filter((subject) => subject.id !== id),
                   }));
                 }}
-                onAddSubject={(sub) => {
+                onAddSubject={async (sub, passphrase) => {
+                  if (state.currentUser?.role !== 'admin') return;
                   const nextSub = { ...sub, id: crypto.randomUUID() };
-                  setState((p) => ({
-                    ...p,
-                    subjects: [...p.subjects, nextSub],
+                  await cloudWriteSubject('add', nextSub.id, passphrase, sub);
+                  setState((previous) => ({
+                    ...previous,
+                    subjects: [...previous.subjects, nextSub],
                   }));
-                  void trackOperation('إضافة مادة', 'Add Subject', cloudAddSubject(nextSub));
                 }}
                 onAddMaterial={(mat) => {
                   const nextMat = { ...mat, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
