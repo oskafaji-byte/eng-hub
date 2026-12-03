@@ -500,3 +500,17 @@ button, input, select, textarea {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+.material-size {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.material-size-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}

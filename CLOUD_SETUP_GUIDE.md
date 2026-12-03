@@ -54,3 +54,7 @@ For files above 45 MiB, enter the upload passphrase in the password field inside
 ## 5. Lecture ordering and search
 
 Administrators can order each subject manually with the drag handle (mouse, touch, or up/down arrow keys), or choose date, size, or name in either direction. Saving a shared order requires the existing large-file passphrase. The Pages Function stores each subject's order in the existing MATERIALS_BUCKET binding. Students see the saved order when opening the subject. The subject search matches title, description, and tags and combines with the category filter. Deployment uses the existing Cloudflare bindings and secrets.
+
+## 6. File size totals
+
+Lecture cards show recorded file sizes. Subject cards and subject pages show the sum of known sizes. The stage overview shows totals for the selected stage, its semesters, and all stages. Search does not change these totals. External links and files without a recorded size do not contribute.
