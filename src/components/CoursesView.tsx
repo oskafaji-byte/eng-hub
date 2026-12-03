@@ -277,7 +277,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           setUploading(false);
           setUploadError(
             lang === 'ar'
-              ? `فشل رفع الملف إلى السحابة (${res.error}). تأكد من تشغيل كود Storage في Supabase SQL Editor.`
+              ? `فشل رفع الملف إلى السحابة (${res.error}).`
               : `Cloud upload failed: ${res.error}`
           );
           return;

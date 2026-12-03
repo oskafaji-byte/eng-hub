@@ -321,11 +321,33 @@ export const isR2Configured = Boolean(
     (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim()
 );
 
+const directUploadPath = '/api/r2-upload';
+const directUploadThreshold = 45 * 1024 * 1024;
+let uploadPassphrase: string | null = null;
+
+async function directR2Request(method: 'POST' | 'DELETE', data: object): Promise<Response> {
+  const passphrase = uploadPassphrase ?? window.prompt('??? ????? ??? ??????? ??????? / Large file upload passphrase');
+  if (!passphrase) throw new Error('Large file operation cancelled.');
+  const response = await fetch(directUploadPath, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (response.status === 401) uploadPassphrase = null;
+  if (!response.ok) {
+    const details = await response.json().catch(() => null);
+    throw new Error(details?.error ?? `R2 authorization service unavailable (HTTP ${response.status}).`);
+  }
+  uploadPassphrase = passphrase;
+  return response;
+}
+
 export async function cloudUploadMaterialFile(
   file: File
 ): Promise<{ url: string; sizeKb: number } | { error: string }> {
   const sizeKb = Math.max(1, Math.round(file.size / 1024));
-  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'bin' : 'bin';
+  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'bin' : 'bin';
   const safeBase =
     file.name
       .replace(/\.[^/.]+$/, '')
@@ -335,6 +357,24 @@ export async function cloudUploadMaterialFile(
 
   const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
   const r2PublicBase = (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+
+  if (file.size > directUploadThreshold) {
+    try {
+      const contentType = file.type || 'application/octet-stream';
+      const ticket = await directR2Request('POST', { filePath, contentType, size: file.size });
+      const { uploadUrl, publicUrl } = await ticket.json();
+      const response = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': contentType },
+        body: file,
+        signal: AbortSignal.timeout(15 * 60 * 1000),
+      });
+      if (!response.ok) throw new Error(`R2 direct upload failed (HTTP ${response.status}).`);
+      return { url: publicUrl, sizeKb };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'R2 direct upload failed.' };
+    }
+  }
 
   if (r2Endpoint && r2PublicBase) {
     try {
@@ -386,6 +426,13 @@ export async function cloudUpdateMaterial(
 
 export async function cloudDeleteMaterial(id: string, fileUrl?: string): Promise<void> {
   if (!supabase) return;
+  const directKey = fileUrl ? new URL(fileUrl, window.location.origin).pathname.split('/').pop() : undefined;
+  if (directKey?.startsWith('direct-upload-')) {
+    await directR2Request('DELETE', { key: directKey });
+    const { error } = await supabase.from('materials').delete().eq('id', id);
+    if (error) throw error;
+    return;
+  }
   await supabase.from('materials').delete().eq('id', id);
   if (fileUrl && fileUrl.includes('/storage/v1/object/public/materials/')) {
     const fileName = fileUrl.split('/storage/v1/object/public/materials/')[1]?.split('?')[0];
