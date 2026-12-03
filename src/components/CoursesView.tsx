@@ -249,6 +249,22 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     });
   }, [materials, selectedSubjectId, materialOrder, sortMode, lang]);
 
+  const formatSize = (sizeKb: number) => {
+    const [value, unit] = sizeKb >= 1048576 ? [sizeKb / 1048576, 'GB']
+      : sizeKb >= 1024 ? [sizeKb / 1024, 'MB'] : [sizeKb, 'KB'];
+    return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value)} ${unit}`;
+  };
+  const sizesBySubject = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const material of materials) {
+      if (material.fileType === 'link' || !(material.fileSizeKb > 0)) continue;
+      totals.set(material.subjectId, (totals.get(material.subjectId) ?? 0) + material.fileSizeKb);
+    }
+    return totals;
+  }, [materials]);
+  const totalSize = (entries: Subject[]) =>
+    entries.reduce((total, subject) => total + (sizesBySubject.get(subject.id) ?? 0), 0);
+
   const query = (onlyOffline ? search : materialSearch).trim().toLocaleLowerCase();
   const visibleMaterials = (onlyOffline ? materials : subjectMaterials).filter((material) => {
     if (onlyOffline && !offlineIds.includes(material.id)) return false;
@@ -574,7 +590,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {renderIcon(mat.fileType)}
-                <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                <div>
+                    <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                    {mat.fileType !== 'link' && mat.fileSizeKb > 0 && (
+                      <small className="material-size">{lang === 'ar' ? 'حجم الملف' : 'File size'} <bdi>{formatSize(mat.fileSizeKb)}</bdi></small>
+                    )}
+                  </div>
               </div>
               <small style={{ color: 'var(--text-muted)' }}>{dict.categories[mat.category]}</small>
             </div>
@@ -613,6 +634,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
+        <div className="material-size-summary">
+          {lang === 'ar' ? 'مجموع أحجام الملفات' : 'Total file size'} <bdi>{formatSize(sizesBySubject.get(selectedSubject.id) ?? 0)}</bdi>
+        </div>
         {showUpload && renderUploadForm(selectedSubject.id)}
 
         <div className="material-order-toolbar">
@@ -710,7 +734,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   {renderIcon(mat.fileType)}
-                  <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                  <div>
+                    <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                    {mat.fileType !== 'link' && mat.fileSizeKb > 0 && (
+                      <small className="material-size">{lang === 'ar' ? 'حجم الملف' : 'File size'} <bdi>{formatSize(mat.fileSizeKb)}</bdi></small>
+                    )}
+                  </div>
                 </div>
                 {currentUser.role === 'admin' && (
                   <div
@@ -818,6 +847,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     );
   }
 
+  const stageSubjects = subjects.filter((subject) => subject.stage === selectedStage);
+
   // Stages & Subjects Overview
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -875,6 +906,16 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             {dict.addSubject}
           </button>
         )}
+      </div>
+
+      <div className="material-size-summary">
+        <span>{lang === 'ar' ? 'مجموع المرحلة' : 'Stage total'} <bdi>{formatSize(totalSize(stageSubjects))}</bdi></span>
+        {([1, 2] as const).filter((semester) => semesterFilter === 'all' || semesterFilter === semester).map((semester) => (
+          <span key={semester}>
+            {semester === 1 ? dict.semester1 : dict.semester2} <bdi>{formatSize(totalSize(stageSubjects.filter((subject) => subject.semester === semester)))}</bdi>
+          </span>
+        ))}
+        <span>{lang === 'ar' ? 'مجموع كل المراحل' : 'All stages total'} <bdi>{formatSize(totalSize(subjects))}</bdi></span>
       </div>
 
       {showUpload && renderUploadForm()}
@@ -962,6 +1003,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                   <BookOpen size={13} />
                   {count} {lang === 'ar' ? 'ملفات / محاضرات' : 'Files / Lectures'}
                 </span>
+                <small className="material-size">{lang === 'ar' ? 'مجموع أحجام الملفات' : 'Total file size'} <bdi>{formatSize(sizesBySubject.get(sub.id) ?? 0)}</bdi></small>
               </div>
             </div>
           );
