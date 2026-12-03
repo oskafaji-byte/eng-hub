@@ -479,6 +479,9 @@ button, input, select, textarea {
 }
 
 @media (max-width: 1024px) {
+  .app-shell {
+    flex-direction: column;
+  }
   .sidebar {
     display: none;
     position: fixed;
@@ -518,7 +521,6 @@ button, input, select, textarea {
   }
   .content-wrap {
     padding: 16px;
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .topbar {
     flex-direction: column;
@@ -543,9 +545,7 @@ button, input, select, textarea {
   }
   .mobile-nav {
     display: flex;
-    position: fixed;
-    bottom: 0;
-    inset-inline: 0;
+    flex-shrink: 0;
     background: var(--surface-glass);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
