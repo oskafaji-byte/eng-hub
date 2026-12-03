@@ -72,3 +72,5 @@ The vertical scrollbar sits at the left edge of the full content area. The cente
 The mobile top bar starts collapsed. Its down arrow shows the department, cloud status, notifications, language, theme, and sign-out controls. The sidebar arrow remains available in the collapsed row.
 
 The subject header combines the title, total file size, search, category, sorting, and upload controls in one desktop row. On mobile, the filter button expands search, category, and sorting only when needed.
+
+Both course toolbars remain sticky below the app header while their cards scroll. The overview uses compact stage and semester selectors. Its details button shows the storage totals and exposes search on mobile.

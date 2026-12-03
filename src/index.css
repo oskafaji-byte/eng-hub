@@ -751,3 +751,80 @@ button, input, select, textarea {
     flex: 1 1 min(135px, 100%);
   }
 }
+
+.course-sticky-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.overview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.overview-toolbar .select {
+  flex: 0 1 125px;
+  width: auto;
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.overview-toolbar .btn-icon {
+  flex-shrink: 0;
+}
+
+.overview-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-search > svg {
+  position: absolute;
+  inset-inline-start: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.overview-search > .input {
+  padding-inline-start: 30px;
+  padding-block: 6px;
+}
+
+.overview-totals {
+  flex: 1 0 100%;
+  padding: 4px;
+}
+
+@media (max-width: 1024px) {
+  .overview-toolbar .btn-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .overview-toolbar .select {
+    flex: 1 1 0;
+    padding-inline: 4px;
+    font-size: 0.78rem;
+  }
+  .overview-search {
+    display: none;
+  }
+  .overview-details-open .overview-search {
+    display: block;
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .overview-totals {
+    order: 2;
+  }
+}

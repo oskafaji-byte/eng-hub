@@ -67,6 +67,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const dict = t(lang);
   const [materialSearch, setMaterialSearch] = useState('');
   const [subjectFiltersOpen, setSubjectFiltersOpen] = useState(false);
+  const [overviewDetailsOpen, setOverviewDetailsOpen] = useState(false);
+  const courseViewRef = useRef<HTMLDivElement>(null);
+  const scrollCoursesToTop = () => courseViewRef.current?.closest('.content-scroll')?.scrollTo({ top: 0 });
   const [orderDraft, setOrderDraft] = useState<{ subjectId: string; order: MaterialOrder }>();
   const [orderPassphrase, setOrderPassphrase] = useState('');
   const [orderError, setOrderError] = useState('');
@@ -105,6 +108,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     [subjects, selectedSubjectId]
   );
   const setSelectedSubject = (sub: Subject | null) => {
+    scrollCoursesToTop();
     setSelectedSubjectId(sub ? sub.id : null);
     setMaterialSearch('');
     setSubjectFiltersOpen(false);
@@ -613,8 +617,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
     const subjectName = lang === 'ar' ? selectedSubject.nameAr : selectedSubject.nameEn;
     return (
-      <div className="subject-view">
-        <div className={`subject-toolbar${subjectFiltersOpen ? ' subject-filters-open' : ''}`}>
+      <div ref={courseViewRef} className="subject-view">
+        <div className={`course-sticky-toolbar subject-toolbar${subjectFiltersOpen ? ' subject-filters-open' : ''}`}>
           <button
             type="button"
             className="btn btn-icon"
@@ -683,7 +687,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               className="btn btn-primary btn-icon subject-upload-toggle"
               aria-label={dict.uploadMaterial}
               aria-expanded={showUpload}
-              onClick={() => setShowUpload((open) => !open)}
+              onClick={() => {
+                if (!showUpload) scrollCoursesToTop();
+                setShowUpload((open) => !open);
+              }}
             >
               <Upload size={16} />
             </button>
@@ -856,71 +863,89 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   // Stages & Subjects Overview
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* 6-Stage Tabs */}
-      <div className="stage-tabs">
-        {settings.activeStages.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`stage-pill ${selectedStage === s ? 'active' : ''}`}
-            onClick={() => setSelectedStage(s)}
-          >
-            {dict.stageNames[s - 1]}
-          </button>
-        ))}
-      </div>
-
-      {/* Search & Filter Bar */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
-          <Search
-            size={17}
-            style={{ position: 'absolute', top: '50%', insetInlineStart: 12, transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
-          />
-          <input
-            ref={searchInputRef}
-            className="input"
-            style={{ paddingInlineStart: 36 }}
-            placeholder={dict.searchPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+    <div ref={courseViewRef} className="subject-view">
+      <div className={`course-sticky-toolbar overview-toolbar${overviewDetailsOpen ? ' overview-details-open' : ''}`}>
         <select
-          className="select"
-          style={{ width: 'auto', minWidth: 140 }}
+          className="select overview-stage"
+          aria-label={lang === 'ar' ? 'المرحلة' : 'Stage'}
+          value={selectedStage}
+          onChange={(event) => setSelectedStage(Number(event.target.value))}
+        >
+          {settings.activeStages.map((stage) => (
+            <option key={stage} value={stage}>{dict.stageNames[stage - 1]}</option>
+          ))}
+        </select>
+        <select
+          className="select overview-semester"
+          aria-label={lang === 'ar' ? 'الفصل' : 'Semester'}
           value={semesterFilter}
-          onChange={(e) => setSemesterFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as 1 | 2))}
+          onChange={(event) => setSemesterFilter(event.target.value === 'all' ? 'all' : (Number(event.target.value) as 1 | 2))}
         >
           <option value="all">{dict.allSemesters}</option>
           <option value={1}>{dict.semester1}</option>
           <option value={2}>{dict.semester2}</option>
         </select>
-
+        <div className="overview-search" id="overview-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            className="input"
+            type="search"
+            aria-label={dict.searchPlaceholder}
+            placeholder={dict.searchPlaceholder}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={lang === 'ar' ? 'البحث والأحجام' : 'Search and file totals'}
+          aria-expanded={overviewDetailsOpen}
+          aria-controls="overview-search overview-totals"
+          onClick={() => setOverviewDetailsOpen((open) => !open)}
+        >
+          <SlidersHorizontal size={16} />
+        </button>
         {currentUser.role !== 'student' && subjects.length > 0 && (
-          <button type="button" className="btn" onClick={() => setShowUpload((v) => !v)}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={dict.uploadMaterial}
+            title={dict.uploadMaterial}
+            onClick={() => {
+                if (!showUpload) scrollCoursesToTop();
+                setShowUpload((open) => !open);
+              }}
+          >
             <Upload size={16} />
-            {dict.uploadMaterial}
           </button>
         )}
-
         {currentUser.role === 'admin' && (
-          <button type="button" className="btn btn-primary" onClick={() => setShowAddSubject((v) => !v)}>
+          <button
+            type="button"
+            className="btn btn-primary btn-icon"
+            aria-label={dict.addSubject}
+            title={dict.addSubject}
+            onClick={() => {
+              if (!showAddSubject) scrollCoursesToTop();
+              setShowAddSubject((open) => !open);
+            }}
+          >
             <FolderPlus size={16} />
-            {dict.addSubject}
           </button>
         )}
-      </div>
-
-      <div className="material-size-summary">
-        <span>{lang === 'ar' ? 'مجموع المرحلة' : 'Stage total'} <bdi>{formatSize(totalSize(stageSubjects))}</bdi></span>
-        {([1, 2] as const).filter((semester) => semesterFilter === 'all' || semesterFilter === semester).map((semester) => (
-          <span key={semester}>
-            {semester === 1 ? dict.semester1 : dict.semester2} <bdi>{formatSize(totalSize(stageSubjects.filter((subject) => subject.semester === semester)))}</bdi>
-          </span>
-        ))}
-        <span>{lang === 'ar' ? 'مجموع كل المراحل' : 'All stages total'} <bdi>{formatSize(totalSize(subjects))}</bdi></span>
+        {overviewDetailsOpen && (
+          <div className="material-size-summary overview-totals" id="overview-totals">
+            <span>{lang === 'ar' ? 'مجموع المرحلة' : 'Stage total'} <bdi>{formatSize(totalSize(stageSubjects))}</bdi></span>
+            {([1, 2] as const).filter((semester) => semesterFilter === 'all' || semesterFilter === semester).map((semester) => (
+              <span key={semester}>
+                {semester === 1 ? dict.semester1 : dict.semester2} <bdi>{formatSize(totalSize(stageSubjects.filter((subject) => subject.semester === semester)))}</bdi>
+              </span>
+            ))}
+            <span>{lang === 'ar' ? 'مجموع كل المراحل' : 'All stages total'} <bdi>{formatSize(totalSize(subjects))}</bdi></span>
+          </div>
+        )}
       </div>
 
       {showUpload && renderUploadForm()}
