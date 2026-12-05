@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile } from '../types';
+import { canManageAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 
@@ -33,13 +34,13 @@ interface AnnouncementsViewProps {
   onRequestNotifPermission: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
-  onAddAnnouncement: (ann: Omit<Announcement, 'id' | 'createdAt'>) => void;
+  onAddAnnouncement: (ann: Omit<Announcement, 'id' | 'createdAt'>) => Promise<boolean>;
   onUpdateAnnouncement: (
     id: string,
     patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
   ) => void;
   onDeleteAnnouncement: (id: string) => void;
-  onResendAnnouncement: (ann: Announcement) => void;
+  onResendAnnouncement: (ann: Announcement) => Promise<boolean>;
 }
 
 const PRIORITY_STYLES: Record<
@@ -107,6 +108,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [resentId, setResentId] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const mayPublish = canPublishAnnouncements(currentUser);
+  const mayManage = canManageAnnouncements(currentUser);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -117,7 +121,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         return;
       }
       if (!isTypingTarget(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (e.key.toLowerCase() === 'n' && currentUser.role === 'admin') {
+        if (e.key.toLowerCase() === 'n' && mayPublish) {
           e.preventDefault();
           setShowForm((v) => !v);
         }
@@ -125,7 +129,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showForm, editingId, confirmDeleteId, currentUser.role]);
+  }, [showForm, editingId, confirmDeleteId, mayPublish]);
 
   const filteredAndSorted = useMemo(() => {
     return [...announcements]
@@ -149,20 +153,26 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     [announcements, readIds]
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    onAddAnnouncement({
-      title: title.trim(),
-      body: body.trim(),
-      priority,
-      stage: stage === 'all' ? null : Number(stage),
-      isPinned,
-    });
-    setTitle('');
-    setBody('');
-    setIsPinned(false);
-    setShowForm(false);
+    if (!mayPublish || publishing || !title.trim() || !body.trim()) return;
+    setPublishing(true);
+    try {
+      const saved = await onAddAnnouncement({
+        title: title.trim(),
+        body: body.trim(),
+        priority,
+        stage: stage === 'all' ? null : Number(stage),
+        isPinned,
+      });
+      if (!saved) return;
+      setTitle('');
+      setBody('');
+      setIsPinned(false);
+      setShowForm(false);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const startEditing = (ann: Announcement) => {
@@ -237,7 +247,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               {dict.markAllRead}
             </button>
           )}
-          {currentUser.role === 'admin' && (
+          {mayPublish && (
             <button type="button" className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
               <Plus size={17} />
               {dict.postAnnouncement}
@@ -542,7 +552,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       {copiedId === ann.id ? (lang === 'ar' ? 'تم النسخ' : 'Copied') : lang === 'ar' ? 'نسخ' : 'Copy'}
                     </button>
 
-                    {currentUser.role === 'admin' && (
+                    {mayManage && (
                       <>
                         <button
                           type="button"
@@ -553,12 +563,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                           {ann.isPinned ? <PinOff size={13} /> : <Pin size={13} />}
                           {ann.isPinned ? (lang === 'ar' ? 'إلغاء التثبيت' : 'Unpin') : lang === 'ar' ? 'تثبيت' : 'Pin'}
                         </button>
-                        <button
+                        {mayPublish && <button
                           type="button"
                           className="btn"
                           style={{ padding: '5px 10px', fontSize: '0.78rem', color: 'var(--primary)' }}
-                          onClick={() => {
-                            onResendAnnouncement(ann);
+                          onClick={async () => {
+                            if (!await onResendAnnouncement(ann)) return;
                             setResentId(ann.id);
                             setTimeout(() => setResentId(null), 2200);
                           }}
@@ -571,7 +581,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                             : lang === 'ar'
                             ? 'إعادة إرسال'
                             : 'Resend'}
-                        </button>
+                        </button>}
                         <button
                           type="button"
                           className="btn"

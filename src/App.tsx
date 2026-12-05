@@ -24,20 +24,22 @@ import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
-import { isCloudConfigured } from './lib/supabase';
+import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
+import { AccountManagement, ChangePassword } from './components/AccountManagement';
+import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
+import { canManageAnnouncements, canPublishAnnouncements } from './types';
 import {
   cloudAddAnnouncement,
   cloudAddComment,
   cloudAddMaterial,
   cloudWriteSubject,
-  cloudCreateInvite,
   cloudDeleteAnnouncement,
+  cloudResendAnnouncement,
   cloudDeleteMaterial,
   cloudSaveSettings,
   cloudSaveMaterialOrder,
   cloudTogglePinComment,
   cloudUpdateAnnouncement,
-  cloudUpdateInvite,
   cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
   fetchCloudSnapshot,
@@ -154,6 +156,68 @@ export function App() {
   }, [state]);
 
   useEffect(() => {
+    if (!supabase) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setState((prev) => {
+        const account = getCloudAccount(session?.user);
+        if (account) return { ...prev, currentUser: account };
+        return prev.currentUser && prev.currentUser.role !== 'student' ? { ...prev, currentUser: null } : prev;
+      });
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const [presence, setPresence] = useState<{ online: number; total: number } | null>(null);
+  const viewerId = state.currentUser?.id;
+  const cloudAccount = state.currentUser?.cloudAccount;
+  const ordinaryUser = state.currentUser?.role === 'student';
+  const temporaryPassword = state.currentUser?.temporaryPassword;
+  useEffect(() => {
+    setPresence(null);
+    if (!viewerId || !supabase || temporaryPassword) return;
+    const client = supabase;
+    let active = true;
+    let pending = false;
+    let browserId: string | null = null;
+    if (ordinaryUser) {
+      try {
+        browserId = localStorage.getItem('enghub-presence-id') || crypto.randomUUID();
+        localStorage.setItem('enghub-presence-id', browserId);
+      } catch {
+        return;
+      }
+    }
+    const tick = async () => {
+      if (pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      try {
+        const { data, error } = await client.rpc('enghub_presence_tick', { browser_id: browserId });
+        if (active) setPresence(error ? null : data);
+        if (cloudAccount && active) {
+          const { data: verified, error: verifyError } = await client.auth.getUser();
+          if (!active || verifyError) return;
+          setState((previous) => previous.currentUser?.id === viewerId
+            ? { ...previous, currentUser: getCloudAccount(verified.user ?? undefined) } : previous);
+        }
+      } catch {
+        if (active) setPresence(null);
+      } finally {
+        pending = false;
+      }
+    };
+    void tick();
+    const timer = window.setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', tick);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('online', tick);
+    };
+  }, [viewerId, cloudAccount, ordinaryUser, temporaryPassword]);
+
+  useEffect(() => {
     knownAnnouncementIdsRef.current = new Set(state.announcements.map((a) => a.id));
   }, [state.announcements]);
 
@@ -214,7 +278,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [trackOperation]);
+  }, [trackOperation, cloudAccount]);
 
   // Realtime + polling fallback for all cloud tables
   useEffect(() => {
@@ -370,31 +434,57 @@ export function App() {
     return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`;
   };
 
+  const logout = async () => {
+    if (state.currentUser?.cloudAccount && supabase) {
+      try {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+      } catch {
+        window.alert(dict.logoutFailed);
+        return;
+      }
+    }
+    setSidebarOpen(false);
+    setActiveTab('courses');
+    setOpenMaterialId(null);
+    setState((prev) => ({ ...prev, currentUser: null }));
+  };
+
   if (!state.currentUser) {
     return (
       <AuthGate
         lang={lang}
         onToggleLang={toggleLang}
         settings={state.settings}
-        inviteCodes={state.inviteCodes}
-        onLogin={(user, usedCodeId) => {
-          const usedCode = usedCodeId ? state.inviteCodes.find((c) => c.id === usedCodeId) : undefined;
-          setState((prev) => ({
-            ...prev,
-            currentUser: user,
-            inviteCodes: usedCodeId
-              ? prev.inviteCodes.map((c) => (c.id === usedCodeId ? { ...c, usesCount: c.usesCount + 1 } : c))
-              : prev.inviteCodes,
-          }));
-          if (usedCode) {
-            void cloudUpdateInvite(usedCode.id, { usesCount: usedCode.usesCount + 1 });
-          }
-        }}
+        onLogin={(user) => setState((prev) => ({ ...prev, currentUser: user }))}
       />
     );
   }
 
+  if (state.currentUser.temporaryPassword) {
+    return (
+      <main className="card" style={{ maxWidth: 460, margin: '8vh auto', padding: 20 }}>
+        <ChangePassword lang={lang} temporary />
+        <button className="btn" onClick={logout}>{dict.logout}</button>
+      </main>
+    );
+  }
+
+  const currentUser = state.currentUser;
   const openMaterial: Material | undefined = state.materials.find((m) => m.id === openMaterialId);
+  const roleLabels = {
+    admin: dict.roleAdmin,
+    chapter_representative: dict.roleChapterRepresentative,
+    teacher: lang === 'ar' ? 'الأساتذة' : 'Teacher',
+    contributor: dict.roleStudent,
+    student: lang === 'ar' ? 'مستخدم عادي' : 'Ordinary user',
+  };
+  const presenceLabel = (
+    <span className="presence-count" title={lang === 'ar' ? 'المتصلون خلال آخر 90 ثانية والإجمالي' : 'Active in the last 90 seconds and total'}>
+      {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}
+      {' · '}{lang === 'ar' ? 'الكلي' : 'Total'} {presence?.total ?? '—'}
+    </span>
+  );
 
   const navItems: { id: Tab; label: string; icon: React.ReactNode; badge?: number; adminOnly?: boolean }[] = [
     { id: 'courses', label: dict.courses, icon: <BookOpen size={18} /> },
@@ -468,6 +558,7 @@ export function App() {
         ))}
 
         <div className="sidebar-account">
+          {state.currentUser.cloudAccount && !ordinaryUser && <ChangePassword lang={lang} />}
           <div
             style={{
               fontSize: '0.82rem',
@@ -479,10 +570,10 @@ export function App() {
             }}
           >
             <strong style={{ display: 'block', color: 'var(--text)', fontSize: '0.9rem' }}>
-              {state.currentUser.fullName}
+              {state.currentUser.fullName || roleLabels[state.currentUser.role]}
             </strong>
             <span>
-              {state.currentUser.role === 'admin' ? dict.roleAdmin : dict.roleStudent} •{' '}
+              {roleLabels[state.currentUser.role]} •{' '}
               {dict.stageNames[state.currentUser.stage - 1]}
             </span>
           </div>
@@ -490,10 +581,7 @@ export function App() {
             type="button"
             className="nav-item"
             style={{ color: 'var(--danger)' }}
-            onClick={() => {
-              setSidebarOpen(false);
-              setState((p) => ({ ...p, currentUser: null }));
-            }}
+            onClick={logout}
           >
             <span className="nav-item-main">
               <LogOut size={18} />
@@ -527,6 +615,7 @@ export function App() {
             >
               <RefreshCw size={19} />
             </button>
+            {presenceLabel}
             <button
               type="button"
               className="btn btn-icon"
@@ -650,11 +739,12 @@ export function App() {
               >
                 <RefreshCw size={17} />
               </button>
+              {presenceLabel}
               <button
                 type="button"
                 className="btn btn-icon"
                 style={{ color: 'var(--danger)' }}
-                onClick={() => setState((p) => ({ ...p, currentUser: null }))}
+                onClick={logout}
                 aria-label={dict.logout}
                 title={dict.logout}
               >
@@ -835,94 +925,110 @@ export function App() {
                 onRequestNotifPermission={requestNotifPermission}
                 onMarkRead={markAnnouncementRead}
                 onMarkAllRead={markAllAnnouncementsRead}
-                onAddAnnouncement={(ann) => {
+                onAddAnnouncement={async (ann) => {
+                  if (!canPublishAnnouncements(currentUser)) return false;
                   const nextAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-                  knownAnnouncementIdsRef.current.add(nextAnn.id);
-                  setState((p) => ({
-                    ...p,
-                    announcements: [nextAnn, ...p.announcements],
-                    readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
-                  }));
-                  void trackOperation('نشر تبليغ', 'Post Notice', cloudAddAnnouncement(nextAnn));
+                  try {
+                    knownAnnouncementIdsRef.current.add(nextAnn.id);
+                    await trackOperation('نشر إعلان', 'Post Notice', cloudAddAnnouncement(nextAnn));
+                    setState((p) => ({
+                      ...p,
+                      announcements: [nextAnn, ...p.announcements.filter((item) => item.id !== nextAnn.id)],
+                      readAnnouncementIds: [...p.readAnnouncementIds, nextAnn.id],
+                    }));
+                    return true;
+                  } catch {
+                    knownAnnouncementIdsRef.current.delete(nextAnn.id);
+                    window.alert(lang === 'ar' ? 'تعذّر نشر الإعلان.' : 'Could not publish notice.');
+                    return false;
+                  }
                 }}
-                onUpdateAnnouncement={(annId, patch) => {
-                  setState((p) => ({
-                    ...p,
-                    announcements: p.announcements.map((a) => (a.id === annId ? { ...a, ...patch } : a)),
-                  }));
-                  void trackOperation('تعديل تبليغ', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
+                onUpdateAnnouncement={async (annId, patch) => {
+                  if (!canManageAnnouncements(currentUser)) return;
+                  try {
+                    await trackOperation('تعديل إعلان', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
+                    setState((p) => ({
+                      ...p,
+                      announcements: p.announcements.map((a) => (a.id === annId ? { ...a, ...patch } : a)),
+                    }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر تعديل الإعلان.' : 'Could not update notice.');
+                  }
                 }}
-                onDeleteAnnouncement={(annId) => {
-                  setState((p) => ({
-                    ...p,
-                    announcements: p.announcements.filter((a) => a.id !== annId),
-                    readAnnouncementIds: p.readAnnouncementIds.filter((id) => id !== annId),
-                  }));
-                  void trackOperation('حذف تبليغ', 'Delete Notice', cloudDeleteAnnouncement(annId));
+                onDeleteAnnouncement={async (annId) => {
+                  if (!canManageAnnouncements(currentUser)) return;
+                  try {
+                    await trackOperation('حذف إعلان', 'Delete Notice', cloudDeleteAnnouncement(annId));
+                    setState((p) => ({
+                      ...p,
+                      announcements: p.announcements.filter((a) => a.id !== annId),
+                      readAnnouncementIds: p.readAnnouncementIds.filter((id) => id !== annId),
+                    }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر حذف الإعلان.' : 'Could not delete notice.');
+                  }
                 }}
-                onResendAnnouncement={(ann) => {
-                  const freshAnn = {
-                    title: ann.title,
-                    body: ann.body,
-                    priority: ann.priority,
-                    stage: ann.stage,
-                    isPinned: ann.isPinned,
-                    id: crypto.randomUUID(),
-                    createdAt: new Date().toISOString(),
-                  };
-                  knownAnnouncementIdsRef.current.add(freshAnn.id);
-                  setState((p) => ({
-                    ...p,
-                    announcements: [freshAnn, ...p.announcements.filter((a) => a.id !== ann.id)],
-                    readAnnouncementIds: [...p.readAnnouncementIds.filter((id) => id !== ann.id), freshAnn.id],
-                  }));
-                  void trackOperation(
-                    'إعادة إرسال تبليغ',
-                    'Resend Notice',
-                    Promise.all([cloudDeleteAnnouncement(ann.id), cloudAddAnnouncement(freshAnn)])
-                  );
+                onResendAnnouncement={async (ann) => {
+                  if (!canManageAnnouncements(currentUser) || !canPublishAnnouncements(currentUser)) return false;
+                  const freshAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+                  try {
+                    knownAnnouncementIdsRef.current.add(freshAnn.id);
+                    await trackOperation('إعادة إرسال إعلان', 'Resend Notice', cloudResendAnnouncement(ann.id, freshAnn.id, freshAnn.createdAt));
+                    setState((p) => ({
+                      ...p,
+                      announcements: [freshAnn, ...p.announcements.filter((a) => a.id !== ann.id && a.id !== freshAnn.id)],
+                      readAnnouncementIds: [...p.readAnnouncementIds.filter((id) => id !== ann.id), freshAnn.id],
+                    }));
+                    return true;
+                  } catch {
+                    knownAnnouncementIdsRef.current.delete(freshAnn.id);
+                    window.alert(lang === 'ar' ? 'تعذّرت إعادة إرسال الإعلان.' : 'Could not resend notice.');
+                    return false;
+                  }
                 }}
               />
             )}
 
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
+              <>
+              {state.currentUser.cloudAccount && <AccountManagement lang={lang} />}
               <AdminPanel
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}
                 materials={state.materials}
+                onCreateInvite={async (label) => {
+                  const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+                  const invite = {
+                    id: crypto.randomUUID(), code: `ENG-${token}`, label,
+                    maxUses: 200, usesCount: 0, isActive: true, createdAt: new Date().toISOString(),
+                  };
+                  try {
+                    await cloudCreateInvite(invite);
+                    setState((previous) => ({ ...previous, inviteCodes: [invite, ...previous.inviteCodes] }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر إنشاء رمز الدعوة.' : 'Could not create the invite code.');
+                  }
+                }}
+                onToggleInvite={async (id) => {
+                  const invite = state.inviteCodes.find((item) => item.id === id);
+                  if (!invite) return;
+                  try {
+                    await cloudUpdateInvite(id, { isActive: !invite.isActive });
+                    setState((previous) => ({
+                      ...previous,
+                      inviteCodes: previous.inviteCodes.map((item) => item.id === id ? { ...item, isActive: !invite.isActive } : item),
+                    }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر تعديل رمز الدعوة.' : 'Could not update the invite code.');
+                  }
+                }}
                 onSaveSettings={(next) => {
                   setState((p) => ({ ...p, settings: next }));
                   void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
                 }}
-                onCreateInvite={(label) => {
-                  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-                  const nextInvite = {
-                    id: crypto.randomUUID(),
-                    code: `ENG-${rand}`,
-                    label,
-                    maxUses: 200,
-                    usesCount: 0,
-                    isActive: true,
-                    createdAt: new Date().toISOString(),
-                  };
-                  setState((p) => ({
-                    ...p,
-                    inviteCodes: [nextInvite, ...p.inviteCodes],
-                  }));
-                  void cloudCreateInvite(nextInvite);
-                }}
-                onToggleInvite={(id) => {
-                  const target = state.inviteCodes.find((c) => c.id === id);
-                  setState((p) => ({
-                    ...p,
-                    inviteCodes: p.inviteCodes.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)),
-                  }));
-                  if (target) {
-                    void cloudUpdateInvite(id, { isActive: !target.isActive });
-                  }
-                }}
               />
+              </>
             )}
           </div>
         </main>
@@ -1003,7 +1109,7 @@ export function App() {
             const nextComment = {
               id: crypto.randomUUID(),
               materialId,
-              authorName: state.currentUser!.fullName,
+              authorName: currentUser.fullName || roleLabels[currentUser.role],
               authorRole: state.currentUser!.role,
               body,
               isPinnedAnswer: false,
