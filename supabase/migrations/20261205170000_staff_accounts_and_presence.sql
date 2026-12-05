@@ -49,6 +49,38 @@ alter table public.enghub_presence enable row level security;
 revoke all on public.enghub_presence from anon, authenticated;
 create index enghub_presence_last_seen_idx on public.enghub_presence (last_seen);
 
+drop policy if exists "Public read invite_codes" on public.invite_codes;
+drop policy if exists "Public write invite_codes" on public.invite_codes;
+create policy "Admin manages invite codes" on public.invite_codes for all to authenticated
+  using (public.enghub_can_manage_notices('manage_invites'))
+  with check (public.enghub_can_manage_notices('manage_invites'));
+
+create or replace function public.enghub_redeem_invite(invite_code text, browser_id uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if browser_id is null or invite_code is null or length(invite_code) not between 1 and 64 then
+    return false;
+  end if;
+  update public.invite_codes
+    set uses_count = uses_count + 1
+    where id = (
+      select id from public.invite_codes where upper(code) = upper(btrim(invite_code)) order by id limit 1
+    )
+      and is_active and uses_count < coalesce(max_uses, 100);
+  if not found then
+    return false;
+  end if;
+  insert into public.enghub_presence (identity, last_seen)
+    values ('browser:' || browser_id::text, now())
+    on conflict (identity) do update set last_seen = greatest(public.enghub_presence.last_seen, excluded.last_seen);
+  return true;
+end;
+$$;
+revoke all on function public.enghub_redeem_invite(text, uuid) from public;
+grant execute on function public.enghub_redeem_invite(text, uuid) to anon, authenticated;
+
 create or replace function public.enghub_presence_tick(browser_id uuid)
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -60,7 +92,9 @@ begin
   select raw_app_meta_data->>'enghub_role' into viewer_role from auth.users where id = auth.uid();
   if viewer_role in ('admin', 'chapter_representative', 'teacher') then
     visitor := 'account:' || auth.uid()::text;
-  elsif viewer_role = 'student' and browser_id is not null then
+  elsif auth.uid() is null and browser_id is not null and exists (
+    select 1 from public.enghub_presence where identity = 'browser:' || browser_id::text
+  ) then
     visitor := 'browser:' || browser_id::text;
   else
     raise exception 'Visitor identity is required';
@@ -86,4 +120,4 @@ begin
 end;
 $$;
 revoke all on function public.enghub_presence_tick(uuid) from public;
-grant execute on function public.enghub_presence_tick(uuid) to authenticated;
+grant execute on function public.enghub_presence_tick(uuid) to anon, authenticated;
