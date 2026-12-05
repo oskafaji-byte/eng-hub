@@ -114,6 +114,8 @@ New staff accounts start with both grants off. Administrators can independently 
 
 The admin panel contains Arabic source text. Keep source edits in UTF-8, including when restoring file content from Git on Windows.
 
+The department settings form groups college and department names, stages and the default stage, and subject categories into three collapsible sections. Opening a section keeps unsaved edits in the same form. Stage and category controls use six columns on wide panels and three columns on narrow panels.
+
 ### Header counts
 
 Active signed-in pages report activity every 30 seconds while visible. The online number covers identities seen within the last 90 seconds. Administrators and staff are counted once per cloud account across devices. Ordinary users are counted once per browser profile using a persistent random identifier after redeeming an invite. The total combines registered administrator and staff accounts with ordinary browser profiles seen since rollout. The header shows a dash when a reading is unavailable.
