@@ -235,7 +235,7 @@ export async function cloudTogglePinComment(commentId: string, isPinnedAnswer: b
 
 export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
   if (!supabase) return;
-  await supabase.from('announcements').insert({
+  const { error } = await supabase.from('announcements').insert({
     id: ann.id,
     title: ann.title,
     body: ann.body,
@@ -244,6 +244,7 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
     is_pinned: ann.isPinned,
     created_at: ann.createdAt,
   });
+  if (error) throw error;
 }
 
 export async function cloudUpdateAnnouncement(
@@ -257,12 +258,22 @@ export async function cloudUpdateAnnouncement(
   if (patch.priority !== undefined) payload.priority = patch.priority;
   if (patch.stage !== undefined) payload.stage = patch.stage;
   if (patch.isPinned !== undefined) payload.is_pinned = patch.isPinned;
-  await supabase.from('announcements').update(payload).eq('id', id);
+  const { error } = await supabase.from('announcements').update(payload).eq('id', id).select('id').single();
+  if (error) throw error;
 }
 
 export async function cloudDeleteAnnouncement(id: string): Promise<void> {
   if (!supabase) return;
-  await supabase.from('announcements').delete().eq('id', id);
+  const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
+export async function cloudResendAnnouncement(oldId: string, newId: string, createdAt: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('enghub_resend_notice', {
+    previous_id: oldId, replacement_id: newId, sent_at: createdAt,
+  });
+  if (error) throw error;
 }
 
 export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> {
