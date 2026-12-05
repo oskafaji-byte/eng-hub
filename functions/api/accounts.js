@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { defaultResetPassword, studentAuthEmail, usernameEmail } from '../../src/lib/accountIdentity.js';
+import { defaultResetPassword, usernameEmail } from '../../src/lib/accountIdentity.js';
 
 const roles = ['chapter_representative', 'teacher'];
 const permissions = ['publish_announcements', 'manage_announcements'];
@@ -58,27 +58,6 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
 
   const { action, id, username, name, role, stage, grants, password } = payload ?? {};
-  if (action === 'studentPassword') {
-    if (password !== undefined && !validPassword(password)) return reply({ error: 'Invalid password.' }, 400);
-    const nextPassword = password ?? defaultResetPassword;
-    for (let page = 1; ; page += 1) {
-      const { data, error } = await client.auth.admin.listUsers({ page, perPage: 100 });
-      if (error) return reply({ error: 'Could not look up the ordinary user account.' }, 502);
-      const existing = data.users.find((user) => user.email === studentAuthEmail);
-      if (existing) {
-        if (existing.app_metadata.enghub_role !== 'student') return reply({ error: 'The ordinary user alias is in use.' }, 409);
-        const result = await client.auth.admin.updateUserById(existing.id, { password: nextPassword });
-        return result.error ? reply({ error: 'Could not set the password.' }, 400) : reply({ ok: true });
-      }
-      if (!data.nextPage || !data.users.length) break;
-    }
-    const { error } = await client.auth.admin.createUser({
-      email: studentAuthEmail, email_confirm: true, password: nextPassword,
-      app_metadata: { enghub_role: 'student' },
-    });
-    return error ? reply({ error: 'Could not create the ordinary user account.' }, 400) : reply({ ok: true });
-  }
-
   if (action === 'resetStaffPassword') {
     if (typeof id !== 'string' || !uuid.test(id)) return reply({ error: 'Invalid account.' }, 400);
     const { data, error } = await client.auth.admin.getUserById(id);
