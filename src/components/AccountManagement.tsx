@@ -116,8 +116,8 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           <label>{ar ? 'المرحلة' : 'Stage'} <select className="input" name="stage" defaultValue={target?.stage ?? 1}>
             {[1, 2, 3, 4, 5, 6].map((stage) => <option key={stage} value={stage}>{stage}</option>)}
           </select></label>
-          <label>{ar ? 'كلمة مرور جديدة (12 حرفًا على الأقل)' : 'New password (at least 12 characters)'}
-            <input className="input" name="password" type="password" autoComplete="new-password" required={!target} minLength={12} maxLength={72} />
+          <label>{ar ? 'كلمة مرور جديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'}
+            <input className="input" name="password" type="password" autoComplete="new-password" required={!target} minLength={8} maxLength={72} />
           </label>
           <label><input type="checkbox" name="permission" value="publish_announcements" defaultChecked={target?.permissions.includes('publish_announcements')} /> {ar ? 'نشر الإعلانات' : 'Publish announcements'}</label>
           <label><input type="checkbox" name="permission" value="manage_announcements" defaultChecked={target?.permissions.includes('manage_announcements')} /> {ar ? 'تعديل وحذف الإعلانات' : 'Edit and delete announcements'}</label>
@@ -175,8 +175,8 @@ export function ChangePassword({ lang, temporary = false }: { lang: Lang; tempor
 
   const form = (
       <form onSubmit={change}>
-        <label>{ar ? 'كلمة المرور الجديدة' : 'New password'} <input className="input" name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /></label>
-        <label>{ar ? 'تأكيد كلمة المرور' : 'Confirm password'} <input className="input" name="confirm" type="password" required minLength={12} maxLength={72} autoComplete="new-password" /></label>
+        <label>{ar ? 'كلمة المرور الجديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'} <input className="input" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
+        <label>{ar ? 'تأكيد كلمة المرور' : 'Confirm password'} <input className="input" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
         <button className="btn" disabled={busy}>{ar ? 'حفظ كلمة المرور' : 'Save password'}</button>
         <p role="status">{status}</p>
       </form>
