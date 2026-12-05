@@ -105,5 +105,5 @@ export async function onRequest({ request, env }) {
 }
 
 function validPassword(password) {
-  return typeof password === 'string' && password.length >= 12 && new TextEncoder().encode(password).length <= 72;
+  return typeof password === 'string' && password.length >= 8 && new TextEncoder().encode(password).length <= 72;
 }
