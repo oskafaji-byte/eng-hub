@@ -212,6 +212,97 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+.admin-settings {
+  container-type: inline-size;
+}
+
+.admin-settings-sections,
+.admin-setting-options,
+.admin-settings-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-settings-sections,
+.admin-setting-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-settings-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-settings-section[aria-expanded="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.admin-settings-section svg {
+  flex-shrink: 0;
+}
+
+.admin-settings-section[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.admin-settings-details {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.admin-settings-details label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.admin-settings-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-setting-options .stage-pill {
+  min-width: 0;
+  padding: 6px;
+  font-size: 0.78rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-setting-default-stage {
+  max-width: 260px;
+  margin-top: 12px;
+}
+
+@container (min-width: 720px) {
+  .admin-setting-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 380px) {
+  .admin-settings-section {
+    font-size: 0.82rem;
+  }
+
+  .admin-settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .card-interactive:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
