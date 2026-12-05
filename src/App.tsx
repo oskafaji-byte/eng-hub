@@ -26,6 +26,7 @@ import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
 import { AccountManagement, ChangePassword } from './components/AccountManagement';
+import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
 import { canManageAnnouncements, canPublishAnnouncements } from './types';
 import {
   cloudAddAnnouncement,
@@ -158,9 +159,9 @@ export function App() {
     if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setState((prev) => {
-        const account = getCloudAccount(session?.user, prev.settings.defaultStage);
+        const account = getCloudAccount(session?.user);
         if (account) return { ...prev, currentUser: account };
-        return prev.currentUser ? { ...prev, currentUser: null } : prev;
+        return prev.currentUser && prev.currentUser.role !== 'student' ? { ...prev, currentUser: null } : prev;
       });
     });
     return () => subscription.unsubscribe();
@@ -196,7 +197,7 @@ export function App() {
           const { data: verified, error: verifyError } = await client.auth.getUser();
           if (!active || verifyError) return;
           setState((previous) => previous.currentUser?.id === viewerId
-            ? { ...previous, currentUser: getCloudAccount(verified.user ?? undefined, previous.settings.defaultStage) } : previous);
+            ? { ...previous, currentUser: getCloudAccount(verified.user ?? undefined) } : previous);
         }
       } catch {
         if (active) setPresence(null);
@@ -277,7 +278,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [trackOperation]);
+  }, [trackOperation, cloudAccount]);
 
   // Realtime + polling fallback for all cloud tables
   useEffect(() => {
@@ -994,7 +995,34 @@ export function App() {
               <AdminPanel
                 lang={lang}
                 settings={state.settings}
+                inviteCodes={state.inviteCodes}
                 materials={state.materials}
+                onCreateInvite={async (label) => {
+                  const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+                  const invite = {
+                    id: crypto.randomUUID(), code: `ENG-${token}`, label,
+                    maxUses: 200, usesCount: 0, isActive: true, createdAt: new Date().toISOString(),
+                  };
+                  try {
+                    await cloudCreateInvite(invite);
+                    setState((previous) => ({ ...previous, inviteCodes: [invite, ...previous.inviteCodes] }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر إنشاء رمز الدعوة.' : 'Could not create the invite code.');
+                  }
+                }}
+                onToggleInvite={async (id) => {
+                  const invite = state.inviteCodes.find((item) => item.id === id);
+                  if (!invite) return;
+                  try {
+                    await cloudUpdateInvite(id, { isActive: !invite.isActive });
+                    setState((previous) => ({
+                      ...previous,
+                      inviteCodes: previous.inviteCodes.map((item) => item.id === id ? { ...item, isActive: !invite.isActive } : item),
+                    }));
+                  } catch {
+                    window.alert(lang === 'ar' ? 'تعذّر تعديل رمز الدعوة.' : 'Could not update the invite code.');
+                  }
+                }}
                 onSaveSettings={(next) => {
                   setState((p) => ({ ...p, settings: next }));
                   void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
