@@ -106,6 +106,8 @@ The cloud sign-in screen has separate entries for ordinary users, administrators
 
 ### Account management and permissions
 
+New and replacement passwords must contain at least eight characters.
+
 The administrator can create representative and teacher accounts, adjust their role, name, and stage, and set a replacement password. Blank password fields retain the current password on edits. Resetting an individual staff password sets it to `eng12345` and requires a new password at next sign-in. Supabase suspends staff announcement grants while the temporary password is set. Staff and administrators can change their own password from the sidebar. Ordinary users do not need a Supabase Auth account. Supabase validates and atomically increments the invite usage counter at sign-in. Codes can be created and disabled in the admin panel. Existing passwords are never displayed or returned. The Pages `/api/accounts` Function verifies Supabase identity before privileged operations.
 
 New staff accounts start with both grants off. Administrators can independently grant publication and grant editing, pinning, and deletion of announcements. Resending requires both grants. Grants apply to the announcements area. Stage is the account's default stage and does not scope these grants. Material ordering and subject administration remain administrator workflows. Supabase checks live account metadata on announcement writes, including for an already signed-in account. The app refreshes the visible grants while active.
