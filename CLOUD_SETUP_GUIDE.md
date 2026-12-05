@@ -80,3 +80,36 @@ Both course toolbars remain sticky below the app header while their cards scroll
 Administrators add, edit, and delete subjects through the Pages Function using the existing large-file upload passphrase. Only empty subjects can be deleted. The database checks the subject under a row lock before deleting.
 
 Configure `SUPABASE_SERVICE_ROLE_KEY` as a Production secret in Cloudflare Pages. The Function uses `SUPABASE_URL`, or the existing `VITE_SUPABASE_URL` if present. Keep the service key server-side and do not prefix it with `VITE_`. Deploy the Pages Function and confirm that a valid passphrase can write and a missing or wrong passphrase is rejected. Apply the migrations `20261203203000_delete_empty_subject.sql` and `20261203204500_protect_subject_writes.sql` in that order. The second migration removes direct subject writes from anonymous and authenticated clients while keeping subject reads available.
+
+## 9. Division representative label
+
+The Arabic interface displays «ممثل الشعبة» on the sign-in screen, in sign-in messages, and as the account role label. Supabase accounts continue to use the role identifier `chapter_representative`.
+
+## 10. Staff accounts, permissions, and presence
+
+The cloud sign-in screen has separate entries for ordinary users, administrators, division representatives (ممثل الشعبة), and teachers (الأساتذة). Ordinary users enter a shared password only and start at the configured default stage. This replaces the previous name, stage, and invitation-code sign-in. Representatives and teachers enter the username and password issued by the administrator. Usernames map to internal Supabase Auth addresses under `login.eng-hub-dws.pages.dev` and require no mailbox. The local demo administrator PIN applies only when Supabase is unconfigured.
+
+### Cloud rollout
+
+1. In Supabase Authentication, create and auto-confirm an account such as `admin@login.eng-hub-dws.pages.dev` to sign in to Eng-Hub as `admin`. An existing confirmed administrator Auth account can still sign in with its email. Disable public sign-ups in Supabase Auth because accounts are provisioned by administrators. Keep the email/password provider enabled for password authentication. Set the first administrator's server-managed metadata from the SQL Editor. Replace the example UUID with the Auth user ID, and set the administrator's visible name and default stage.
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) ||
+     '{"enghub_role":"admin","enghub_name":"Eng-Hub Admin","enghub_stage":1}'::jsonb
+   where id = '00000000-0000-0000-0000-000000000000'::uuid;
+   ```
+
+2. Verify that Cloudflare Pages Production has `SUPABASE_SERVICE_ROLE_KEY` as a server-side secret and `SUPABASE_URL` (or `VITE_SUPABASE_URL`). The browser also needs the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Remove `VITE_ADMIN_PASSCODE` from cloud build settings. The legacy cloud administrator PIN is replaced by the Supabase administrator login. If staff Auth accounts already exist, select them in the admin panel and assign usernames before distributing credentials. Supabase password settings must allow the requested eight-character reset value.
+3. Apply `20261205170000_staff_accounts_and_presence.sql` after the existing Supabase migrations and coordinate the Pages release with it. The migration replaces the public announcement-write policy. Older PIN-based cloud clients will lose announcement writes as soon as it is applied.
+4. In the deployed app, sign in as the administrator and set the ordinary user's shared password from the admin panel. Create one representative and one teacher. Verify password-only entry, staff username entry, password reset followed by required change, and grant and revoke operations. Check the activity count with different signed-in accounts and two tabs of the same browser profile.
+
+### Account management and permissions
+
+The administrator can create representative and teacher accounts, adjust their role, name, and stage, and set a replacement password. Blank password fields retain the current password on edits. Resetting an individual staff password sets it to `eng12345` and requires a new password at next sign-in. Supabase suspends staff announcement grants while the temporary password is set. Staff and administrators can change their own password from the sidebar. The administrator alone can set or reset the ordinary user's shared password. A shared password reset affects subsequent sign-ins for all ordinary users. Use a custom shared password for routine use. Existing passwords are never displayed or returned. The Pages `/api/accounts` Function verifies Supabase identity before privileged operations.
+
+New staff accounts start with both grants off. Administrators can independently grant publication and grant editing, pinning, and deletion of announcements. Resending requires both grants. Grants apply to the announcements area. Stage is the account's default stage and does not scope these grants. Material ordering and subject administration remain administrator workflows. Supabase checks live account metadata on announcement writes, including for an already signed-in account. The app refreshes the visible grants while active.
+
+### Header counts
+
+Active signed-in pages report activity every 30 seconds while visible. The online number covers identities seen within the last 90 seconds. Administrators and staff are counted once per cloud account across devices. Ordinary users share one Auth account and are counted once per browser profile using a persistent random identifier. The total combines registered administrator and staff accounts with ordinary browser profiles seen since rollout. The header shows a dash when a reading is unavailable.
