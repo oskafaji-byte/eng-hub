@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GraduationCap, KeyRound, Languages } from 'lucide-react';
 import { t } from '../i18n';
-import { studentAuthEmail, usernameEmail } from '../lib/accountIdentity';
+import { usernameEmail } from '../lib/accountIdentity';
 import { createTransientAuthClient, getCloudAccount, supabase } from '../lib/supabase';
 import type { Lang, PlatformSettings, UserProfile, UserRole } from '../types';
 
@@ -45,8 +45,25 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
       }
       return;
     }
-    const email = role === 'student' ? studentAuthEmail
-      : role === 'admin' && username.includes('@') ? username : usernameEmail(username);
+    if (role === 'student') {
+      setBusy(true);
+      try {
+        const browserId = localStorage.getItem('enghub-presence-id') || crypto.randomUUID();
+        localStorage.setItem('enghub-presence-id', browserId);
+        const { data, error } = await supabase.rpc('enghub_redeem_invite', { invite_code: password.trim(), browser_id: browserId });
+        if (error || !data) {
+          setError(dict.invalidCode);
+          return;
+        }
+        onLogin({ id: browserId, fullName: '', stage: settings.defaultStage, role: 'student' });
+      } catch {
+        setError(ar ? 'تعذّر الاتصال. حاول مرة أخرى.' : 'Connection failed. Try again.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    const email = role === 'admin' && username.includes('@') ? username : usernameEmail(username);
     if (!email) {
       setError(ar ? 'تحقق من اسم المستخدم.' : 'Check the username.');
       return;
@@ -87,8 +104,8 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
               <input className="input" name="username" autoComplete="username" autoCapitalize="none" required disabled={busy} />
             </label>
           )}
-          <label>{dict.representativePassword}
-            <input className="input" type="password" name="password" autoComplete="current-password" required disabled={busy} />
+          <label>{role === 'student' ? dict.inviteCode : dict.representativePassword}
+            <input className="input" type={role === 'student' ? 'text' : 'password'} name="password" autoComplete={role === 'student' ? 'off' : 'current-password'} required disabled={busy} />
           </label>
           {error && <div role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
           <button type="submit" className="btn btn-primary" disabled={busy}>

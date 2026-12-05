@@ -75,14 +75,12 @@ export function AccountManagement({ lang }: { lang: Lang }) {
     }
   }
 
-  async function setPassword(action: 'resetStaffPassword' | 'studentPassword', password?: string) {
+  async function resetPassword() {
     setBusy(true);
     setStatus('');
     try {
-      await requestAccounts('POST', { action, id: target?.id, password });
-      setStatus(password
-        ? (ar ? 'تم حفظ كلمة مرور المستخدم العادي.' : 'Ordinary user password saved.')
-        : (ar ? `تمت إعادة التعيين إلى ${defaultResetPassword}.` : `Password reset to ${defaultResetPassword}.`));
+      await requestAccounts('POST', { action: 'resetStaffPassword', id: target?.id });
+      setStatus(ar ? `تمت إعادة التعيين إلى ${defaultResetPassword}.` : `Password reset to ${defaultResetPassword}.`);
       return true;
     } catch {
       setStatus(ar ? 'تعذّر تغيير كلمة المرور.' : 'Could not change the password.');
@@ -129,27 +127,10 @@ export function AccountManagement({ lang }: { lang: Lang }) {
       {target && (
         <button type="button" className="btn" disabled={busy || !target.username} onClick={() => {
           if (window.confirm(ar ? `إعادة كلمة مرور ${target.name} إلى ${defaultResetPassword}؟` : `Reset the password for ${target.name} to ${defaultResetPassword}?`)) {
-            void setPassword('resetStaffPassword');
+            void resetPassword();
           }
         }}>{ar ? 'إعادة تعيين كلمة مرور الحساب' : 'Reset account password'}</button>
       )}
-      <h3>{ar ? 'كلمة مرور المستخدم العادي' : 'Ordinary user password'}</h3>
-      <form onSubmit={async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const password = String(new FormData(form).get('password'));
-        if (await setPassword('studentPassword', password)) form.reset();
-      }}>
-        <label>{ar ? 'كلمة المرور المشتركة' : 'Shared password'}
-          <input className="input" type="password" name="password" autoComplete="new-password" minLength={12} maxLength={72} required disabled={busy} />
-        </label>
-        <button className="btn" disabled={busy}>{ar ? 'حفظ' : 'Save'}</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => {
-          if (window.confirm(ar ? `إعادة كلمة المرور المشتركة إلى ${defaultResetPassword}؟` : `Reset the shared password to ${defaultResetPassword}?`)) {
-            void setPassword('studentPassword');
-          }
-        }}>{ar ? 'إعادة تعيين الكلمة المشتركة' : 'Reset shared password'}</button>
-      </form>
       <p role="status">{status}</p>
     </section>
   );

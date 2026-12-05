@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, HardDrive, Settings, Sparkles } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, Lang, Material, MaterialCategory, PlatformSettings } from '../types';
+import { Check, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
+import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings } from '../types';
 import { t } from '../i18n';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 import { isR2Configured } from '../lib/cloud';
@@ -8,15 +8,21 @@ import { isR2Configured } from '../lib/cloud';
 interface AdminPanelProps {
   lang: Lang;
   settings: PlatformSettings;
+  inviteCodes: InviteCode[];
   materials: Material[];
   onSaveSettings: (next: PlatformSettings) => void;
+  onCreateInvite: (label: string) => void;
+  onToggleInvite: (id: string) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   lang,
   settings,
+  inviteCodes,
   materials,
   onSaveSettings,
+  onCreateInvite,
+  onToggleInvite,
 }) => {
   const dict = t(lang);
   const [form, setForm] = useState<PlatformSettings>(settings);
@@ -24,6 +30,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setForm(settings);
   }, [settings]);
   const [savedToast, setSavedToast] = useState(false);
+  const [newCodeLabel, setNewCodeLabel] = useState('');
   const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
   const [aiSaved, setAiSaved] = useState(false);
   const hasEnvAiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
@@ -65,6 +72,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setTimeout(() => setSavedToast(false), 2500);
   };
 
+  const handleAddInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCodeLabel.trim()) return;
+    onCreateInvite(newCodeLabel.trim());
+    setNewCodeLabel('');
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Storage Meter */}
@@ -74,7 +88,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <strong>{dict.storageUsed}</strong>
             <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              {totalMb} MB / {isR2Configured ? '11,264 MB (10 GB R2 + 1 GB Supabase)' : '1,024 MB'} ({materials.length} {lang === 'ar' ? 'ملف' : 'files'})
+              {totalMb} MB / {isR2Configured ? '11,264 MB (10 GB R2 + 1 GB Supabase)' : '1,024 MB'} ({materials.length} {lang === 'ar' ? '┘à┘┘' : 'files'})
             </div>
           </div>
         </div>
@@ -148,7 +162,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         <div>
           <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
-            {lang === 'ar' ? 'التبويبات المفعلة داخل المواد' : 'Active Category Tabs Inside Subjects'}
+            {lang === 'ar' ? '╪د┘╪ز╪ذ┘ê┘è╪ذ╪د╪ز ╪د┘┘à┘╪╣┘╪ر ╪»╪د╪«┘ ╪د┘┘à┘ê╪د╪»' : 'Active Category Tabs Inside Subjects'}
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {ALL_MATERIAL_CATEGORIES.map((cat) => {
@@ -182,6 +196,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               ))}
             </select>
           </div>
+
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -195,13 +210,72 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       </form>
 
+      {/* Invite Codes Manager */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <KeyRound size={20} color="var(--primary)" />
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{dict.inviteCodesTitle}</h2>
+        </div>
+
+        <form onSubmit={handleAddInvite} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input
+            className="input"
+            style={{ flex: 1, minWidth: 200 }}
+            placeholder={dict.codeLabelPlaceholder}
+            value={newCodeLabel}
+            onChange={(e) => setNewCodeLabel(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary">
+            <Plus size={16} />
+            {dict.createInvite}
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {inviteCodes.map((inv) => (
+            <div
+              key={inv.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'var(--surface-2)',
+                border: '1px solid var(--border)',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <strong style={{ fontFamily: 'monospace', fontSize: '1rem', color: 'var(--primary)' }}>
+                  {inv.code}
+                </strong>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  {inv.label} ظت {inv.usesCount}/{inv.maxUses}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => onToggleInvite(inv.id)}
+                style={{ color: inv.isActive ? 'var(--danger)' : 'var(--success)' }}
+              >
+                <Trash2 size={15} />
+                {inv.isActive ? (lang === 'ar' ? '╪ز╪╣╪╖┘è┘' : 'Disable') : (lang === 'ar' ? '╪ز┘╪╣┘è┘' : 'Enable')}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Gemini AI Settings */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={20} color="var(--primary)" />
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              {lang === 'ar' ? 'الذكاء الاصطناعي (Google Gemini)' : 'AI Assistant (Google Gemini)'}
+              {lang === 'ar' ? '╪د┘╪░┘â╪د╪ة ╪د┘╪د╪╡╪╖┘╪د╪╣┘è (Google Gemini)' : 'AI Assistant (Google Gemini)'}
             </h2>
           </div>
           <span
@@ -213,16 +287,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           >
             {isAiConfigured()
               ? lang === 'ar'
-                ? 'مفعّل'
+                ? '┘à┘╪╣┘ّ┘'
                 : 'Connected'
               : lang === 'ar'
-              ? 'غير مفعّل'
+              ? '╪║┘è╪▒ ┘à┘╪╣┘ّ┘'
               : 'Not Configured'}
           </span>
         </div>
         <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
           {lang === 'ar'
-            ? 'للتفعيل لجميع الطلاب تلقائياً أضف VITE_GEMINI_API_KEY في إعدادات الاستضافة (Netlify / Cloudflare). وللفحص السريع على هذا الجهاز يمكنك لصق المفتاح المجاني من aistudio.google.com هنا:'
+            ? '┘┘╪ز┘╪╣┘è┘ ┘╪ش┘à┘è╪╣ ╪د┘╪╖┘╪د╪ذ ╪ز┘┘é╪د╪خ┘è╪د┘ï ╪ث╪╢┘ VITE_GEMINI_API_KEY ┘┘è ╪ح╪╣╪»╪د╪»╪د╪ز ╪د┘╪د╪│╪ز╪╢╪د┘╪ر (Netlify / Cloudflare). ┘ê┘┘┘╪ص╪╡ ╪د┘╪│╪▒┘è╪╣ ╪╣┘┘ë ┘ç╪░╪د ╪د┘╪ش┘ç╪د╪▓ ┘è┘à┘â┘┘â ┘╪╡┘é ╪د┘┘à┘╪ز╪د╪ص ╪د┘┘à╪ش╪د┘┘è ┘à┘ aistudio.google.com ┘ç┘╪د:'
             : 'Set VITE_GEMINI_API_KEY in hosting env vars for all students, or paste a key locally here for testing:'}
         </p>
         {!hasEnvAiKey && (
@@ -245,7 +319,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               }}
             >
               <Check size={16} />
-              {lang === 'ar' ? 'حفظ المفتاح محلياً' : 'Save Key Locally'}
+              {lang === 'ar' ? '╪ص┘╪╕ ╪د┘┘à┘╪ز╪د╪ص ┘à╪ص┘┘è╪د┘ï' : 'Save Key Locally'}
             </button>
           </div>
         )}
