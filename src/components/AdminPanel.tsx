@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, RegistrationMode } from '../types';
+import { Check, HardDrive, Settings, Sparkles } from 'lucide-react';
+import { ALL_MATERIAL_CATEGORIES, Lang, Material, MaterialCategory, PlatformSettings } from '../types';
 import { t } from '../i18n';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 import { isR2Configured } from '../lib/cloud';
@@ -8,21 +8,15 @@ import { isR2Configured } from '../lib/cloud';
 interface AdminPanelProps {
   lang: Lang;
   settings: PlatformSettings;
-  inviteCodes: InviteCode[];
   materials: Material[];
   onSaveSettings: (next: PlatformSettings) => void;
-  onCreateInvite: (label: string) => void;
-  onToggleInvite: (id: string) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   lang,
   settings,
-  inviteCodes,
   materials,
   onSaveSettings,
-  onCreateInvite,
-  onToggleInvite,
 }) => {
   const dict = t(lang);
   const [form, setForm] = useState<PlatformSettings>(settings);
@@ -30,7 +24,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setForm(settings);
   }, [settings]);
   const [savedToast, setSavedToast] = useState(false);
-  const [newCodeLabel, setNewCodeLabel] = useState('');
   const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
   const [aiSaved, setAiSaved] = useState(false);
   const hasEnvAiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
@@ -70,13 +63,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     onSaveSettings(form);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2500);
-  };
-
-  const handleAddInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCodeLabel.trim()) return;
-    onCreateInvite(newCodeLabel.trim());
-    setNewCodeLabel('');
   };
 
   return (
@@ -196,17 +182,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               ))}
             </select>
           </div>
-          <div>
-            <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>{dict.regModeLabel}</label>
-            <select
-              className="select"
-              value={form.registrationMode}
-              onChange={(e) => setForm({ ...form, registrationMode: e.target.value as RegistrationMode })}
-            >
-              <option value="invite">{dict.regInvite}</option>
-              <option value="open">{dict.regOpen}</option>
-            </select>
-          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -219,65 +194,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           )}
         </div>
       </form>
-
-      {/* Invite Codes Manager */}
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <KeyRound size={20} color="var(--primary)" />
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{dict.inviteCodesTitle}</h2>
-        </div>
-
-        <form onSubmit={handleAddInvite} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input
-            className="input"
-            style={{ flex: 1, minWidth: 200 }}
-            placeholder={dict.codeLabelPlaceholder}
-            value={newCodeLabel}
-            onChange={(e) => setNewCodeLabel(e.target.value)}
-          />
-          <button type="submit" className="btn btn-primary">
-            <Plus size={16} />
-            {dict.createInvite}
-          </button>
-        </form>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {inviteCodes.map((inv) => (
-            <div
-              key={inv.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '10px 14px',
-                borderRadius: 10,
-                background: 'var(--surface-2)',
-                border: '1px solid var(--border)',
-                gap: 10,
-                flexWrap: 'wrap',
-              }}
-            >
-              <div>
-                <strong style={{ fontFamily: 'monospace', fontSize: '1rem', color: 'var(--primary)' }}>
-                  {inv.code}
-                </strong>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                  {inv.label} • {inv.usesCount}/{inv.maxUses}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => onToggleInvite(inv.id)}
-                style={{ color: inv.isActive ? 'var(--danger)' : 'var(--success)' }}
-              >
-                <Trash2 size={15} />
-                {inv.isActive ? (lang === 'ar' ? 'تعطيل' : 'Disable') : (lang === 'ar' ? 'تفعيل' : 'Enable')}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Gemini AI Settings */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

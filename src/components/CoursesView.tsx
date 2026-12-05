@@ -248,6 +248,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const materialOrder = draft ?? savedOrder ?? selectedSubject?.materialOrder;
   const sortMode = materialOrder?.sort ?? 'newest';
   const canSort = currentUser.role === 'admin' && !onlyOffline && Boolean(onSaveMaterialOrder);
+  const canUpload = currentUser.role === 'admin' || currentUser.role === 'contributor';
   const subjectMaterials = useMemo(() => {
     const entries = materials.filter((material) => material.subjectId === selectedSubjectId);
     const rank = new Map(materialOrder?.ids.map((id, index) => [id, index]));
@@ -728,7 +729,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               ))}
             </select>
           </div>
-          {currentUser.role !== 'student' && (
+          {canUpload && (
             <button
               type="button"
               className="btn btn-primary btn-icon subject-upload-toggle"
@@ -744,7 +745,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
-        {showUpload && renderUploadForm(selectedSubject.id)}
+        {canUpload && showUpload && renderUploadForm(selectedSubject.id)}
 
         {canSort && draft && (
           <div className="material-order-toolbar">
@@ -968,7 +969,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         >
           <SlidersHorizontal size={16} />
         </button>
-        {currentUser.role !== 'student' && subjects.length > 0 && (
+        {canUpload && subjects.length > 0 && (
           <button
             type="button"
             className="btn btn-icon"
@@ -1009,7 +1010,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         )}
       </div>
 
-      {showUpload && renderUploadForm()}
+      {canUpload && showUpload && renderUploadForm()}
 
       {showAddSubject && (
         <form className="card" onSubmit={(event) => void handleSaveSubject(event)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

@@ -1,228 +1,120 @@
-import React, { useState } from 'react';
-import { GraduationCap, KeyRound, Languages, ShieldCheck, UserCheck } from 'lucide-react';
-import { InviteCode, Lang, PlatformSettings, UserProfile } from '../types';
+import { useState, type FormEvent } from 'react';
+import { GraduationCap, KeyRound, Languages } from 'lucide-react';
 import { t } from '../i18n';
+import { studentAuthEmail, usernameEmail } from '../lib/accountIdentity';
+import { createTransientAuthClient, getCloudAccount, supabase } from '../lib/supabase';
+import type { Lang, PlatformSettings, UserProfile, UserRole } from '../types';
+
+type SignInRole = Extract<UserRole, 'student' | 'admin' | 'chapter_representative' | 'teacher'>;
 
 interface AuthGateProps {
   lang: Lang;
   onToggleLang: () => void;
   settings: PlatformSettings;
-  inviteCodes: InviteCode[];
-  onLogin: (user: UserProfile, usedCodeId?: string) => void;
+  onLogin: (user: UserProfile) => void;
 }
 
-export const AuthGate: React.FC<AuthGateProps> = ({
-  lang,
-  onToggleLang,
-  settings,
-  inviteCodes,
-  onLogin,
-}) => {
+export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProps) {
+  const ar = lang === 'ar';
   const dict = t(lang);
-  const [fullName, setFullName] = useState('');
-  const [code, setCode] = useState('');
-  const [stage, setStage] = useState(settings.defaultStage);
+  const [role, setRole] = useState<SignInRole>('student');
   const [error, setError] = useState('');
-  const [showAdminPrompt, setShowAdminPrompt] = useState(false);
-  const [adminPin, setAdminPin] = useState('');
-  const [adminError, setAdminError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const labels = {
+    student: ar ? 'دخول المستخدم العادي' : 'Ordinary user sign-in',
+    admin: dict.enterAsAdminDemo,
+    chapter_representative: dict.enterAsChapterRepresentative,
+    teacher: ar ? 'دخول الأساتذة' : 'Teacher sign-in',
+  };
 
-  const expectedAdminPin = (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'admin2026';
-
-  const handleStudentEnter = (e: React.FormEvent) => {
-    e.preventDefault();
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
     setError('');
-
-    if (!fullName.trim()) {
-      setError(dict.nameRequired);
-      return;
-    }
-
-    let usedCodeId: string | undefined;
-    if (settings.registrationMode === 'invite') {
-      const matched = inviteCodes.find(
-        (c) => c.code.trim().toUpperCase() === code.trim().toUpperCase() && c.isActive && c.usesCount < c.maxUses
-      );
-      if (!matched) {
-        setError(dict.invalidCode);
-        return;
+    const fields = new FormData(event.currentTarget);
+    const password = String(fields.get('password'));
+    const username = String(fields.get('username') ?? '').trim();
+    if (!supabase) {
+      const demoPin = import.meta.env.VITE_ADMIN_PASSCODE || 'admin2026';
+      if (role === 'admin' && password === demoPin) {
+        onLogin({ id: 'adm-1', fullName: dict.roleAdmin, role, stage: settings.defaultStage });
+      } else {
+        setError(role === 'admin'
+          ? (ar ? 'كلمة مرور الأدمن غير صحيحة.' : 'Invalid administrator password.')
+          : (ar ? 'تسجيل الدخول يتطلب الاتصال بخدمة الحسابات.' : 'Sign-in requires the account service.'));
       }
-      usedCodeId = matched.id;
-    }
-
-    onLogin(
-      {
-        id: 'stu-' + Date.now(),
-        fullName: fullName.trim(),
-        role: 'student',
-        stage,
-      },
-      usedCodeId
-    );
-  };
-
-  const handleAdminLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAdminError('');
-    if (adminPin.trim() !== expectedAdminPin) {
-      setAdminError(lang === 'ar' ? 'كلمة سر المدير غير صحيحة.' : 'Invalid admin password.');
       return;
     }
-    onLogin({
-      id: 'adm-1',
-      fullName: fullName.trim() || (lang === 'ar' ? 'ممثل المرحلة (المدير)' : 'Stage Rep (Admin)'),
-      role: 'admin',
-      stage: settings.defaultStage,
-    });
-  };
+    const email = role === 'student' ? studentAuthEmail
+      : role === 'admin' && username.includes('@') ? username : usernameEmail(username);
+    if (!email) {
+      setError(ar ? 'تحقق من اسم المستخدم.' : 'Check the username.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      // Verify the selected role before installing the session in the shared client.
+      const { data, error } = await signInForRole(email, password, role);
+      if (error || !data) {
+        setError(ar ? 'تعذّر الدخول. تحقق من بيانات الدخول والدور المختار.' : 'Sign-in failed. Check the credentials and selected role.');
+      }
+    } catch {
+      setError(ar ? 'تعذّر الاتصال. حاول مرة أخرى.' : 'Connection failed. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-      }}
-    >
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
       <div className="card" style={{ maxWidth: 460, width: '100%', padding: 30 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="brand-badge" style={{ width: 46, height: 46 }}>
-              <GraduationCap size={24} />
-            </div>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div className="brand-badge"><GraduationCap size={24} /></div>
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>{dict.appName}</h1>
-              <small style={{ color: 'var(--text-muted)' }}>
-                {lang === 'ar' ? settings.departmentNameAr : settings.departmentNameEn}
-              </small>
+              <h1 style={{ margin: 0, fontSize: '1.3rem' }}>{dict.appName}</h1>
+              <small>{ar ? settings.departmentNameAr : settings.departmentNameEn}</small>
             </div>
           </div>
           <button type="button" className="btn" onClick={onToggleLang}>
-            <Languages size={16} />
-            {lang === 'ar' ? 'EN' : 'عربي'}
+            <Languages size={16} /> {ar ? 'EN' : 'عربي'}
           </button>
         </div>
-
-        <div
-          style={{
-            background: 'var(--primary-soft)',
-            padding: '12px 14px',
-            borderRadius: 12,
-            marginBottom: 18,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: 'var(--primary)' }}>
-            <ShieldCheck size={18} />
-            <span>{dict.inviteGateTitle}</span>
-          </div>
-          <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-            {settings.registrationMode === 'invite' ? dict.inviteGateDesc : dict.openGateDesc}
-          </p>
-        </div>
-
-        <form onSubmit={handleStudentEnter} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
-              {dict.fullName}
+        <form key={role} onSubmit={signIn} style={{ display: 'grid', gap: 10 }}>
+          {role !== 'student' && (role !== 'admin' || supabase) && (
+            <label>{ar ? 'اسم المستخدم' : 'Username'}
+              <input className="input" name="username" autoComplete="username" autoCapitalize="none" required disabled={busy} />
             </label>
-            <input
-              className="input"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder={lang === 'ar' ? 'مثال: علي حسين محمد' : 'e.g., Ali Hussein'}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
-              {dict.stage}
-            </label>
-            <select className="select" value={stage} onChange={(e) => setStage(Number(e.target.value))}>
-              {settings.activeStages.map((s) => (
-                <option key={s} value={s}>
-                  {dict.stageNames[s - 1]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {settings.registrationMode === 'invite' && (
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>
-                {dict.inviteCode}
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  className="input"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder={lang === 'ar' ? 'أدخل رمز الدعوة الخاص بك' : 'Enter your invite code'}
-                  style={{ fontFamily: 'monospace', letterSpacing: 1 }}
-                />
-              </div>
-            </div>
           )}
-
-          {error && (
-            <div style={{ color: 'var(--danger)', fontSize: '0.85rem', fontWeight: 600 }}>{error}</div>
-          )}
-
-          <button type="submit" className="btn btn-primary" style={{ marginTop: 4 }}>
-            <KeyRound size={17} />
-            {dict.enterAsStudent}
+          <label>{dict.representativePassword}
+            <input className="input" type="password" name="password" autoComplete="current-password" required disabled={busy} />
+          </label>
+          {error && <div role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            <KeyRound size={17} /> {labels[role]}
           </button>
         </form>
-
-        <div style={{ borderTop: '1px solid var(--border)', marginTop: 18, paddingTop: 14 }}>
-          {!showAdminPrompt ? (
-            <button
-              type="button"
-              className="btn"
-              style={{ width: '100%' }}
-              onClick={() => {
-                setShowAdminPrompt(true);
-                setAdminError('');
-              }}
-            >
-              <UserCheck size={17} />
-              {dict.enterAsAdminDemo}
-            </button>
-          ) : (
-            <form onSubmit={handleAdminLogin} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <input
-                type="password"
-                className="input"
-                value={adminPin}
-                onChange={(e) => setAdminPin(e.target.value)}
-                placeholder={lang === 'ar' ? 'أدخل كلمة سر المدير' : 'Enter admin password'}
-                autoFocus
-              />
-              {adminError && (
-                <div style={{ color: 'var(--danger)', fontSize: '0.83rem', fontWeight: 600 }}>{adminError}</div>
-              )}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                  <UserCheck size={16} />
-                  {lang === 'ar' ? 'تأكيد الدخول' : 'Confirm'}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setShowAdminPrompt(false);
-                    setAdminPin('');
-                    setAdminError('');
-                  }}
-                >
-                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-              </div>
-            </form>
-          )}
+        <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+          {(Object.keys(labels) as SignInRole[]).filter((option) => option !== role).map((option) => (
+            <button type="button" key={option} className="btn" disabled={busy} onClick={() => {
+              setRole(option);
+              setError('');
+            }}>{labels[option]}</button>
+          ))}
         </div>
       </div>
     </div>
   );
-};
+}
+
+async function signInForRole(email: string, password: string, role: SignInRole) {
+  const client = createTransientAuthClient();
+  const result = await client.auth.signInWithPassword({ email, password });
+  if (result.error || !result.data.session) return { data: null, error: result.error };
+  if (getCloudAccount(result.data.user)?.role !== role) {
+    await client.auth.signOut({ scope: 'local' });
+    return { data: null, error: null };
+  }
+  return supabase!.auth.setSession(result.data.session);
+}
