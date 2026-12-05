@@ -207,6 +207,7 @@ export function loadState(): AppState {
       ...parsed,
       currentUser: parsed.currentUser?.cloudAccount || parsed.currentUser?.role === 'chapter_representative'
         || (parsed.currentUser?.role === 'admin' && isCloudConfigured)
+        || (parsed.currentUser?.role === 'student' && parsed.currentUser.id.startsWith('stu-'))
         ? null : parsed.currentUser ?? null,
       ...(materials ? { materials } : {}),
       settings: { ...DEFAULT_STATE.settings, ...parsed.settings },

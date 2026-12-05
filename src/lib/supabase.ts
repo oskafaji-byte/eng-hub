@@ -1,6 +1,5 @@
 import { createClient, type User } from '@supabase/supabase-js';
 import type { StaffPermission, UserProfile } from '../types';
-import { studentAuthEmail } from './accountIdentity';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -21,12 +20,9 @@ export function createTransientAuthClient() {
   });
 }
 
-export function getCloudAccount(user: User | undefined, defaultStage = 1): UserProfile | null {
+export function getCloudAccount(user: User | undefined): UserProfile | null {
   if (!user) return null;
   const { enghub_role: role, enghub_stage: stage, enghub_name: name, enghub_permissions: permissions } = user.app_metadata;
-  if (role === 'student' && user.email === studentAuthEmail) {
-    return { id: user.id, fullName: '', role, stage: defaultStage, cloudAccount: true };
-  }
   if (role !== 'admin' && role !== 'chapter_representative' && role !== 'teacher') return null;
 
   if (typeof stage !== 'number' || !Number.isInteger(stage) || stage < 1 || stage > 6) return null;

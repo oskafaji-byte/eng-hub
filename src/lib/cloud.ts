@@ -155,7 +155,7 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
 
 export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
   if (!supabase) return;
-  await supabase.from('invite_codes').insert({
+  const { error } = await supabase.from('invite_codes').insert({
     id: inv.id,
     code: inv.code,
     label: inv.label,
@@ -164,6 +164,7 @@ export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
     is_active: inv.isActive,
     created_at: inv.createdAt,
   });
+  if (error) throw error;
 }
 
 export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean; usesCount?: number }): Promise<void> {
@@ -171,7 +172,8 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
   const payload: Record<string, unknown> = {};
   if (fields.isActive !== undefined) payload.is_active = fields.isActive;
   if (fields.usesCount !== undefined) payload.uses_count = fields.usesCount;
-  await supabase.from('invite_codes').update(payload).eq('id', id);
+  const { error } = await supabase.from('invite_codes').update(payload).eq('id', id).select('id').single();
+  if (error) throw error;
 }
 
 export async function cloudWriteSubject(
