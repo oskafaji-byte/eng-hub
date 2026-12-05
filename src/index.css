@@ -478,6 +478,12 @@ button, input, select, textarea {
   display: none;
 }
 
+.presence-count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 @media (max-width: 1024px) {
   .app-shell {
     flex-direction: column;
@@ -532,6 +538,9 @@ button, input, select, textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+  .topbar-details .presence-count {
+    display: none;
   }
   .topbar-details {
     display: none;

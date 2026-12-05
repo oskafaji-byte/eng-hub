@@ -1,5 +1,7 @@
 export type Lang = 'ar' | 'en';
-export type UserRole = 'admin' | 'contributor' | 'student';
+export type StaffRole = 'chapter_representative' | 'teacher';
+export type UserRole = 'admin' | 'contributor' | 'student' | StaffRole;
+export type StaffPermission = 'publish_announcements' | 'manage_announcements';
 export type RegistrationMode = 'invite' | 'open';
 export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link';
 export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
@@ -39,6 +41,17 @@ export interface UserProfile {
   fullName: string;
   role: UserRole;
   stage: number;
+  cloudAccount?: boolean;
+  temporaryPassword?: boolean;
+  permissions?: StaffPermission[];
+}
+
+export function canPublishAnnouncements(user: UserProfile): boolean {
+  return user.role === 'admin' || Boolean(user.permissions?.includes('publish_announcements'));
+}
+
+export function canManageAnnouncements(user: UserProfile): boolean {
+  return user.role === 'admin' || Boolean(user.permissions?.includes('manage_announcements'));
 }
 
 export type MaterialSort = 'manual' | 'newest' | 'oldest' | 'largest' | 'smallest' | 'az' | 'za';
