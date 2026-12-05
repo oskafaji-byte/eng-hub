@@ -110,6 +110,8 @@ The administrator can create representative and teacher accounts, adjust their r
 
 New staff accounts start with both grants off. Administrators can independently grant publication and grant editing, pinning, and deletion of announcements. Resending requires both grants. Grants apply to the announcements area. Stage is the account's default stage and does not scope these grants. Material ordering and subject administration remain administrator workflows. Supabase checks live account metadata on announcement writes, including for an already signed-in account. The app refreshes the visible grants while active.
 
+The admin panel contains Arabic source text. Keep source edits in UTF-8, including when restoring file content from Git on Windows.
+
 ### Header counts
 
 Active signed-in pages report activity every 30 seconds while visible. The online number covers identities seen within the last 90 seconds. Administrators and staff are counted once per cloud account across devices. Ordinary users are counted once per browser profile using a persistent random identifier after redeeming an invite. The total combines registered administrator and staff accounts with ordinary browser profiles seen since rollout. The header shows a dash when a reading is unavailable.
