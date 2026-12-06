@@ -146,3 +146,8 @@ Summary and tutor requests attach the actual PDF or supported image bytes, using
 ## Release workflow
 
 For Eng-Hub changes requested by the project owner, run the relevant checks and publish the scoped changes automatically through GitHub and Cloudflare Pages unless the owner asks to keep them local. Wait for the Cloudflare preview check before merging. Verify the production deployment and report its status. Apply any required database migration in the release order described above.
+
+
+### PDF analysis above Gemini's input limit
+
+A PDF is first sent through the usual attachment path. When Gemini rejects it for input tokens or page count, the browser loads pdf-lib on demand and copies the pages into temporary PDFs. It analyzes ranges sequentially, subdivides rejected ranges, and synthesizes one response from the page notes. A range that remains unreadable is listed explicitly in the returned analysis. If no range can be read, the app returns an error and preserves the saved summary. The stored PDF stays intact. The existing 50 MB download limit and Gemini model fallback remain in place.
