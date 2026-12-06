@@ -13,7 +13,7 @@ export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
   'link',
 ];
 export type MaterialFileType = 'pdf' | 'image' | 'link' | 'doc';
-export type AnnouncementPriority = 'urgent' | 'exam' | 'schedule' | 'general';
+export type AnnouncementPriority = 'urgent' | 'exam' | 'schedule' | 'rooms' | 'general';
 
 export interface PlatformSettings {
   collegeNameAr: string;
