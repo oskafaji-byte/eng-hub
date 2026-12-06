@@ -156,3 +156,8 @@ A PDF is first sent through the usual attachment path. When Gemini rejects it fo
 ### Chapter-based PDF review
 
 Summary generation uses top-level PDF bookmarks with explicit page destinations when at least two distinct chapter locations can be resolved. It retains unbookmarked opening pages and labels each section with its PDF page range. Longer PDFs without usable bookmarks use ranges of up to 100 pages. Each range produces a separate summary and review questions, so the results retain section coverage instead of applying one global question limit. A range rejected by Gemini is subdivided when possible. Short PDFs without usable bookmarks are summarized by their actual topics in one request where possible. The tutor retains the separate evidence synthesis path.
+
+
+### Material viewer title
+
+The material viewer shows the localized subject name, the saved material title, the known file size, and the PDF page count on one horizontally scrollable line. PDF metadata is read asynchronously using the existing PDF library and the same online or offline URL as the preview. The count is omitted when the document cannot be read, is password-protected, or exceeds the 50 MB metadata limit. Links and non-PDF attachments do not trigger a page-count request.

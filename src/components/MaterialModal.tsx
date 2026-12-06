@@ -115,10 +115,22 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineError, setOfflineError] = useState('');
+  const [pdfInfo, setPdfInfo] = useState<{ url: string; pages: number; sizeKb: number } | null>(null);
 
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
   const resolvedFileUrl = offlineBlobUrl || material.fileUrl;
+  const subjectName = lang === 'ar'
+    ? currentSubject?.nameAr || currentSubject?.nameEn
+    : currentSubject?.nameEn || currentSubject?.nameAr;
+  const currentPdfInfo = pdfInfo?.url === resolvedFileUrl ? pdfInfo : null;
+  const sizeKb = material.fileSizeKb > 0 ? material.fileSizeKb : currentPdfInfo?.sizeKb;
+  const numberFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+  const sizeText = sizeKb && (sizeKb >= 1048576 ? `${numberFormat.format(sizeKb / 1048576)} GB`
+    : sizeKb >= 1024 ? `${numberFormat.format(sizeKb / 1024)} MB` : `${numberFormat.format(sizeKb)} KB`);
+  const pageText = currentPdfInfo && (lang === 'ar'
+    ? `${numberFormat.format(currentPdfInfo.pages)} صفحة`
+    : `${numberFormat.format(currentPdfInfo.pages)} ${currentPdfInfo.pages === 1 ? 'page' : 'pages'}`);
   const isStandalonePwa =
     typeof window !== 'undefined' &&
     (window.matchMedia?.('(display-mode: standalone)').matches ||
@@ -150,6 +162,31 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [material.id, material.fileUrl, isOfflineSaved]);
+
+  useEffect(() => {
+    const maxMetadataBytes = 50_000_000;
+    if (material.fileType !== 'pdf' || !resolvedFileUrl || material.fileSizeKb * 1024 > maxMetadataBytes) return;
+    const controller = new AbortController();
+    void (async () => {
+      const response = await fetch(resolvedFileUrl, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+      });
+      if (!response.ok || Number(response.headers.get('content-length')) > maxMetadataBytes) {
+        await response.body?.cancel();
+        return;
+      }
+      const bytes = await response.arrayBuffer();
+      if (controller.signal.aborted || bytes.byteLength > maxMetadataBytes) return;
+      const { PDFDocument } = await import('pdf-lib');
+      const pdf = await PDFDocument.load(bytes);
+      if (!controller.signal.aborted && pdf.getPageCount() > 0) {
+        setPdfInfo({ url: resolvedFileUrl, pages: pdf.getPageCount(), sizeKb: bytes.byteLength / 1024 });
+      }
+    })().catch(() => {
+      // Page count is optional for unavailable, protected, or invalid PDFs.
+    });
+    return () => controller.abort();
+  }, [material.fileSizeKb, material.fileType, resolvedFileUrl]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -246,11 +283,19 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{material.title}</h2>
-          </div>
-          <button type="button" className="btn btn-ghost" onClick={onClose} aria-label="Close">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <h2
+            title={[subjectName, material.title, sizeText, pageText].filter(Boolean).join(' · ')}
+            tabIndex={0}
+            style={{ flex: '1 1 auto', minWidth: 0, overflowX: 'auto', whiteSpace: 'nowrap', margin: 0, fontSize: '1.1rem' }}
+          >
+            {subjectName && <><bdi>{subjectName}</bdi>{' · '}</>}
+            <bdi>{material.title}</bdi>
+            {sizeText && <>{' · '}<bdi>{sizeText}</bdi></>}
+            {pageText && <>{' · '}<bdi>{pageText}</bdi></>}
+          </h2>
+          <button type="button" className="btn btn-ghost" onClick={onClose}
+            aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} style={{ flexShrink: 0 }}>
             <X size={20} />
           </button>
         </div>
