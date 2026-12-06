@@ -40,6 +40,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
   const schedule = section === 'schedule';
   const [stage, setStage] = useState(defaultStage);
   const [day, setDay] = useState<number | null>(null);
+  const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
   const exams = scheduleMode === 'exams';
   const [room, setRoom] = useState('');
@@ -408,11 +409,14 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     }
   }
   const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
-  const weekLessons = lessons.filter(item => !item.exam_date);
-  const datedExams = lessons.filter(item => item.exam_date);
+  const subjects = new Map(lessons.filter(item => Boolean(item.exam_date) === exams)
+    .map(item => [roomKey(item.subject), item.subject]));
+  const subjectOptions = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
+  const filteredLessons = lessons.filter(item => selectedSubjects === null || selectedSubjects.has(roomKey(item.subject)));
+  const weekLessons = filteredLessons.filter(item => !item.exam_date);
+  const datedExams = filteredLessons.filter(item => item.exam_date);
   const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
-  const subjects = new Map(weekLessons.map(item => [roomKey(item.subject), item.subject]));
-  const orderedSubjects = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
+  const orderedSubjects = subjectOptions.filter(([key]) => selectedSubjects === null || selectedSubjects.has(key));
   const displayExamDate = (value: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
     dateStyle: 'full', timeZone: 'UTC', calendar: 'gregory',
   }).format(new Date(`${value}T00:00:00Z`));
@@ -494,17 +498,41 @@ export function AcademicPlanning({ section, lang, settings, user }: {
         {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
           aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
             if (mode === scheduleMode) return;
+            if ((mode === 'exams') !== exams) setSelectedSubjects(null);
             setScheduleMode(mode); setDay(mode === 'daily' ? Math.max(today, 0) : null); setEditor(null); setImportPreview(null); setMessage(null);
           }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
       </div>
       <div className="academic-toolbar">
         <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
-          setStage(Number(event.target.value)); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
+          setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
         }}>{stageList}</select></label>
         {!exams && <div className="academic-days" aria-label={label('فلترة الأيام', 'Filter days')}>
           {(scheduleMode === 'daily' ? [0, 1, 2, 3, 4] : [null, 0, 1, 2, 3, 4]).map(index => <button className="btn" key={index ?? 'all'} type="button" aria-pressed={day === index} onClick={() => setDay(index)}>{index === null ? label('كل الأيام', 'All days') : days[lang][index]}</button>)}
         </div>}
       </div>
+      {subjectOptions.length > 0 && <details className="card">
+        <summary style={{ cursor: 'pointer' }}>
+          {label('المواد', 'Subjects')} · {selectedSubjects === null
+            ? label('كل المواد', 'All subjects')
+            : subjectOptions.filter(([key]) => selectedSubjects.has(key)).length}
+        </summary>
+        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12, maxHeight: '15rem', overflowY: 'auto' }}>
+          <legend>{label('المواد المعروضة في الجدول', 'Subjects shown in the timetable')}</legend>
+          <label><input type="checkbox" checked={selectedSubjects === null}
+            onChange={event => setSelectedSubjects(event.target.checked ? null : new Set())} /> {label('عرض كل المواد', 'Show all subjects')}</label>
+          {subjectOptions.map(([key, name]) => <label key={key}>
+            <input type="checkbox" checked={selectedSubjects === null || selectedSubjects.has(key)} onChange={event => {
+              const checked = event.target.checked;
+              setSelectedSubjects(current => {
+                const next = new Set(current ?? subjects.keys());
+                if (checked) next.add(key);
+                else next.delete(key);
+                return subjectOptions.every(([id]) => next.has(id)) ? null : next;
+              });
+            }} /> {name}
+          </label>)}
+        </fieldset>
+      </details>}
       {mayEdit && <div className="academic-import">
         <div className="academic-actions">
           <button className="btn" type="button" disabled={pending} onClick={downloadTemplate}><Download size={16} />{label('تنزيل نموذج Excel', 'Download Excel template')}</button>
