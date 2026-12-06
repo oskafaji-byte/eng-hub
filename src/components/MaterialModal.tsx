@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
@@ -18,6 +18,7 @@ import {
 import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
+import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
 
 function renderInlineBold(line: string): React.ReactNode {
@@ -75,7 +76,7 @@ interface MaterialModalProps {
   onToggleOffline: (id: string) => Promise<boolean> | void;
   onAddComment: (materialId: string, body: string) => void;
   onTogglePinComment: (commentId: string) => void;
-  onSaveAiSummary: (materialId: string, summary: string) => void;
+  onSaveAiSummary: (materialId: string, summary: string, persist?: boolean) => void;
   onDeleteAiSummary: (materialId: string) => Promise<void>;
   onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
   onDeleteMaterial: (id: string) => void;
@@ -102,6 +103,11 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const dict = t(lang);
   const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const jobKey = `enghub-ai-summary:${currentUser.id}:${material.id}`;
+  const [backgroundJob, setBackgroundJob] = useState<{ key: string; id: string } | null>(null);
+  const activeJob = backgroundJob?.key === jobKey ? backgroundJob : null;
+  const saveSummaryRef = useRef(onSaveAiSummary);
+  const summaryBusy = aiLoading || Boolean(activeJob);
   const [aiError, setAiError] = useState('');
   const [deletingAiSummary, setDeletingAiSummary] = useState(false);
   const [copiedAi, setCopiedAi] = useState(false);
@@ -227,10 +233,62 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     setCommentText('');
   };
 
+  useEffect(() => {
+    saveSummaryRef.current = onSaveAiSummary;
+  }, [onSaveAiSummary]);
+
+  useEffect(() => {
+    const id = readRememberedJob(jobKey);
+    setBackgroundJob(id ? { key: jobKey, id } : null);
+  }, [jobKey]);
+
+  useEffect(() => {
+    if (!activeJob) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    const stop = () => {
+      rememberSummaryJob(activeJob.key, null);
+      setBackgroundJob(null);
+    };
+    const poll = async () => {
+      try {
+        const result = await readSummaryJob(activeJob.id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (result.status === 'complete' && result.summary) {
+          saveSummaryRef.current(material.id, result.summary, false);
+          stop();
+          return;
+        }
+        if (['errored', 'terminated', 'unknown', 'complete'].includes(result.status)) {
+          setAiError(lang === 'ar' ? 'تعذّر إكمال التلخيص بالخلفية.' : 'The background summary could not be completed.');
+          stop();
+          return;
+        }
+      } catch {
+        // Keep the remembered job through transient network failures.
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, 5000);
+    };
+    void poll();
+    return () => {
+      controller.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [activeJob, lang, material.id]);
+
   const handleGenerateAi = async () => {
+    if (summaryBusy || deletingAiSummary) return;
     setAiLoading(true);
     setAiError('');
     try {
+      if (material.fileType === 'pdf' || material.fileType === 'image') {
+        const id = crypto.randomUUID();
+        if (await startSummaryJob(material.id, lang, id)) {
+          rememberSummaryJob(jobKey, id);
+          setBackgroundJob({ key: jobKey, id });
+          return;
+        }
+      }
       const generated = await generateMaterialAiSummary(material, lang);
       onSaveAiSummary(material.id, generated);
     } catch (err) {
@@ -273,7 +331,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   };
 
   const handleDeleteAiSummary = async () => {
-    if (currentUser.role !== 'admin' || aiLoading || deletingAiSummary) return;
+    if (currentUser.role !== 'admin' || summaryBusy || deletingAiSummary) return;
     if (!window.confirm(lang === 'ar' ? 'حذف الملخّص المحفوظ لهذا الملف؟' : 'Delete the saved summary for this file?')) return;
     setDeletingAiSummary(true);
     setAiError('');
@@ -354,9 +412,9 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               {dict.openExternal}
             </a>
           )}
-          <button type="button" className="btn" onClick={handleGenerateAi} disabled={aiLoading || deletingAiSummary}>
+          <button type="button" className="btn" onClick={handleGenerateAi} disabled={summaryBusy || deletingAiSummary}>
             <Sparkles size={16} />
-            {aiLoading ? '...' : dict.generateAiSummary}
+            {summaryBusy ? '...' : dict.generateAiSummary}
           </button>
           {currentUser.role === 'admin' && (
             <>
@@ -593,6 +651,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         </div>
         )}
 
+        {activeJob && (
+          <p role="status">
+            {lang === 'ar'
+              ? 'التلخيص قيد التنفيذ بالخلفية. تقدر تغلق الصفحة وترجع لاحقًا.'
+              : 'The summary is running in the background. You can close this page and return later.'}
+          </p>
+        )}
+
         {/* AI Error Alert */}
         {aiError && (
           <div
@@ -644,16 +710,16 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                   className="btn"
                   style={{ padding: '4px 10px', fontSize: '0.78rem' }}
                   onClick={handleGenerateAi}
-                  disabled={aiLoading || deletingAiSummary}
+                  disabled={summaryBusy || deletingAiSummary}
                 >
                   <RefreshCw size={13} />
-                  {aiLoading ? '...' : (lang === 'ar' ? 'إعادة التوليد' : 'Regenerate')}
+                  {summaryBusy ? '...' : (lang === 'ar' ? 'إعادة التوليد' : 'Regenerate')}
                 </button>
                 {currentUser.role === 'admin' && (
                   <button type="button" className="btn"
                     style={{ padding: '4px 10px', fontSize: '0.78rem', color: 'var(--danger)' }}
                     onClick={() => void handleDeleteAiSummary()}
-                    disabled={aiLoading || deletingAiSummary}>
+                    disabled={summaryBusy || deletingAiSummary}>
                     <Trash2 size={13} />
                     {deletingAiSummary ? '…' : lang === 'ar' ? 'حذف الملخّص' : 'Delete summary'}
                   </button>

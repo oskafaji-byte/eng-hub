@@ -1150,12 +1150,12 @@ export function App() {
               void cloudTogglePinComment(commentId, !target.isPinnedAnswer);
             }
           }}
-          onSaveAiSummary={(materialId, summary) => {
+          onSaveAiSummary={(materialId, summary, persist = true) => {
             setState((p) => ({
               ...p,
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, aiSummary: summary } : m)),
             }));
-            void cloudUpdateMaterialAiSummary(materialId, summary);
+            if (persist) void cloudUpdateMaterialAiSummary(materialId, summary);
           }}
           onDeleteAiSummary={async (materialId) => {
             if (state.currentUser?.role !== 'admin') throw new Error('Access denied');

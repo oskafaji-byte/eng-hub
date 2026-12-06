@@ -166,3 +166,12 @@ The material viewer shows the localized subject name, the saved material title, 
 ### Delete a saved AI summary
 
 The viewer offers Delete summary beside Regenerate to administrators with a saved summary. After confirmation, the Pages endpoint verifies the Supabase bearer token and administrator metadata, then sets only the material's ai_summary field to null. The UI removes the stored summary after a successful response. The endpoint uses the existing Supabase service-role secret.
+
+
+### Background AI summary jobs
+
+The summary button submits a job to the authenticated Pages endpoint when the AI_SUMMARY_WORKER binding is configured. The Worker creates a Cloudflare Workflow instance scoped to the authenticated Supabase user and request ID. The Workflow reads the storage location from the material record, downloads only from the configured Eng-Hub storage prefixes, analyzes the attachment using the same chapter-aware implementation, and persists the summary before marking the job complete. Polling only displays status and can be interrupted. Browser storage remembers the job ID for the current user and material. The file analysis and save operations run independently of the browser.
+
+Deploy the private Worker using `workers/ai-summary/wrangler.jsonc`. Set GEMINI_API_KEY and SUPABASE_SERVICE_ROLE_KEY as Worker secrets, supply SUPABASE_URL, and set R2_PUBLIC_BASE_URL to the existing public R2 prefix when R2 materials need analysis. Bind the Worker to Cloudflare Pages as AI_SUMMARY_WORKER and redeploy Pages to activate it. The summary button uses the existing foreground behavior when the binding or a Supabase session is unavailable. The tutor and discussion controls use their current paths.
+
+Verify activation by starting a job for a non-sensitive test PDF, waiting for the background status message, closing the tab, and confirming the summary appears after reopening without submitting another job. Verify that another user cannot retrieve the first user's job. Keep service-role and Gemini keys in server configuration.
