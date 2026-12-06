@@ -40,7 +40,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const mayEdit = user.role === 'admin' && Boolean(user.cloudAccount) && !user.temporaryPassword;
   const schedule = section === 'schedule';
   const [stage, setStage] = useState(defaultStage);
-  const [day, setDay] = useState<number | null>(null);
+  const [selectedDays, setSelectedDays] = useState<Set<number> | null>(null);
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
   const exams = scheduleMode === 'exams';
@@ -429,7 +429,11 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     if (!subjects.has(key)) subjects.set(key, entry.subject);
   }
   const subjectOptions = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
-  const filteredLessons = lessons.filter(item => selectedSubjects === null || selectedSubjects.has(subjectKey(item.subject)));
+  const dayOptions = days[lang].map((name, index) => ({ name, index }));
+  const visibleDays = dayOptions.filter(({ index }) => selectedDays === null || selectedDays.has(index));
+  const defaultDay = visibleDays.length === 1 ? visibleDays[0].index : 0;
+  const filteredLessons = lessons.filter(item => (selectedDays === null || selectedDays.has(item.weekday)) &&
+    (selectedSubjects === null || selectedSubjects.has(subjectKey(item.subject))));
   const weekLessons = filteredLessons.filter(item => !item.exam_date);
   const datedExams = filteredLessons.filter(item => item.exam_date);
   const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
@@ -492,7 +496,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           <datalist id="academic-subject-options">{subjectOptions.map(([key, name]) => <option key={key} value={name} />)}</datalist>
           <label>{label('التدريسي', 'Instructor')}<input className="input" name="instructor" maxLength={120} defaultValue={editLesson?.instructor} /></label>
           {exams ? <label>{label('تاريخ الامتحان', 'Exam date')}<input className="input" name="exam_date" type="date" defaultValue={editLesson?.exam_date ?? ''} required /></label> : <>
-            <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? day ?? 0}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
+            <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? defaultDay}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
             <label>{label('نوع الحصة', 'Class type')}<select className="select" name="kind" defaultValue={editLesson?.kind ?? 'lecture'}>{(['lecture', 'lab', 'tutorial'] as const).map(id => <option key={id} value={id}>{kinds[id][lang]}</option>)}</select></label>
           </>}
           <label>{label('وقت البداية', 'Start time')}<input className="input" name="starts_at" type="time" defaultValue={editLesson?.starts_at.slice(0, 5)} required /></label>
@@ -517,17 +521,36 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
             if (mode === scheduleMode) return;
             if ((mode === 'exams') !== exams) setSelectedSubjects(null);
-            setScheduleMode(mode); setDay(mode === 'daily' ? Math.max(today, 0) : null); setEditor(null); setImportPreview(null); setMessage(null);
+            setScheduleMode(mode); setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
+            setEditor(null); setImportPreview(null); setMessage(null);
           }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
       </div>
       <div className="academic-toolbar">
         <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
           setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
         }}>{stageList}</select></label>
-        {!exams && <div className="academic-days" aria-label={label('فلترة الأيام', 'Filter days')}>
-          {(scheduleMode === 'daily' ? [0, 1, 2, 3, 4] : [null, 0, 1, 2, 3, 4]).map(index => <button className="btn" key={index ?? 'all'} type="button" aria-pressed={day === index} onClick={() => setDay(index)}>{index === null ? label('كل الأيام', 'All days') : days[lang][index]}</button>)}
-        </div>}
       </div>
+      <details className="card">
+        <summary style={{ cursor: 'pointer' }}>
+          {label('الأيام', 'Days')} · {selectedDays === null ? label('كل الأيام', 'All days') : visibleDays.length}
+        </summary>
+        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12 }}>
+          <legend>{label('الأيام المعروضة في الجدول', 'Days shown in the timetable')}</legend>
+          <label><input type="checkbox" checked={selectedDays === null}
+            onChange={event => setSelectedDays(event.target.checked ? null : new Set())} /> {label('عرض كل الأيام', 'Show all days')}</label>
+          {dayOptions.map(({ name, index }) => <label key={index}>
+            <input type="checkbox" checked={selectedDays === null || selectedDays.has(index)} onChange={event => {
+              const checked = event.target.checked;
+              setSelectedDays(current => {
+                const next = new Set(current ?? dayOptions.map(option => option.index));
+                if (checked) next.add(index);
+                else next.delete(index);
+                return next.size === dayOptions.length ? null : next;
+              });
+            }} /> {name}
+          </label>)}
+        </fieldset>
+      </details>
       {subjectOptions.length > 0 && <details className="card">
         <summary style={{ cursor: 'pointer' }}>
           {label('المواد', 'Subjects')} · {selectedSubjects === null
@@ -571,7 +594,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         </div>}
       </div>}
       {loading ? <p role="status">{label('جارٍ تحميل الجدول…', 'Loading timetable…')}</p> : !loadError &&
-        (exams ? <div className="academic-exams">
+        (!visibleDays.length ? <p className="academic-empty">{label('اختَر يومًا واحدًا على الأقل لعرض الجدول.', 'Select at least one day to view the timetable.')}</p>
+          : exams ? <div className="academic-exams">
           {examDates.map(date => <section className="academic-day" key={date}>
             <h3><CalendarDays size={16} />{displayExamDate(date)}</h3>
             {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
@@ -579,17 +603,17 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
         </div> : scheduleMode === 'weekly' ? <div className="academic-matrix-scroll" tabIndex={0} aria-label={label('جدول المواد والأيام', 'Subjects and days matrix')}>
           <table className="academic-matrix"><thead><tr><th scope="col">{label('المادة', 'Subject')}</th>
-            {days[lang].map((name, index) => (day === null || day === index) && <th scope="col" data-today={index === today} key={name}>{name}</th>)}
+            {visibleDays.map(({ name, index }) => <th scope="col" data-today={index === today} key={name}>{name}</th>)}
           </tr></thead><tbody>
             {orderedSubjects.map(([key, name]) => <tr key={key}><th scope="row">{name}</th>
-              {days[lang].map((name, index) => (day === null || day === index) && <td key={name}>
+              {visibleDays.map(({ name, index }) => <td key={name}>
                 {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
               </td>)}
             </tr>)}
-            {!orderedSubjects.length && <tr><td colSpan={day === null ? 6 : 2}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
+            {!orderedSubjects.length && <tr><td colSpan={visibleDays.length + 1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
           </tbody></table>
-        </div> : <div className="academic-week" data-single={day !== null}>
-          {days[lang].map((name, index) => (day === null || day === index) && <section className="academic-day" key={name}>
+        </div> : <div className="academic-week" data-single={visibleDays.length === 1}>
+          {visibleDays.map(({ name, index }) => <section className="academic-day" key={name}>
             <h3>{name}{index === today && <span>{label('اليوم', 'Today')}</span>}</h3>
             {weekLessons.filter(lesson => lesson.weekday === index).map(lessonCard)}
             {!weekLessons.some(lesson => lesson.weekday === index) && <p className="academic-empty">{label('لا توجد حصص', 'No classes')}</p>}
