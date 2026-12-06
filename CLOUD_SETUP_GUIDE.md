@@ -175,3 +175,15 @@ The summary button submits a job to the authenticated Pages endpoint when the AI
 Deploy the private Worker using `workers/ai-summary/wrangler.jsonc`. Set GEMINI_API_KEY and SUPABASE_SERVICE_ROLE_KEY as Worker secrets, supply SUPABASE_URL, and set R2_PUBLIC_BASE_URL to the existing public R2 prefix when R2 materials need analysis. Bind the Worker to Cloudflare Pages as AI_SUMMARY_WORKER and redeploy Pages to activate it. The summary button uses the existing foreground behavior when the binding or a Supabase session is unavailable. The tutor and discussion controls use their current paths.
 
 Verify activation by starting a job for a non-sensitive test PDF, waiting for the background status message, closing the tab, and confirming the summary appears after reopening without submitting another job. Verify that another user cannot retrieve the first user's job. Keep service-role and Gemini keys in server configuration.
+
+## Weekly timetable and room assignments
+
+Apply `supabase/migrations/20261206200000_academic_planning.sql` after the existing migrations and before deploying the updated Pages app. The new announcement categories are `schedule` and `rooms`. Existing `schedule` announcements retain their type and content. Review older room notices and reclassify them individually when appropriate.
+
+In Announcements → Schedule, select the stage and add a class with its weekday, time, subject, type, room and instructor. Sunday is day 0 and Thursday is day 4. Times are campus-local in Baghdad. The database rejects overlapping times for the same stage and day. The timetable refreshes when the window regains focus and every 30 seconds while visible.
+
+In Announcements → Rooms, an administrator assigns a student name and stage to a room, row and seat. A room position can have one assignment. Room names match case-insensitively for seat uniqueness. Share the generated private code with the assigned student through your existing private channel. Moving a student to another seat preserves the code. Changing the student name or stage issues a new code and invalidates the old one. Deleting the assignment invalidates the code. Students enter their code to retrieve one assignment. The full roster is restricted to authenticated administrators through row-level security. The weekly timetable is readable by ordinary students, who currently use local profiles.
+
+After deployment, verify an administrator can create and edit a class and seat, overlapping classes and duplicate seats return clear errors, and a regular student sees the updated timetable and can retrieve only the assignment whose code they enter.
+
+Verify activation by starting a job for a non-sensitive test PDF, waiting for the background status message, closing the tab, and confirming the summary appears after reopening without submitting another job. Verify that another user cannot retrieve the first user's job. Keep service-role and Gemini keys in server configuration.
