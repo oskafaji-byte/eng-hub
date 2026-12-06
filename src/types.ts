@@ -106,4 +106,9 @@ export interface Announcement {
   stage: number | null; // null = all stages
   isPinned: boolean;
   createdAt: string;
+  expiresAt?: string | null;
+}
+
+export function isAnnouncementActive(announcement: Announcement, now = Date.now()): boolean {
+  return !announcement.expiresAt || Date.parse(announcement.expiresAt) > now;
 }
