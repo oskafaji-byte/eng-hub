@@ -954,7 +954,7 @@ export function App() {
                     <Armchair size={17} /> {dict.priorities.rooms}
                   </button>
                 </nav>
-                <AcademicPlanning key={planningSection} section={planningSection} lang={lang} settings={state.settings} user={currentUser} />
+                <AcademicPlanning key={planningSection} section={planningSection} lang={lang} settings={state.settings} user={currentUser} courseSubjects={state.subjects} />
               </div>
             )}
 
