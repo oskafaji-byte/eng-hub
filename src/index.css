@@ -952,3 +952,55 @@ button, input, select, textarea {
   width: 32px;
   height: 32px;
 }
+
+.announcement-compose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.announcement-compose > .announcement-compose-title {
+  flex: 1 1 125px;
+  min-width: min(100%, 125px);
+}
+
+.announcement-compose > .announcement-compose-body {
+  flex: 0 0 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.announcement-compose > .announcement-compose-select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+.announcement-compose-pin,
+.announcement-compose-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.announcement-compose .announcement-expiry {
+  align-items: center;
+}
+
+.announcement-expiry-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.announcement-compose .announcement-expiry-date {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 0.75rem;
+}
+
+.announcement-compose-actions {
+  margin-inline-start: auto;
+}
