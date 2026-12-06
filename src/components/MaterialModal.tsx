@@ -202,11 +202,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             : 'Gemini AI is not configured yet. Add your free Gemini key in Admin Settings or VITE_GEMINI_API_KEY.'
         );
       } else {
-        setAiError(
-          lang === 'ar'
-            ? `تعذّر الاتصال بـ Gemini AI (${msg}). تأكد من صحة المفتاح والإنترنت.`
-            : `Gemini AI error: ${msg}`
-        );
+        setAiError(msg || (lang === 'ar' ? 'تعذر إنشاء ملخص الملف.' : 'Could not summarize the file.'));
       }
     } finally {
       setAiLoading(false);
@@ -217,6 +213,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     e.preventDefault();
     if (!tutorQuestion.trim()) return;
     setTutorLoading(true);
+    setTutorAnswer('');
     setAiError('');
     try {
       const answer = await askMaterialAiTutor(material, tutorQuestion.trim(), lang);
