@@ -135,3 +135,5 @@ The administration panel omits the duplicate storage card. The existing toolbar 
 Cloud administrators open the staff account editor using the Manage accounts button next to College and department, Stages, and Subject categories. The editor is collapsed by default and loads accounts on first open. Its form stays mounted while switching sections, preserving edits in progress. Account submission and platform settings submission use independent forms.
 
 On 2026-12-06, Supabase production was checked for the staff setup and the existing resend function. The expiration migration was applied in the SQL Editor as one transaction, and the production schema check confirmed the new column.
+
+The new-announcement form puts the title, priority, stage, pin, expiration, and actions in the first row on wide layouts. The details field spans the full width below those controls and can be resized vertically. The first row wraps on narrow screens.
