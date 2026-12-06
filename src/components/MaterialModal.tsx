@@ -76,6 +76,7 @@ interface MaterialModalProps {
   onAddComment: (materialId: string, body: string) => void;
   onTogglePinComment: (commentId: string) => void;
   onSaveAiSummary: (materialId: string, summary: string) => void;
+  onDeleteAiSummary: (materialId: string) => Promise<void>;
   onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
   onDeleteMaterial: (id: string) => void;
 }
@@ -94,6 +95,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   onAddComment,
   onTogglePinComment,
   onSaveAiSummary,
+  onDeleteAiSummary,
   onUpdateMaterial,
   onDeleteMaterial,
 }) => {
@@ -101,6 +103,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [deletingAiSummary, setDeletingAiSummary] = useState(false);
   const [copiedAi, setCopiedAi] = useState(false);
   const [tutorQuestion, setTutorQuestion] = useState('');
   const [tutorAnswer, setTutorAnswer] = useState('');
@@ -269,6 +272,20 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     }
   };
 
+  const handleDeleteAiSummary = async () => {
+    if (currentUser.role !== 'admin' || aiLoading || deletingAiSummary) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف الملخّص المحفوظ لهذا الملف؟' : 'Delete the saved summary for this file?')) return;
+    setDeletingAiSummary(true);
+    setAiError('');
+    try {
+      await onDeleteAiSummary(material.id);
+    } catch {
+      setAiError(lang === 'ar' ? 'تعذّر حذف الملخّص. حاول مرة ثانية.' : 'Could not delete the summary. Try again.');
+    } finally {
+      setDeletingAiSummary(false);
+    }
+  };
+
   const handleCopyAi = async () => {
     if (!material.aiSummary) return;
     try {
@@ -337,7 +354,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               {dict.openExternal}
             </a>
           )}
-          <button type="button" className="btn" onClick={handleGenerateAi} disabled={aiLoading}>
+          <button type="button" className="btn" onClick={handleGenerateAi} disabled={aiLoading || deletingAiSummary}>
             <Sparkles size={16} />
             {aiLoading ? '...' : dict.generateAiSummary}
           </button>
@@ -612,7 +629,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 <Sparkles size={17} />
                 <span>{dict.aiSummaryTitle}</span>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <button
                   type="button"
                   className="btn"
@@ -627,11 +644,20 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                   className="btn"
                   style={{ padding: '4px 10px', fontSize: '0.78rem' }}
                   onClick={handleGenerateAi}
-                  disabled={aiLoading}
+                  disabled={aiLoading || deletingAiSummary}
                 >
                   <RefreshCw size={13} />
                   {aiLoading ? '...' : (lang === 'ar' ? 'إعادة التوليد' : 'Regenerate')}
                 </button>
+                {currentUser.role === 'admin' && (
+                  <button type="button" className="btn"
+                    style={{ padding: '4px 10px', fontSize: '0.78rem', color: 'var(--danger)' }}
+                    onClick={() => void handleDeleteAiSummary()}
+                    disabled={aiLoading || deletingAiSummary}>
+                    <Trash2 size={13} />
+                    {deletingAiSummary ? '…' : lang === 'ar' ? 'حذف الملخّص' : 'Delete summary'}
+                  </button>
+                )}
               </div>
             </div>
             {renderFormattedAiText(material.aiSummary)}
