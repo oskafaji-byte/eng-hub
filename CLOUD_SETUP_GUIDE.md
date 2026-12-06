@@ -137,3 +137,12 @@ Cloud administrators open the staff account editor using the Manage accounts but
 On 2026-12-06, Supabase production was checked for the staff setup and the existing resend function. The expiration migration was applied in the SQL Editor as one transaction, and the production schema check confirmed the new column.
 
 The new-announcement form puts the title, priority, stage, pin, expiration, and actions in the first row on wide layouts. The details field spans the full width below those controls and can be resized vertically. The first row wraps on narrow screens.
+
+
+## File-based AI summaries
+
+Summary and tutor requests attach the actual PDF or supported image bytes, using a readable offline cache when the original download fails. The browser checks for a PDF signature and enforces a 50 MB PDF limit and a 12 MiB image limit before sending Gemini the file. An unavailable, unsupported, oversized, or unreadable attachment produces an error in the active language. Gemini is instructed to use the file as evidence, flag unreadable content, and identify partial coverage. Successful regeneration replaces the saved summary through the existing app flow. Previously saved summaries can be regenerated individually.
+
+## Release workflow
+
+For Eng-Hub changes requested by the project owner, run the relevant checks and publish the scoped changes automatically through GitHub and Cloudflare Pages unless the owner asks to keep them local. Wait for the Cloudflare preview check before merging. Verify the production deployment and report its status. Apply any required database migration in the release order described above.
