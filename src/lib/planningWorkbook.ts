@@ -76,21 +76,38 @@ function packWorkbook(files: Record<string, string>): Blob {
   return new Blob([...local, ...central, end.buffer], { type: mime });
 }
 
+const roomHeaders = ['اسم الطالب / Student name', 'المرحلة / Stage', 'الصف / Row', 'العمود / Column'];
+export type WorkbookSeat = { student_name: string; stage: number; row_number: number; seat_number: number };
+
+export function createRoomWorkbook(seats: WorkbookSeat[] = []) {
+  return createWorkbook('Seats', roomHeaders, seats.map(seat => [
+    seat.student_name, String(seat.stage), String(seat.row_number), String(seat.seat_number),
+  ]));
+}
+
 export function createPlanningTemplate(exams: boolean) {
-  const row = headers(exams).map((header, index) =>
-    `<c r="${String.fromCharCode(65 + index)}1" t="inlineStr" s="1"><is><t>${xml(header)}</t></is></c>`).join('');
+  return createWorkbook(exams ? 'Exams' : 'Timetable', headers(exams));
+}
+
+function createWorkbook(name: string, columns: string[], entries: string[][] = []) {
+  const rows = [columns, ...entries].map((entry, rowIndex) => {
+    const row = rowIndex + 1;
+    const cells = entry.map((value, index) =>
+      '<c r="' + String.fromCharCode(65 + index) + row + '" t="inlineStr" s="' + (row === 1 ? 1 : 0) + '"><is><t>' + xml(value) + '</t></is></c>').join('');
+    return '<row r="' + row + '">' + cells + '</row>';
+  }).join('');
   return packWorkbook({
     '[Content_Types].xml': `<Types xmlns="${office}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
     '_rels/.rels': `<Relationships xmlns="${packageNs}"><Relationship Id="rId1" Type="${relNs}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${sheetNs}" xmlns:r="${relNs}"><sheets><sheet name="${exams ? 'Exams' : 'Timetable'}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/workbook.xml': `<workbook xmlns="${sheetNs}" xmlns:r="${relNs}"><sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageNs}"><Relationship Id="rId1" Type="${relNs}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${relNs}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `<styleSheet xmlns="${sheetNs}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3730A3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${sheetNs}"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="32" customWidth="1"/><col min="2" max="7" width="23" customWidth="1"/></cols><sheetData><row r="1">${row}</row></sheetData></worksheet>`,
+    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${sheetNs}"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="32" customWidth="1"/><col min="2" max="7" width="23" customWidth="1"/></cols><sheetData>${rows}</sheetData></worksheet>`,
   });
 }
 
-async function readZip(file: File) {
-  if (file.size > maxFileSize) throw new Error('size');
+async function readZip(file: File, fileLimit: number, xmlLimit: number) {
+  if (file.size > fileLimit) throw new Error('size');
   const buffer = await file.arrayBuffer();
   const view = new DataView(buffer);
   let end = view.byteLength - 22;
@@ -111,7 +128,7 @@ async function readZip(file: File) {
     const path = decode.decode(new Uint8Array(buffer, offset + 46, nameSize));
     offset += 46 + nameSize + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
     if (!required.has(path)) continue;
-    if (files.has(path) || size > maxXmlSize || local + 30 > end || view.getUint32(local, true) !== 0x04034b50) throw new Error('structure');
+    if (files.has(path) || size > xmlLimit || local + 30 > end || view.getUint32(local, true) !== 0x04034b50) throw new Error('structure');
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     if (start + compressed > end || ![0, 8].includes(method)) throw new Error('structure');
     const source = new Uint8Array(buffer, start, compressed);
@@ -165,8 +182,8 @@ function parseTime(value: string, numeric: boolean) {
   return `${two(period ? hour % 12 + (['pm', 'م'].includes(period) ? 12 : 0) : hour)}:${two(minute)}`;
 }
 
-export async function parsePlanningWorkbook(file: File, exams: boolean): Promise<{ lessons: WorkbookLesson[]; problems: WorkbookProblem[] }> {
-  const files = await readZip(file);
+async function readWorkbookRows(file: File, expected: string[], limit: number, fileLimit = maxFileSize, xmlLimit = maxXmlSize) {
+  const files = await readZip(file, fileLimit, xmlLimit);
   const sheet = files.get('xl/worksheets/sheet1.xml');
   if (!sheet) throw new Error('structure');
   const workbook = files.get('xl/workbook.xml');
@@ -175,9 +192,8 @@ export async function parsePlanningWorkbook(file: File, exams: boolean): Promise
   const richText = (element: Element) => [...element.querySelectorAll('t')].map(text => text.textContent ?? '').join('');
   const strings = sharedStrings ? [...parseXml(sharedStrings).querySelectorAll('si')].map(richText) : [];
   const rows = [...parseXml(sheet).querySelectorAll('sheetData > row')];
-  const expected = headers(exams);
   const problems: WorkbookProblem[] = [];
-  const lessons: WorkbookLesson[] = [];
+  const entries: { number: number; data: string[]; numeric: (index: number) => boolean }[] = [];
   if (!rows.length || rows[0].getAttribute('r') !== '1') throw new Error('structure');
   let filled = 0;
   for (const row of rows) {
@@ -197,8 +213,33 @@ export async function parsePlanningWorkbook(file: File, exams: boolean): Promise
     }
     if (row.querySelector('f')) { problems.push({ row: number, type: 'formula' }); continue; }
     if (data.every(value => !value)) continue;
-    if (++filled > maxRows) throw new Error('size');
-    const numeric = (index: number) => !values[index]?.getAttribute('t') || values[index]?.getAttribute('t') === 'n';
+    if (++filled > limit) throw new Error('size');
+    entries.push({ number, data, numeric: index => !values[index]?.getAttribute('t') || values[index]?.getAttribute('t') === 'n' });
+  }
+  return { entries, problems, uses1904 };
+}
+
+export async function parseRoomWorkbook(file: File) {
+  const { entries, problems } = await readWorkbookRows(file, roomHeaders, 99 * 99, 12 * 1024 * 1024, 8 * 1024 * 1024);
+  const seats: (WorkbookSeat & { sourceRow: number })[] = [];
+  for (const { number, data } of entries) {
+    const [student_name, ...coordinates] = data;
+    const digits = coordinates.map(plainDigits);
+    const [stage, row_number, seat_number] = digits.map(Number);
+    if (!student_name || student_name.length > 120 || !digits.every(value => /^\d{1,2}$/.test(value)) ||
+      stage < 1 || stage > 6 || row_number < 1 || row_number > 99 || seat_number < 1 || seat_number > 99) {
+      problems.push({ row: number, type: 'values' });
+      continue;
+    }
+    seats.push({ student_name, stage, row_number, seat_number, sourceRow: number });
+  }
+  return { seats, problems };
+}
+
+export async function parsePlanningWorkbook(file: File, exams: boolean): Promise<{ lessons: WorkbookLesson[]; problems: WorkbookProblem[] }> {
+  const { entries, problems, uses1904 } = await readWorkbookRows(file, headers(exams), maxRows);
+  const lessons: WorkbookLesson[] = [];
+  for (const { number, data, numeric } of entries) {
     const [subject, day, start, end, room, instructor, kindValue] = data;
     const starts_at = parseTime(start, numeric(2));
     const ends_at = parseTime(end, numeric(3));
