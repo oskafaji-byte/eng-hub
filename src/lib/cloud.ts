@@ -218,6 +218,19 @@ export async function cloudUpdateMaterialAiSummary(materialId: string, aiSummary
   await supabase.from('materials').update({ ai_summary: aiSummary }).eq('id', materialId);
 }
 
+export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<void> {
+  if (!supabase) return;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Sign-in required');
+  const response = await fetch('/api/material-summary', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ materialId }),
+  });
+  if (!response.ok) throw new Error('Could not delete summary');
+}
+
 export async function cloudAddComment(com: Comment): Promise<void> {
   if (!supabase) return;
   await supabase.from('comments').insert({

@@ -161,3 +161,8 @@ Summary generation uses top-level PDF bookmarks with explicit page destinations 
 ### Material viewer title
 
 The material viewer shows the localized subject name, the saved material title, the known file size, and the PDF page count on one horizontally scrollable line. PDF metadata is read asynchronously using the existing PDF library and the same online or offline URL as the preview. The count is omitted when the document cannot be read, is password-protected, or exceeds the 50 MB metadata limit. Links and non-PDF attachments do not trigger a page-count request.
+
+
+### Delete a saved AI summary
+
+The viewer offers Delete summary beside Regenerate to administrators with a saved summary. After confirmation, the Pages endpoint verifies the Supabase bearer token and administrator metadata, then sets only the material's ai_summary field to null. The UI removes the stored summary after a successful response. The endpoint uses the existing Supabase service-role secret.

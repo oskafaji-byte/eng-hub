@@ -42,6 +42,7 @@ import {
   cloudUpdateAnnouncement,
   cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
+  cloudDeleteMaterialAiSummary,
   fetchCloudSnapshot,
   isR2Configured,
   subscribeToLiveChanges,
@@ -1155,6 +1156,16 @@ export function App() {
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, aiSummary: summary } : m)),
             }));
             void cloudUpdateMaterialAiSummary(materialId, summary);
+          }}
+          onDeleteAiSummary={async (materialId) => {
+            if (state.currentUser?.role !== 'admin') throw new Error('Access denied');
+            await cloudDeleteMaterialAiSummary(materialId);
+            setState((previous) => ({
+              ...previous,
+              materials: previous.materials.map((material) =>
+                material.id === materialId ? { ...material, aiSummary: undefined } : material
+              ),
+            }));
           }}
           onUpdateMaterial={(materialId, patch) => {
             setState((p) => ({
