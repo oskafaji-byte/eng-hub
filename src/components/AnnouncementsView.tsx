@@ -25,7 +25,6 @@ import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile
 import { canManageAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
-import { AcademicPlanning } from './AcademicPlanning';
 
 interface AnnouncementsViewProps {
   lang: Lang;
@@ -38,6 +37,7 @@ interface AnnouncementsViewProps {
   onRequestNotifPermission: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  onOpenPlanning: (section: 'schedule' | 'rooms') => void;
   onAddAnnouncement: (ann: Omit<Announcement, 'id' | 'createdAt'>) => Promise<boolean>;
   onUpdateAnnouncement: (
     id: string,
@@ -122,13 +122,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onRequestNotifPermission,
   onMarkRead,
   onMarkAllRead,
+  onOpenPlanning,
   onAddAnnouncement,
   onUpdateAnnouncement,
   onDeleteAnnouncement,
   onResendAnnouncement,
 }) => {
   const dict = t(lang);
-  const [section, setSection] = useState<'notices' | 'schedule' | 'rooms'>('notices');
   const [showForm, setShowForm] = useState(false);
   const [stageFilter, setStageFilter] = useState<'all' | 'mine'>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | AnnouncementPriority>('all');
@@ -169,10 +169,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         }
       }
     };
-    if (section !== 'notices') return;
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showForm, editingId, confirmDeleteId, mayPublish, section]);
+  }, [showForm, editingId, confirmDeleteId, mayPublish]);
 
   const filteredAndSorted = useMemo(() => {
     return [...announcements]
@@ -271,18 +270,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <nav className="academic-nav" aria-label={lang === 'ar' ? 'أقسام التبليغات' : 'Notice sections'}>
-        {([{ id: 'notices', label: dict.announcements, Icon: Megaphone },
-          { id: 'schedule', label: dict.priorities.schedule, Icon: CalendarClock },
-          { id: 'rooms', label: dict.priorities.rooms, Icon: Armchair }] as const).map(({ id, label, Icon }) => (
-          <button type="button" className="btn" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>
-            <Icon size={17} /> {label}
-          </button>
-        ))}
-      </nav>
-      {section !== 'notices' ? (
-        <AcademicPlanning key={section} section={section} lang={lang} settings={settings} user={currentUser} />
-      ) : <>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -421,11 +408,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             className="select announcement-compose-select"
             aria-label={lang === 'ar' ? 'أولوية التبليغ' : 'Announcement priority'}
             value={priority}
-            onChange={(e) => {
-              const next = e.target.value as AnnouncementPriority;
-              if (next === 'schedule' || next === 'rooms') setSection(next);
-              else setPriority(next);
-            }}
+            onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
           >
             <option value="general">{dict.priorities.general}</option>
             <option value="urgent">{dict.priorities.urgent}</option>
@@ -495,6 +478,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               boxShadow: isUnread ? '0 8px 26px rgba(79, 70, 229, 0.14)' : undefined,
             }}
           >
+            {!isEditingThis && (ann.priority === 'schedule' || ann.priority === 'rooms') && (
+              <button className="btn" type="button" style={{ marginBottom: 10 }} onClick={(event) => {
+                event.stopPropagation();
+                if (isUnread) onMarkRead(ann.id);
+                onOpenPlanning(ann.priority === 'rooms' ? 'rooms' : 'schedule');
+              }}>
+                {ann.priority === 'rooms' ? <Armchair size={16} /> : <CalendarClock size={16} />}
+                {ann.priority === 'rooms' ? (lang === 'ar' ? 'فتح القاعات' : 'Open rooms') : (lang === 'ar' ? 'فتح الجدول' : 'Open timetable')}
+              </button>
+            )}
             {isEditingThis ? (
               <form
                 onSubmit={(e) => handleSaveEdit(e, ann)}
@@ -727,7 +720,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           </div>
         );
       })}
-      </>}
     </div>
   );
 };
