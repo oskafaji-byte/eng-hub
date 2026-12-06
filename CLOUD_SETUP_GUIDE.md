@@ -151,3 +151,8 @@ For Eng-Hub changes requested by the project owner, run the relevant checks and 
 ### PDF analysis above Gemini's input limit
 
 A PDF is first sent through the usual attachment path. When Gemini rejects it for input tokens or page count, the browser loads pdf-lib on demand and copies the pages into temporary PDFs. It analyzes ranges sequentially, subdivides rejected ranges, and synthesizes one response from the page notes. A range that remains unreadable is listed explicitly in the returned analysis. If no range can be read, the app returns an error and preserves the saved summary. The stored PDF stays intact. The existing 50 MB download limit and Gemini model fallback remain in place.
+
+
+### Chapter-based PDF review
+
+Summary generation uses top-level PDF bookmarks with explicit page destinations when at least two distinct chapter locations can be resolved. It retains unbookmarked opening pages and labels each section with its PDF page range. Longer PDFs without usable bookmarks use ranges of up to 100 pages. Each range produces a separate summary and review questions, so the results retain section coverage instead of applying one global question limit. A range rejected by Gemini is subdivided when possible. Short PDFs without usable bookmarks are summarized by their actual topics in one request where possible. The tutor retains the separate evidence synthesis path.
