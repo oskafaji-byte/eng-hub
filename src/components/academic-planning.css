@@ -1,3 +1,13 @@
+.notice-filters > summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  cursor: pointer;
+  list-style: none;
+}
+.notice-filters > summary::-webkit-details-marker { display: none; }
+.notice-filters[open] > summary { margin-bottom: .65rem; color: var(--primary); }
+.notice-filters-active { font-size: .78rem; color: var(--primary); }
+
 .academic-nav, .academic-days, .academic-actions {
   display: flex;
   flex-wrap: wrap;

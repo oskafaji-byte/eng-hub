@@ -17,6 +17,7 @@ import {
   PinOff,
   Plus,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -362,7 +363,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
       )}
 
-      {/* Stage & Priority Filter Pills */}
+      <details className="notice-filters">
+      <summary className="btn">
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        {lang === 'ar' ? 'تصفية التبليغات' : 'Filter notices'}
+        {(stageFilter === 'mine' || priorityFilter !== 'all') && (
+          <span className="notice-filters-active">
+            {[stageFilter === 'mine' ? dict.myStageOnly : '', priorityFilter !== 'all' ? dict.priorities[priorityFilter] : ''].filter(Boolean).join(' · ')}
+          </span>
+        )}
+      </summary>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="stage-tabs" style={{ marginBottom: 0 }}>
           <button
@@ -394,6 +404,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           ))}
         </div>
       </div>
+      </details>
 
       {/* Compose Announcement Form */}
       {showForm && (
