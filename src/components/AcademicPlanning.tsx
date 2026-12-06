@@ -5,10 +5,11 @@ import { t } from '../i18n';
 import type { Lang, PlatformSettings, UserProfile } from '../types';
 import './academic-planning.css';
 
-type LessonKind = 'lecture' | 'lab' | 'tutorial';
+type LessonKind = 'lecture' | 'lab' | 'tutorial' | 'exam';
 type Lesson = {
   id: string; stage: number; weekday: number; subject: string; instructor: string;
   room: string; kind: LessonKind; starts_at: string; ends_at: string;
+  exam_date: string | null;
 };
 type Seat = { student_name: string; stage: number; room: string; row_number: number; seat_number: number };
 type AssignedSeat = Seat & { id: string; lookup_code: string };
@@ -22,6 +23,7 @@ const kinds = {
   lecture: { ar: 'محاضرة', en: 'Lecture' },
   lab: { ar: 'مختبر', en: 'Lab' },
   tutorial: { ar: 'تمارين', en: 'Tutorial' },
+  exam: { ar: 'امتحان', en: 'Exam' },
 } as const;
 const roomKey = (name: string) => name.trim().toLowerCase();
 
@@ -36,6 +38,8 @@ export function AcademicPlanning({ section, lang, settings, user }: {
   const schedule = section === 'schedule';
   const [stage, setStage] = useState(defaultStage);
   const [day, setDay] = useState<number | null>(null);
+  const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
+  const exams = scheduleMode === 'exams';
   const [room, setRoom] = useState('');
   const [rosterQuery, setRosterQuery] = useState('');
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -54,7 +58,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     if (!supabase) { setLoadError(true); setLoading(false); return; }
     if (!schedule && !mayEdit) { setLoading(false); return; }
     const query = schedule
-      ? supabase.from('weekly_classes').select('*').eq('stage', stage).order('starts_at')
+      ? supabase.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
       : supabase.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
     try {
       const pageSize = 500;
@@ -107,9 +111,16 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     if (!supabase || !mayEdit || pending) return;
     const fields = new FormData(event.currentTarget);
     const text = (name: string) => String(fields.get(name) ?? '').trim();
+    const examDate = exams ? text('exam_date') : null;
+    const examDay = examDate ? new Date(`${examDate}T00:00:00Z`).getUTCDay() : -1;
+    if (exams && !(examDay >= 0 && examDay <= 4)) {
+      setMessage({ text: label('اختر تاريخ امتحان من الأحد إلى الخميس.', 'Choose an exam date from Sunday to Thursday.'), error: true });
+      return;
+    }
     const values = schedule ? {
-      stage, weekday: Number(text('weekday')), subject: text('subject'), instructor: text('instructor'),
-      room: text('room'), kind: text('kind') as LessonKind, starts_at: text('starts_at'), ends_at: text('ends_at'),
+      stage, weekday: exams ? examDay : Number(text('weekday')), subject: text('subject'), instructor: text('instructor'),
+      room: text('room'), kind: exams ? 'exam' as const : text('kind') as LessonKind,
+      starts_at: text('starts_at'), ends_at: text('ends_at'), exam_date: examDate,
     } : {
       stage: Number(text('stage')), student_name: text('student_name'), room: text('room'),
       row_number: Number(text('row_number')), seat_number: Number(text('seat_number')),
@@ -205,6 +216,12 @@ export function AcademicPlanning({ section, lang, settings, user }: {
   const visibleSeats = roomSeats.filter(item => roomKey(item.student_name).includes(roomKey(rosterQuery)));
   const rows = [...new Set(visibleSeats.map(item => item.row_number))].sort((a, b) => a - b);
   const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
+  const weekLessons = lessons.filter(item => !item.exam_date);
+  const datedExams = lessons.filter(item => item.exam_date);
+  const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
+  const displayExamDate = (value: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+    dateStyle: 'full', timeZone: 'UTC', calendar: 'gregory',
+  }).format(new Date(`${value}T00:00:00Z`));
   const stageOptions = [...new Set([...stages, defaultStage, ...(editSeat ? [editSeat.stage] : [])])].sort();
   const stageList = stageOptions.map(num => <option key={num} value={num}>{stageNames[num - 1]}</option>);
   const HeadingIcon = schedule ? CalendarDays : Armchair;
@@ -215,16 +232,25 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     <button className="btn" type="button" disabled={pending} onClick={() => void remove(entry)} aria-label={label('حذف', 'Remove')}><Trash2 size={15} /></button>
   </div>;
 
+  const lessonCard = (lesson: Lesson) => <article key={lesson.id} className="academic-lesson" data-kind={lesson.kind}>
+    <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
+    <h4>{lesson.subject}</h4><span className="academic-kind">{kinds[lesson.kind][lang]}</span>
+    {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
+    {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
+    {actions(lesson)}
+  </article>;
+
   return <section className={`academic-planning academic-${section}`}>
     <header className="academic-header">
       <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
-        <h2>{schedule ? label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
+        <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
+          ? label('الجدول اليومي', 'Daily timetable') : label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
         <p>{schedule ? label('من الأحد إلى الخميس · توقيت بغداد', 'Sunday to Thursday · Baghdad time')
           : mayEdit ? label('تخصيص المقاعد وإدارة رموز الاستعلام', 'Assign seats and manage lookup codes')
             : label('اعرف قاعتك ومقعدك بالرمز الذي سلّمته لك الإدارة.', 'Find your room and seat with the code provided by administration.')}</p>
       </div></div>
       {mayEdit && <button className="btn btn-primary" type="button" disabled={pending} onClick={() => openEditor('new')}>
-        <Plus size={17} />{schedule ? label('إضافة حصة', 'Add class') : label('تخصيص مقعد', 'Assign seat')}
+        <Plus size={17} />{schedule ? exams ? label('إضافة امتحان', 'Add exam') : label('إضافة حصة', 'Add class') : label('تخصيص مقعد', 'Assign seat')}
       </button>}
     </header>
 
@@ -234,13 +260,15 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     </p>}
 
     {editor && mayEdit && <form ref={editorRef} className="card academic-editor" key={editor === 'new' ? 'new' : editor.id} onSubmit={save}>
-      <h3>{editor === 'new' ? schedule ? label('حصة جديدة', 'New class') : label('تخصيص مقعد', 'Assign a seat') : label('تعديل البيانات', 'Edit details')}</h3>
+      <h3>{editor === 'new' ? schedule ? exams ? label('امتحان جديد', 'New exam') : label('حصة جديدة', 'New class') : label('تخصيص مقعد', 'Assign a seat') : label('تعديل البيانات', 'Edit details')}</h3>
       <fieldset className="academic-fields" disabled={pending}>
         {schedule ? <>
           <label>{label('المادة', 'Subject')}<input className="input" name="subject" maxLength={120} defaultValue={editLesson?.subject} required /></label>
           <label>{label('التدريسي', 'Instructor')}<input className="input" name="instructor" maxLength={120} defaultValue={editLesson?.instructor} /></label>
-          <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? day ?? 0}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
-          <label>{label('نوع الحصة', 'Class type')}<select className="select" name="kind" defaultValue={editLesson?.kind ?? 'lecture'}>{Object.entries(kinds).map(([id, names]) => <option key={id} value={id}>{names[lang]}</option>)}</select></label>
+          {exams ? <label>{label('تاريخ الامتحان', 'Exam date')}<input className="input" name="exam_date" type="date" defaultValue={editLesson?.exam_date ?? ''} required /></label> : <>
+            <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? day ?? 0}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
+            <label>{label('نوع الحصة', 'Class type')}<select className="select" name="kind" defaultValue={editLesson?.kind ?? 'lecture'}>{(['lecture', 'lab', 'tutorial'] as const).map(id => <option key={id} value={id}>{kinds[id][lang]}</option>)}</select></label>
+          </>}
           <label>{label('وقت البداية', 'Start time')}<input className="input" name="starts_at" type="time" defaultValue={editLesson?.starts_at.slice(0, 5)} required /></label>
           <label>{label('وقت النهاية', 'End time')}<input className="input" name="ends_at" type="time" defaultValue={editLesson?.ends_at.slice(0, 5)} required /></label>
         </> : <>
@@ -256,28 +284,35 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     </form>}
 
     {schedule && <>
+      <div className="academic-days" aria-label={label('نوع الجدول', 'Timetable view')}>
+        {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
+          aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
+            if (mode === scheduleMode) return;
+            setScheduleMode(mode); setDay(mode === 'daily' ? Math.max(today, 0) : null); setEditor(null); setMessage(null);
+          }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
+      </div>
       <div className="academic-toolbar">
         <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
           setStage(Number(event.target.value)); setLessons([]); setLoading(true); setEditor(null); setMessage(null);
         }}>{stageList}</select></label>
-        <div className="academic-days" aria-label={label('فلترة الأيام', 'Filter days')}>
-          {[null, 0, 1, 2, 3, 4].map(index => <button className="btn" key={index ?? 'all'} type="button" aria-pressed={day === index} onClick={() => setDay(index)}>{index === null ? label('كل الأيام', 'All days') : days[lang][index]}</button>)}
-        </div>
+        {!exams && <div className="academic-days" aria-label={label('فلترة الأيام', 'Filter days')}>
+          {(scheduleMode === 'daily' ? [0, 1, 2, 3, 4] : [null, 0, 1, 2, 3, 4]).map(index => <button className="btn" key={index ?? 'all'} type="button" aria-pressed={day === index} onClick={() => setDay(index)}>{index === null ? label('كل الأيام', 'All days') : days[lang][index]}</button>)}
+        </div>}
       </div>
       {loading ? <p role="status">{label('جارٍ تحميل الجدول…', 'Loading timetable…')}</p> : !loadError &&
-        <div className="academic-week" data-single={day !== null}>
+        (exams ? <div className="academic-exams">
+          {examDates.map(date => <section className="academic-day" key={date}>
+            <h3><CalendarDays size={16} />{displayExamDate(date)}</h3>
+            {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
+          </section>)}
+          {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
+        </div> : <div className="academic-week" data-single={day !== null}>
           {days[lang].map((name, index) => (day === null || day === index) && <section className="academic-day" key={name}>
             <h3>{name}{index === today && <span>{label('اليوم', 'Today')}</span>}</h3>
-            {lessons.filter(lesson => lesson.weekday === index).map(lesson => <article key={lesson.id} className="academic-lesson" data-kind={lesson.kind}>
-              <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
-              <h4>{lesson.subject}</h4><span className="academic-kind">{kinds[lesson.kind][lang]}</span>
-              {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
-              {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
-              {actions(lesson)}
-            </article>)}
-            {!lessons.some(lesson => lesson.weekday === index) && <p className="academic-empty">{label('لا توجد حصص', 'No classes')}</p>}
+            {weekLessons.filter(lesson => lesson.weekday === index).map(lessonCard)}
+            {!weekLessons.some(lesson => lesson.weekday === index) && <p className="academic-empty">{label('لا توجد حصص', 'No classes')}</p>}
           </section>)}
-        </div>}
+        </div>)}
     </>}
 
     {!schedule && (mayEdit ? loading ? <p role="status">{label('جارٍ تحميل المقاعد…', 'Loading seats…')}</p> : !loadError && <>

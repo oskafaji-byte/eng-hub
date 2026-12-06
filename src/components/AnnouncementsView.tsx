@@ -421,7 +421,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             className="select announcement-compose-select"
             aria-label={lang === 'ar' ? 'أولوية التبليغ' : 'Announcement priority'}
             value={priority}
-            onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
+            onChange={(e) => {
+              const next = e.target.value as AnnouncementPriority;
+              if (next === 'schedule' || next === 'rooms') setSection(next);
+              else setPriority(next);
+            }}
           >
             <option value="general">{dict.priorities.general}</option>
             <option value="urgent">{dict.priorities.urgent}</option>
