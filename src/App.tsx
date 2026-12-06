@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Armchair,
+  CalendarClock,
   Bell,
   BookmarkCheck,
   BookOpen,
@@ -51,10 +53,11 @@ import { AppState, loadState, saveState } from './lib/store';
 import { AuthGate } from './components/AuthGate';
 import { CoursesView } from './components/CoursesView';
 import { AnnouncementsView } from './components/AnnouncementsView';
+import { AcademicPlanning } from './components/AcademicPlanning';
 import { AdminPanel } from './components/AdminPanel';
 import { MaterialModal } from './components/MaterialModal';
 
-type Tab = 'courses' | 'announcements' | 'offline' | 'admin';
+type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin';
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -106,7 +109,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
       const saved = sessionStorage.getItem('enghub_active_tab');
-      if (saved === 'courses' || saved === 'announcements' || saved === 'offline' || saved === 'admin') {
+      if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin') {
         return saved;
       }
     } catch {
@@ -114,6 +117,11 @@ export function App() {
     }
     return 'courses';
   });
+  const [planningSection, setPlanningSection] = useState<'schedule' | 'rooms'>('schedule');
+  const openPlanning = (section: 'schedule' | 'rooms') => {
+    setPlanningSection(section);
+    setActiveTab('planning');
+  };
   const [openMaterialId, setOpenMaterialId] = useState<string | null>(() => {
     try {
       return sessionStorage.getItem('enghub_open_material_id') || null;
@@ -515,6 +523,7 @@ export function App() {
       icon: <Megaphone size={18} />,
       badge: unreadAnnouncementsCount > 0 ? unreadAnnouncementsCount : undefined,
     },
+    { id: 'planning', label: lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms', icon: <CalendarClock size={18} /> },
     { id: 'offline', label: dict.offlineSaved, icon: <BookmarkCheck size={18} /> },
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
@@ -935,8 +944,23 @@ export function App() {
               />
             )}
 
+            {activeTab === 'planning' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <nav className="academic-nav" aria-label={lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms'}>
+                  <button type="button" className="btn" aria-pressed={planningSection === 'schedule'} onClick={() => setPlanningSection('schedule')}>
+                    <CalendarClock size={17} /> {dict.priorities.schedule}
+                  </button>
+                  <button type="button" className="btn" aria-pressed={planningSection === 'rooms'} onClick={() => setPlanningSection('rooms')}>
+                    <Armchair size={17} /> {dict.priorities.rooms}
+                  </button>
+                </nav>
+                <AcademicPlanning key={planningSection} section={planningSection} lang={lang} settings={state.settings} user={currentUser} />
+              </div>
+            )}
+
             {activeTab === 'announcements' && (
               <AnnouncementsView
+                onOpenPlanning={openPlanning}
                 lang={lang}
                 announcements={canManageAnnouncements(currentUser) ? state.announcements : activeAnnouncements}
                 activeAnnouncements={activeAnnouncements}
