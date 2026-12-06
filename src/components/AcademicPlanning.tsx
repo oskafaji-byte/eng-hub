@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Armchair, CalendarDays, Clock3, Copy, Download, MapPin, Pencil, Plus, Search, Trash2, Upload, UserRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
-import type { Lang, PlatformSettings, UserProfile } from '../types';
+import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
 import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
 import './academic-planning.css';
 
@@ -29,8 +29,9 @@ const kinds = {
 } as const;
 const roomKey = (name: string) => name.trim().toLowerCase();
 
-export function AcademicPlanning({ section, lang, settings, user }: {
+export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [] }: {
   section: 'schedule' | 'rooms'; lang: Lang; settings: PlatformSettings; user: UserProfile;
+  courseSubjects?: Subject[];
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const stages = settings.activeStages;
@@ -409,10 +410,26 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     }
   }
   const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
-  const subjects = new Map(lessons.filter(item => Boolean(item.exam_date) === exams)
-    .map(item => [roomKey(item.subject), item.subject]));
+  const subjects = new Map<string, string>();
+  const subjectAliases = new Map<string, string>();
+  for (const subject of courseSubjects) {
+    if (subject.stage !== stage) continue;
+    const name = lang === 'ar' ? subject.nameAr || subject.nameEn : subject.nameEn || subject.nameAr;
+    if (!name.trim()) continue;
+    const key = roomKey(subject.nameAr.trim() || subject.nameEn);
+    subjects.set(key, name);
+    for (const alias of [subject.nameAr, subject.nameEn]) {
+      if (alias.trim()) subjectAliases.set(roomKey(alias), key);
+    }
+  }
+  const subjectKey = (name: string) => subjectAliases.get(roomKey(name)) ?? roomKey(name);
+  for (const entry of lessons) {
+    if (Boolean(entry.exam_date) !== exams) continue;
+    const key = subjectKey(entry.subject);
+    if (!subjects.has(key)) subjects.set(key, entry.subject);
+  }
   const subjectOptions = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
-  const filteredLessons = lessons.filter(item => selectedSubjects === null || selectedSubjects.has(roomKey(item.subject)));
+  const filteredLessons = lessons.filter(item => selectedSubjects === null || selectedSubjects.has(subjectKey(item.subject)));
   const weekLessons = filteredLessons.filter(item => !item.exam_date);
   const datedExams = filteredLessons.filter(item => item.exam_date);
   const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
@@ -471,7 +488,8 @@ export function AcademicPlanning({ section, lang, settings, user }: {
       <h3>{editor === 'new' ? schedule ? exams ? label('امتحان جديد', 'New exam') : label('حصة جديدة', 'New class') : label('تخصيص مقعد', 'Assign a seat') : label('تعديل البيانات', 'Edit details')}</h3>
       <fieldset className="academic-fields" disabled={pending}>
         {schedule ? <>
-          <label>{label('المادة', 'Subject')}<input className="input" name="subject" maxLength={120} defaultValue={editLesson?.subject} required /></label>
+          <label>{label('المادة', 'Subject')}<input className="input" name="subject" list="academic-subject-options" maxLength={120} defaultValue={editLesson?.subject} required /></label>
+          <datalist id="academic-subject-options">{subjectOptions.map(([key, name]) => <option key={key} value={name} />)}</datalist>
           <label>{label('التدريسي', 'Instructor')}<input className="input" name="instructor" maxLength={120} defaultValue={editLesson?.instructor} /></label>
           {exams ? <label>{label('تاريخ الامتحان', 'Exam date')}<input className="input" name="exam_date" type="date" defaultValue={editLesson?.exam_date ?? ''} required /></label> : <>
             <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? day ?? 0}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
@@ -565,7 +583,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
           </tr></thead><tbody>
             {orderedSubjects.map(([key, name]) => <tr key={key}><th scope="row">{name}</th>
               {days[lang].map((name, index) => (day === null || day === index) && <td key={name}>
-                {weekLessons.filter(item => item.weekday === index && roomKey(item.subject) === key).map(lessonCard)}
+                {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
               </td>)}
             </tr>)}
             {!orderedSubjects.length && <tr><td colSpan={day === null ? 6 : 2}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
