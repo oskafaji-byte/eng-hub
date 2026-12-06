@@ -28,7 +28,8 @@ export const translations = {
     priorities: {
       urgent: 'عاجل',
       exam: 'امتحان',
-      schedule: 'جدول / قاعات',
+      schedule: 'جدول',
+      rooms: 'قاعات',
       general: 'عام',
     },
     inviteGateTitle: 'بوابة الدخول المحمية',
@@ -123,6 +124,7 @@ export const translations = {
       urgent: 'Urgent',
       exam: 'Exam',
       schedule: 'Schedule',
+      rooms: 'Rooms',
       general: 'General',
     },
     inviteGateTitle: 'Protected Access Gate',

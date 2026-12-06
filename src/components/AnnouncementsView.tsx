@@ -5,6 +5,7 @@ import {
   BellOff,
   BellRing,
   CalendarClock,
+  Armchair,
   Check,
   CheckCheck,
   Clock,
@@ -23,6 +24,7 @@ import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile
 import { canManageAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
+import { AcademicPlanning } from './AcademicPlanning';
 
 interface AnnouncementsViewProps {
   lang: Lang;
@@ -94,6 +96,12 @@ const PRIORITY_STYLES: Record<
     border: '#0ea5e9',
     icon: <CalendarClock size={15} />,
   },
+  rooms: {
+    bg: 'rgba(13, 148, 136, 0.14)',
+    color: '#0f766e',
+    border: '#0d9488',
+    icon: <Armchair size={15} />,
+  },
   general: {
     bg: 'rgba(99, 102, 241, 0.13)',
     color: '#6366f1',
@@ -119,6 +127,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onResendAnnouncement,
 }) => {
   const dict = t(lang);
+  const [section, setSection] = useState<'notices' | 'schedule' | 'rooms'>('notices');
   const [showForm, setShowForm] = useState(false);
   const [stageFilter, setStageFilter] = useState<'all' | 'mine'>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | AnnouncementPriority>('all');
@@ -159,9 +168,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         }
       }
     };
+    if (section !== 'notices') return;
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showForm, editingId, confirmDeleteId, mayPublish]);
+  }, [showForm, editingId, confirmDeleteId, mayPublish, section]);
 
   const filteredAndSorted = useMemo(() => {
     return [...announcements]
@@ -260,6 +270,18 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <nav className="academic-nav" aria-label={lang === 'ar' ? 'أقسام التبليغات' : 'Notice sections'}>
+        {([{ id: 'notices', label: dict.announcements, Icon: Megaphone },
+          { id: 'schedule', label: dict.priorities.schedule, Icon: CalendarClock },
+          { id: 'rooms', label: dict.priorities.rooms, Icon: Armchair }] as const).map(({ id, label, Icon }) => (
+          <button type="button" className="btn" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>
+            <Icon size={17} /> {label}
+          </button>
+        ))}
+      </nav>
+      {section !== 'notices' ? (
+        <AcademicPlanning key={section} section={section} lang={lang} settings={settings} user={currentUser} />
+      ) : <>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -360,7 +382,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
 
         <div className="stage-tabs" style={{ marginBottom: 0 }}>
-          {(['all', 'urgent', 'exam', 'schedule', 'general'] as const).map((p) => (
+          {(['all', 'urgent', 'exam', 'schedule', 'rooms', 'general'] as const).map((p) => (
             <button
               key={p}
               type="button"
@@ -394,6 +416,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <option value="urgent">{dict.priorities.urgent}</option>
             <option value="exam">{dict.priorities.exam}</option>
             <option value="schedule">{dict.priorities.schedule}</option>
+            <option value="rooms">{dict.priorities.rooms}</option>
           </select>
           <select
             className="select announcement-compose-select"
@@ -487,6 +510,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <option value="urgent">{dict.priorities.urgent}</option>
                     <option value="exam">{dict.priorities.exam}</option>
                     <option value="schedule">{dict.priorities.schedule}</option>
+                    <option value="rooms">{dict.priorities.rooms}</option>
                   </select>
                   <select
                     className="select"
@@ -688,6 +712,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           </div>
         );
       })}
+      </>}
     </div>
   );
 };
