@@ -56,14 +56,14 @@ function AnnouncementExpiryField({ lang, value, onChange, minimum }: {
   minimum?: string;
 }) {
   return (
-    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+    <div className="announcement-expiry" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <input type="checkbox" checked={value === null} onChange={(e) => onChange(e.target.checked ? null : '')} />
         {lang === 'ar' ? 'مدة مفتوحة' : 'No expiration'}
       </label>
       {value !== null && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {lang === 'ar' ? 'تاريخ ووقت الانتهاء (بتوقيت جهازك)' : 'Expiration date and time (local time)'}
+        <label className="announcement-expiry-date">
+          <span>{lang === 'ar' ? 'تاريخ ووقت الانتهاء (بتوقيت جهازك)' : 'Expiration date and time (local time)'}</span>
           <input className="input" type="datetime-local" value={value} min={minimum}
             onChange={(e) => onChange(e.target.value)} required />
         </label>
@@ -375,62 +375,62 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
       {/* Compose Announcement Form */}
       {showForm && (
-        <form className="card" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form className="card announcement-compose" onSubmit={handleSubmit}>
           <input
-            className="input"
+            className="input announcement-compose-title"
+            aria-label={dict.announcementTitle}
             placeholder={dict.announcementTitle}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
           />
+          <select
+            className="select announcement-compose-select"
+            aria-label={lang === 'ar' ? 'أولوية التبليغ' : 'Announcement priority'}
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
+          >
+            <option value="general">{dict.priorities.general}</option>
+            <option value="urgent">{dict.priorities.urgent}</option>
+            <option value="exam">{dict.priorities.exam}</option>
+            <option value="schedule">{dict.priorities.schedule}</option>
+          </select>
+          <select
+            className="select announcement-compose-select"
+            aria-label={lang === 'ar' ? 'المرحلة' : 'Stage'}
+            value={stage}
+            onChange={(e) => setStage(e.target.value)}
+          >
+            <option value="all">{dict.allStages}</option>
+            {settings.activeStages.map((s) => (
+              <option key={s} value={s}>
+                {dict.stageNames[s - 1]}
+              </option>
+            ))}
+          </select>
+          <label className="announcement-compose-pin">
+            <input type="checkbox" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
+            <span>{dict.pinTop}</span>
+          </label>
+          <AnnouncementExpiryField lang={lang} value={expiry} onChange={setExpiry} minimum={earliestExpiry} />
+          <div className="announcement-compose-actions">
+            <button type="button" className="btn" onClick={() => setShowForm(false)}>
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={publishing}>
+              <Send size={15} />
+              {lang === 'ar' ? 'نشر' : 'Publish'}
+            </button>
+          </div>
           <textarea
-            className="textarea"
+            className="textarea announcement-compose-body"
+            aria-label={dict.announcementBody}
             rows={3}
             placeholder={dict.announcementBody}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             required
           />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <select
-              className="select"
-              style={{ flex: 1, minWidth: 160 }}
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
-            >
-              <option value="general">{dict.priorities.general}</option>
-              <option value="urgent">{dict.priorities.urgent}</option>
-              <option value="exam">{dict.priorities.exam}</option>
-              <option value="schedule">{dict.priorities.schedule}</option>
-            </select>
-            <select
-              className="select"
-              style={{ flex: 1, minWidth: 160 }}
-              value={stage}
-              onChange={(e) => setStage(e.target.value)}
-            >
-              <option value="all">{dict.allStages}</option>
-              {settings.activeStages.map((s) => (
-                <option key={s} value={s}>
-                  {dict.stageNames[s - 1]}
-                </option>
-              ))}
-            </select>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 600 }}>
-              <input type="checkbox" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
-              <span>{dict.pinTop}</span>
-            </label>
-          </div>
-          <AnnouncementExpiryField lang={lang} value={expiry} onChange={setExpiry} minimum={earliestExpiry} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn" onClick={() => setShowForm(false)}>
-              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-            </button>
-            <button type="submit" className="btn btn-primary">
-              <Send size={15} />
-              {dict.postAnnouncement}
-            </button>
-          </div>
         </form>
       )}
 
