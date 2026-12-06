@@ -3,7 +3,7 @@ import { Armchair, CalendarDays, Clock3, Copy, Download, MapPin, Pencil, Plus, S
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 import type { Lang, PlatformSettings, UserProfile } from '../types';
-import { createPlanningTemplate, parsePlanningWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
+import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
 import './academic-planning.css';
 
 type LessonKind = 'lecture' | 'lab' | 'tutorial' | 'exam';
@@ -48,6 +48,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
   const [layoutEditor, setLayoutEditor] = useState<RoomLayout | 'new' | null>(null);
   const [seatPosition, setSeatPosition] = useState<{ row: number; column: number } | null>(null);
   const [importPreview, setImportPreview] = useState<{ lessons: WorkbookLesson[]; problems: WorkbookProblem[] } | null>(null);
+  const [roomPreview, setRoomPreview] = useState<Awaited<ReturnType<typeof parseRoomWorkbook>> | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [seats, setSeats] = useState<AssignedSeat[]>([]);
   const [editor, setEditor] = useState<Entry | 'new' | null>(null);
@@ -62,7 +63,21 @@ export function AcademicPlanning({ section, lang, settings, user }: {
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     if (!supabase) { setLoadError(true); setLoading(false); return; }
-    if (!schedule && !mayEdit) { setLoading(false); return; }
+    if (!schedule && !mayEdit) {
+      try {
+        const query = supabase.from('room_layouts').select('room,room_key,row_count,column_count').order('room');
+        const result = await (signal ? query.abortSignal(signal) : query);
+        if (signal?.aborted) return;
+        if (result.error) throw result.error;
+        setLayouts(result.data);
+        setLoadError(false);
+      } catch {
+        if (!signal?.aborted) setLoadError(true);
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+      return;
+    }
     const query = schedule
       ? supabase.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
       : supabase.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
@@ -140,6 +155,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
         return;
       }
       setRoom(result.data.room_key);
+      setRoomPreview(null);
       setLayoutEditor(null);
       setMessage({ text: label('تم حفظ تصميم القاعة.', 'Room layout saved.') });
       await refresh();
@@ -148,13 +164,60 @@ export function AcademicPlanning({ section, lang, settings, user }: {
     } finally { setPending(false); }
   }
 
-  function downloadTemplate() {
-    const url = URL.createObjectURL(createPlanningTemplate(exams));
+  function downloadWorkbook(workbook: Blob, filename: string) {
+    const url = URL.createObjectURL(workbook);
     const link = document.createElement('a');
     link.href = url;
-    link.download = exams ? 'EngHub-Exam-Template.xlsx' : 'EngHub-Timetable-Template.xlsx';
+    link.download = filename;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadTemplate() {
+    downloadWorkbook(createPlanningTemplate(exams), exams ? 'EngHub-Exam-Template.xlsx' : 'EngHub-Timetable-Template.xlsx');
+  }
+
+  async function previewRoomWorkbook(file: File) {
+    setRoomPreview(null);
+    setMessage(null);
+    setPending(true);
+    try {
+      const result = await parseRoomWorkbook(file);
+      if (!result.seats.length && !result.problems.length) {
+        setMessage({ error: true, text: label('أدخل بيانات الطلاب ابتداءً من الصف الثاني في ملف Excel.', 'Enter student data starting on row two.') });
+        return;
+      }
+      setRoomPreview(result);
+    } catch {
+      setMessage({ error: true, text: label('تعذّرت قراءة الملف. استخدم قالب القاعة واترك رؤوس الأعمدة كما هي.', 'Could not read the file. Use the room template and keep its headers unchanged.') });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function importRoomSeats() {
+    if (!supabase || !mayEdit || pending || !plan || !roomPreview?.seats.length || roomProblems.length) return;
+    setPending(true);
+    setMessage(null);
+    const records = roomPreview.seats.map(({ student_name, stage, row_number, seat_number }) => ({
+      student_name, stage, row_number, seat_number, room: plan.room,
+    }));
+    try {
+      const { error } = await supabase.from('room_seats').insert(records);
+      if (error) {
+        setMessage({ error: true, text: label('تعذّر الاستيراد. تحقّق من أبعاد القاعة والمقاعد المشغولة. لم تُحفظ أي مقاعد من الملف.', 'Import failed. Check the room dimensions and occupied seats. No seats from the file were saved.') });
+        await refresh();
+        return;
+      }
+      setRoomPreview(null);
+      setMessage({ text: label(`تم استيراد ${records.length} مقعدًا.`, `${records.length} seats imported.`) });
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('انقطع الاتصال. تحقّق من القاعة قبل إعادة الاستيراد.', 'Connection interrupted. Check the room before retrying.') });
+      await refresh();
+    } finally {
+      setPending(false);
+    }
   }
 
   async function previewWorkbook(file: File) {
@@ -305,6 +368,45 @@ export function AcademicPlanning({ section, lang, settings, user }: {
   const roomSeats = seats.filter(item => roomKey(item.room) === selectedRoom);
   const visibleSeats = roomSeats.filter(item => roomKey(item.student_name).includes(roomKey(rosterQuery)));
   const seatAt = new Map(roomSeats.map(item => [`${item.row_number}:${item.seat_number}`, item]));
+  const roomColumns = plan ? Array.from({ length: plan.column_count }, (_, index) => index + 1) : [];
+  const roomRows = plan ? Array.from({ length: plan.row_count }, (_, index) => index + 1) : [];
+  const layoutViewer = loading ? <p role="status">{label('جاري تحميل القاعات…', 'Loading rooms…')}</p>
+    : loadError ? null : plan ? <>
+      <div className="academic-toolbar"><label>{label('القاعة', 'Room')}
+        <select className="select" value={selectedRoom} onChange={event => setRoom(event.target.value)}>
+          {[...rooms].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </label></div>
+      <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
+      <div className="academic-matrix-scroll" tabIndex={0} aria-label={label('مخطط القاعة', 'Room layout')}>
+        <table className="academic-matrix academic-room-grid">
+          <thead><tr><th scope="col">{label('الصف', 'Row')}</th>
+            {roomColumns.map(column => <th scope="col" key={column}>{label('عمود', 'Column')} {column}</th>)}
+          </tr></thead>
+          <tbody>{roomRows.map(row => <tr key={row}>
+            <th scope="row">{row}</th>
+            {roomColumns.map(column => <td key={column}><Armchair size={16} aria-hidden="true" /> {row} × {column}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </> : <p>{label('ماكو مخططات قاعات مضافة بعد.', 'No room layouts have been added yet.')}</p>;
+  const roomProblems = roomPreview?.problems.map(problem => ({
+    row: problem.row,
+    text: problem.type === 'formula' ? label('استبدل المعادلة بقيمة ثابتة.', 'Replace the formula with a value.')
+      : label('تحقّق من الاسم والمرحلة والصف والعمود.', 'Check the name, stage, row and column.'),
+  })) ?? [];
+  if (plan && roomPreview) {
+    const positions = new Set<string>();
+    for (const seat of roomPreview.seats) {
+      const position = `${seat.row_number}:${seat.seat_number}`;
+      if (seat.row_number > plan.row_count || seat.seat_number > plan.column_count) {
+        roomProblems.push({ row: seat.sourceRow, text: label('المقعد خارج أبعاد القاعة.', 'The seat is outside the room dimensions.') });
+      } else if (seatAt.has(position) || positions.has(position)) {
+        roomProblems.push({ row: seat.sourceRow, text: label('المقعد مشغول أو مكرر في الملف.', 'The seat is occupied or duplicated in the file.') });
+      }
+      positions.add(position);
+    }
+  }
   const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
   const weekLessons = lessons.filter(item => !item.exam_date);
   const datedExams = lessons.filter(item => item.exam_date);
@@ -454,7 +556,37 @@ export function AcademicPlanning({ section, lang, settings, user }: {
         {plan && <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor(plan); setMessage(null); }}><Pencil size={16} />{label('تعديل أبعاد القاعة', 'Edit room dimensions')}</button>}
       </div>
       {plan ? <>
-        <div className="academic-toolbar"><label>{label('القاعة', 'Room')}<select className="select" value={selectedRoom} onChange={event => setRoom(event.target.value)}>
+        <div className="academic-import">
+          <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>
+          <div className="academic-actions">
+            <button className="btn" type="button" disabled={pending} onClick={() => downloadWorkbook(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
+              <Download size={16} />{label('تنزيل قالب Excel', 'Download Excel template')}
+            </button>
+            <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadWorkbook(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
+              <Download size={16} />{label('تصدير مقاعد القاعة', 'Export room seats')}
+            </button>
+            <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}
+              <input type="file" accept=".xlsx" aria-label={label('قراءة ملف Excel للمقاعد', 'Read seats Excel file')} disabled={pending}
+                onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewRoomWorkbook(file); }} />
+            </label>
+          </div>
+          {roomPreview && <>
+            <p>{label(`معاينة: ${roomPreview.seats.length} مقعدًا.`, `Preview: ${roomPreview.seats.length} seats.` )}</p>
+            <ul>{roomPreview.seats.slice(0, 6).map(item => <li key={item.sourceRow}>
+              {item.student_name} · {stageNames[item.stage - 1]} · {item.row_number} × {item.seat_number}
+            </li>)}</ul>
+            {roomProblems.length > 0 && <ul role="alert">{roomProblems.slice(0, 10).map(problem => <li key={problem.row}>
+              {label(`سطر ${problem.row}: ${problem.text}`, `Row ${problem.row}: ${problem.text}`)}
+            </li>)}</ul>}
+            <div className="academic-actions">
+              <button className="btn btn-primary" type="button" disabled={pending || !roomPreview.seats.length || Boolean(roomProblems.length)} onClick={() => void importRoomSeats()}>
+                {label('تأكيد الاستيراد', 'Confirm import')}
+              </button>
+              <button className="btn" type="button" disabled={pending} onClick={() => setRoomPreview(null)}>{label('إلغاء', 'Cancel')}</button>
+            </div>
+          </>}
+        </div>
+        <div className="academic-toolbar"><label>{label('القاعة', 'Room')}<select className="select" value={selectedRoom} disabled={pending} onChange={event => { setRoom(event.target.value); setRoomPreview(null); }}>
           {[...rooms].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label><label>{label('ابحث باسم الطالب', 'Search by student name')}<input className="input" type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} /></label>
         <span>{label('مقاعد مخصّصة', 'Assigned')} · {roomSeats.length} / {plan.row_count * plan.column_count}</span></div>
@@ -481,6 +613,7 @@ export function AcademicPlanning({ section, lang, settings, user }: {
         </div>
       </> : <p className="academic-empty">{label('ماكو مقاعد مخصّصة بعد.', 'No seats have been assigned yet.')}</p>}
     </> : <>
+      {layoutViewer}
       <form className="card academic-lookup" onSubmit={findSeat}>
         <label>{label('رمز المقعد', 'Seat code')}<input className="input" dir="ltr" value={code} maxLength={40} onChange={event => { setCode(event.target.value); setSeat(null); setMessage(null); }} disabled={pending} autoComplete="off" required /></label>
         <button className="btn btn-primary" type="submit" disabled={pending || !supabase}><Search size={17} />{pending ? label('جارٍ البحث…', 'Searching…') : label('اعرض مقعدي', 'Find my seat')}</button>
