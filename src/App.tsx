@@ -25,9 +25,9 @@ import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
-import { AccountManagement, ChangePassword } from './components/AccountManagement';
+import { ChangePassword } from './components/AccountManagement';
 import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
-import { canManageAnnouncements, canPublishAnnouncements } from './types';
+import { canManageAnnouncements, canPublishAnnouncements, isAnnouncementActive } from './types';
 import {
   cloudAddAnnouncement,
   cloudAddComment,
@@ -121,6 +121,7 @@ export function App() {
     }
   });
   const [openInEditMode, setOpenInEditMode] = useState<boolean>(false);
+  const [announcementClock, setAnnouncementClock] = useState(Date.now);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
@@ -223,6 +224,7 @@ export function App() {
 
   const notifyUserOfAnnouncement = useCallback(
     (ann: Announcement) => {
+      if (!isAnnouncementActive(ann)) return;
       setToastAnnouncement(ann);
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
         try {
@@ -287,7 +289,7 @@ export function App() {
     const syncSnapshot = async () => {
       const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot());
       if (!snapshot) return;
-      const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id));
+      const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id) && isAnnouncementActive(a));
       newOnes.forEach((a) => knownAnnouncementIdsRef.current.add(a.id));
       setState((prev) => ({
         ...prev,
@@ -393,13 +395,31 @@ export function App() {
     setNotifPermission(res);
   };
 
+  const activeAnnouncements = useMemo(
+    () => state.announcements.filter((ann) => isAnnouncementActive(ann, Math.max(Date.now(), announcementClock))),
+    [state.announcements, announcementClock]
+  );
+
+  useEffect(() => {
+    const now = Date.now();
+    const nextExpiry = activeAnnouncements.reduce((earliest, ann) => (
+      ann.expiresAt ? Math.min(earliest, Date.parse(ann.expiresAt)) : earliest
+    ), Infinity);
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = window.setTimeout(
+      () => setAnnouncementClock(Date.now()),
+      Math.min(2147483647, Math.max(1, nextExpiry - now))
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeAnnouncements]);
+
   const unreadAnnouncementsCount = useMemo(() => {
     const userStage = state.currentUser?.stage;
-    return state.announcements.filter((a) => {
+    return activeAnnouncements.filter((a) => {
       const relevant = a.stage === null || !userStage || a.stage === userStage;
       return relevant && !state.readAnnouncementIds.includes(a.id);
     }).length;
-  }, [state.announcements, state.readAnnouncementIds, state.currentUser?.stage]);
+  }, [activeAnnouncements, state.readAnnouncementIds, state.currentUser?.stage]);
 
   const markAnnouncementRead = (id: string) => {
     setState((prev) =>
@@ -412,7 +432,7 @@ export function App() {
   const markAllAnnouncementsRead = () => {
     setState((prev) => ({
       ...prev,
-      readAnnouncementIds: Array.from(new Set([...prev.readAnnouncementIds, ...prev.announcements.map((a) => a.id)])),
+      readAnnouncementIds: Array.from(new Set([...prev.readAnnouncementIds, ...prev.announcements.filter((ann) => isAnnouncementActive(ann)).map((a) => a.id)])),
     }));
   };
 
@@ -755,7 +775,7 @@ export function App() {
         </header>
 
         {/* Live Announcement Toast */}
-        {toastAnnouncement && (
+        {toastAnnouncement && activeAnnouncements.some((ann) => ann.id === toastAnnouncement.id) && (
           <div className="toast-container">
             <div className="toast-card">
               <div className="icon-box" style={{ width: 36, height: 36, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
@@ -917,7 +937,8 @@ export function App() {
             {activeTab === 'announcements' && (
               <AnnouncementsView
                 lang={lang}
-                announcements={state.announcements}
+                announcements={canManageAnnouncements(currentUser) ? state.announcements : activeAnnouncements}
+                activeAnnouncements={activeAnnouncements}
                 settings={state.settings}
                 currentUser={state.currentUser}
                 readIds={state.readAnnouncementIds}
@@ -969,7 +990,7 @@ export function App() {
                   }
                 }}
                 onResendAnnouncement={async (ann) => {
-                  if (!canManageAnnouncements(currentUser) || !canPublishAnnouncements(currentUser)) return false;
+                  if (!canManageAnnouncements(currentUser) || !canPublishAnnouncements(currentUser) || !isAnnouncementActive(ann)) return false;
                   const freshAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
                   try {
                     knownAnnouncementIdsRef.current.add(freshAnn.id);
@@ -990,13 +1011,11 @@ export function App() {
             )}
 
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
-              <>
-              {state.currentUser.cloudAccount && <AccountManagement lang={lang} />}
               <AdminPanel
+                canManageAccounts={Boolean(state.currentUser.cloudAccount)}
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}
-                materials={state.materials}
                 onCreateInvite={async (label) => {
                   const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
                   const invite = {
@@ -1028,7 +1047,6 @@ export function App() {
                   void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
                 }}
               />
-              </>
             )}
           </div>
         </main>

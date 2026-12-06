@@ -120,6 +120,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
       priority: r.priority,
       stage: r.stage,
       isPinned: r.is_pinned,
+      expiresAt: r.expires_at ?? null,
       createdAt: r.created_at,
     })),
   };
@@ -245,13 +246,14 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
     stage: ann.stage,
     is_pinned: ann.isPinned,
     created_at: ann.createdAt,
+    expires_at: ann.expiresAt ?? null,
   });
   if (error) throw error;
 }
 
 export async function cloudUpdateAnnouncement(
   id: string,
-  patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
+  patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned' | 'expiresAt'>>
 ): Promise<void> {
   if (!supabase) return;
   const payload: Record<string, unknown> = {};
@@ -260,6 +262,7 @@ export async function cloudUpdateAnnouncement(
   if (patch.priority !== undefined) payload.priority = patch.priority;
   if (patch.stage !== undefined) payload.stage = patch.stage;
   if (patch.isPinned !== undefined) payload.is_pinned = patch.isPinned;
+  if (patch.expiresAt !== undefined) payload.expires_at = patch.expiresAt;
   const { error } = await supabase.from('announcements').update(payload).eq('id', id).select('id').single();
   if (error) throw error;
 }
@@ -292,6 +295,7 @@ export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> 
     priority: r.priority,
     stage: r.stage,
     isPinned: r.is_pinned,
+    expiresAt: r.expires_at ?? null,
     createdAt: r.created_at,
   }));
 }
@@ -316,6 +320,7 @@ export function subscribeToLiveChanges(
           priority: (r.priority as Announcement['priority']) ?? 'general',
           stage: typeof r.stage === 'number' ? r.stage : null,
           isPinned: Boolean(r.is_pinned),
+          expiresAt: typeof r.expires_at === 'string' ? r.expires_at : null,
           createdAt: String(r.created_at ?? new Date().toISOString()),
         });
       }

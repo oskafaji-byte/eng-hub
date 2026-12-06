@@ -119,3 +119,19 @@ The department settings form groups college and department names, stages and the
 ### Header counts
 
 Active signed-in pages report activity every 30 seconds while visible. The online number covers identities seen within the last 90 seconds. Administrators and staff are counted once per cloud account across devices. Ordinary users are counted once per browser profile using a persistent random identifier after redeeming an invite. The total combines registered administrator and staff accounts with ordinary browser profiles seen since rollout. The header shows a dash when a reading is unavailable.
+
+## Announcement expiration and storage indicator
+
+Apply `supabase/migrations/20261206120000_announcement_expiration.sql` after the staff accounts migration and before deploying the updated frontend. The nullable `announcements.expires_at` timestamp represents a future deadline when set and open-ended visibility when null. Existing announcements remain open-ended. The editor interprets dates and times in the device's local timezone and stores them as UTC timestamps.
+
+At the deadline, the app removes the announcement from the regular list, unread counts, and live toasts. Users with announcement management permission can still edit expired notices and reopen them. Resending preserves the existing deadline and requires an active notice. The SQL function preserves the deadline within the existing transactional resend operation. Expiration controls visibility in the app. Database read permissions stay governed by the existing announcement policies.
+
+Check by creating one open-ended notice and a second with a near-future deadline. Keep the page open in a regular viewer session and verify that the timed notice disappears at expiration while the open-ended notice stays. Reload to check persistence. With management permission, reopen the expired notice and confirm it returns to the regular list.
+
+The administration panel omits the duplicate storage card. The existing toolbar indicator still shows capacity, remaining space, and file count.
+
+## Staff account settings in the administration panel
+
+Cloud administrators open the staff account editor using the Manage accounts button next to College and department, Stages, and Subject categories. The editor is collapsed by default and loads accounts on first open. Its form stays mounted while switching sections, preserving edits in progress. Account submission and platform settings submission use independent forms.
+
+On 2026-12-06, Supabase production was checked for the staff setup and the existing resend function. The expiration migration was applied in the SQL Editor as one transaction, and the production schema check confirmed the new column.

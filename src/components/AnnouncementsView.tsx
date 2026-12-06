@@ -27,6 +27,7 @@ import { isTypingTarget } from '../lib/keyboard';
 interface AnnouncementsViewProps {
   lang: Lang;
   announcements: Announcement[];
+  activeAnnouncements: Announcement[];
   settings: PlatformSettings;
   currentUser: UserProfile;
   readIds: string[];
@@ -37,10 +38,38 @@ interface AnnouncementsViewProps {
   onAddAnnouncement: (ann: Omit<Announcement, 'id' | 'createdAt'>) => Promise<boolean>;
   onUpdateAnnouncement: (
     id: string,
-    patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
+    patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned' | 'expiresAt'>>
   ) => void;
   onDeleteAnnouncement: (id: string) => void;
   onResendAnnouncement: (ann: Announcement) => Promise<boolean>;
+}
+
+function toLocalDateTime(iso: string): string {
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function AnnouncementExpiryField({ lang, value, onChange, minimum }: {
+  lang: Lang;
+  value: string | null;
+  onChange: (value: string | null) => void;
+  minimum?: string;
+}) {
+  return (
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <input type="checkbox" checked={value === null} onChange={(e) => onChange(e.target.checked ? null : '')} />
+        {lang === 'ar' ? 'مدة مفتوحة' : 'No expiration'}
+      </label>
+      {value !== null && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {lang === 'ar' ? 'تاريخ ووقت الانتهاء (بتوقيت جهازك)' : 'Expiration date and time (local time)'}
+          <input className="input" type="datetime-local" value={value} min={minimum}
+            onChange={(e) => onChange(e.target.value)} required />
+        </label>
+      )}
+    </div>
+  );
 }
 
 const PRIORITY_STYLES: Record<
@@ -76,6 +105,7 @@ const PRIORITY_STYLES: Record<
 export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   lang,
   announcements,
+  activeAnnouncements,
   settings,
   currentUser,
   readIds,
@@ -97,6 +127,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [priority, setPriority] = useState<AnnouncementPriority>('general');
   const [stage, setStage] = useState<string>('all');
   const [isPinned, setIsPinned] = useState(false);
+  const [expiry, setExpiry] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -104,6 +135,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [editPriority, setEditPriority] = useState<AnnouncementPriority>('general');
   const [editStage, setEditStage] = useState<string>('all');
   const [editPinned, setEditPinned] = useState(false);
+  const [editExpiry, setEditExpiry] = useState<string | null>(null);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -148,9 +180,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       });
   }, [announcements, stageFilter, priorityFilter, currentUser.stage]);
 
+  const activeIds = useMemo(() => new Set(activeAnnouncements.map((ann) => ann.id)), [activeAnnouncements]);
+  const earliestExpiry = toLocalDateTime(new Date(Date.now() + 60000).toISOString());
   const unreadCount = useMemo(
-    () => announcements.filter((a) => !readIds.includes(a.id)).length,
-    [announcements, readIds]
+    () => activeAnnouncements.filter((a) => !readIds.includes(a.id)).length,
+    [activeAnnouncements, readIds]
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -164,11 +198,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         priority,
         stage: stage === 'all' ? null : Number(stage),
         isPinned,
+        expiresAt: expiry === null ? null : new Date(expiry).toISOString(),
       });
       if (!saved) return;
       setTitle('');
       setBody('');
       setIsPinned(false);
+      setExpiry(null);
       setShowForm(false);
     } finally {
       setPublishing(false);
@@ -182,13 +218,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setEditPriority(ann.priority);
     setEditStage(ann.stage ? String(ann.stage) : 'all');
     setEditPinned(ann.isPinned);
+    setEditExpiry(ann.expiresAt ? toLocalDateTime(ann.expiresAt) : null);
     setConfirmDeleteId(null);
   };
 
-  const handleSaveEdit = (e: React.FormEvent, id: string) => {
+  const handleSaveEdit = (e: React.FormEvent, ann: Announcement) => {
     e.preventDefault();
     if (!editTitle.trim() || !editBody.trim()) return;
-    onUpdateAnnouncement(id, {
+    const previousExpiry = ann.expiresAt ? toLocalDateTime(ann.expiresAt) : null;
+    onUpdateAnnouncement(ann.id, {
+      ...(editExpiry !== previousExpiry && { expiresAt: editExpiry === null ? null : new Date(editExpiry).toISOString() }),
       title: editTitle.trim(),
       body: editBody.trim(),
       priority: editPriority,
@@ -382,6 +421,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               <span>{dict.pinTop}</span>
             </label>
           </div>
+          <AnnouncementExpiryField lang={lang} value={expiry} onChange={setExpiry} minimum={earliestExpiry} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="btn" onClick={() => setShowForm(false)}>
               {lang === 'ar' ? 'إلغاء' : 'Cancel'}
@@ -403,7 +443,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
       {filteredAndSorted.map((ann) => {
         const pStyle = PRIORITY_STYLES[ann.priority];
-        const isUnread = !readIds.includes(ann.id);
+        const isActive = activeIds.has(ann.id);
+        const isUnread = isActive && !readIds.includes(ann.id);
         const isEditingThis = editingId === ann.id;
 
         return (
@@ -418,7 +459,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           >
             {isEditingThis ? (
               <form
-                onSubmit={(e) => handleSaveEdit(e, ann.id)}
+                onSubmit={(e) => handleSaveEdit(e, ann)}
                 onClick={(e) => e.stopPropagation()}
                 style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               >
@@ -465,6 +506,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <span>{dict.pinTop}</span>
                   </label>
                 </div>
+                <AnnouncementExpiryField lang={lang} value={editExpiry} onChange={setEditExpiry}
+                  minimum={ann.expiresAt && editExpiry === toLocalDateTime(ann.expiresAt) ? undefined : earliestExpiry} />
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                   <button type="button" className="btn" onClick={() => setEditingId(null)}>
                     {lang === 'ar' ? 'إلغاء' : 'Cancel'}
@@ -539,6 +582,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                     <Clock size={13} />
                     <span>{formatTime(ann.createdAt)}</span>
+                    {ann.expiresAt && (
+                      <span>
+                        {isActive ? (lang === 'ar' ? 'ينتهي' : 'Expires') : (lang === 'ar' ? 'انتهى' : 'Expired')}
+                        {' · '}{formatTime(ann.expiresAt)}
+                      </span>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -563,7 +612,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                           {ann.isPinned ? <PinOff size={13} /> : <Pin size={13} />}
                           {ann.isPinned ? (lang === 'ar' ? 'إلغاء التثبيت' : 'Unpin') : lang === 'ar' ? 'تثبيت' : 'Pin'}
                         </button>
-                        {mayPublish && <button
+                        {mayPublish && isActive && <button
                           type="button"
                           className="btn"
                           style={{ padding: '5px 10px', fontSize: '0.78rem', color: 'var(--primary)' }}

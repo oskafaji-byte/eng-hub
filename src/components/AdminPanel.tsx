@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, HardDrive, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings } from '../types';
+import { Check, ChevronDown, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
+import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, MaterialCategory, PlatformSettings } from '../types';
 import { t } from '../i18n';
+import { AccountManagement } from './AccountManagement';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
-import { isR2Configured } from '../lib/cloud';
 
 interface AdminPanelProps {
   lang: Lang;
+  canManageAccounts: boolean;
   settings: PlatformSettings;
   inviteCodes: InviteCode[];
-  materials: Material[];
   onSaveSettings: (next: PlatformSettings) => void;
   onCreateInvite: (label: string) => void;
   onToggleInvite: (id: string) => void;
@@ -17,19 +17,21 @@ interface AdminPanelProps {
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   lang,
+  canManageAccounts,
   settings,
   inviteCodes,
-  materials,
   onSaveSettings,
   onCreateInvite,
   onToggleInvite,
 }) => {
   const dict = t(lang);
-  const [openSettings, setOpenSettings] = useState<'department' | 'stages' | 'categories' | null>(null);
+  const [openSettings, setOpenSettings] = useState<'department' | 'stages' | 'categories' | 'accounts' | null>(null);
+  const [accountsOpened, setAccountsOpened] = useState(false);
   const settingsSections = [
     { id: 'department', label: lang === 'ar' ? 'الكلية والقسم' : 'College and department' },
     { id: 'stages', label: lang === 'ar' ? 'المراحل' : 'Stages' },
     { id: 'categories', label: lang === 'ar' ? 'تبويبات المواد' : 'Subject categories' },
+    ...(canManageAccounts ? [{ id: 'accounts' as const, label: lang === 'ar' ? 'إدارة الحسابات' : 'Manage accounts' }] : []),
   ] as const;
   const [form, setForm] = useState<PlatformSettings>(settings);
   useEffect(() => {
@@ -40,9 +42,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
   const [aiSaved, setAiSaved] = useState(false);
   const hasEnvAiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
-
-  const totalKb = materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
-  const totalMb = (totalKb / 1024).toFixed(2);
 
   const toggleStage = (stageNum: number) => {
     const exists = form.activeStages.includes(stageNum);
@@ -87,30 +86,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Storage Meter */}
-      <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <HardDrive size={22} color="var(--primary)" />
-          <div>
-            <strong>{dict.storageUsed}</strong>
-            <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              {totalMb} MB / {isR2Configured ? '11,264 MB (10 GB R2 + 1 GB Supabase)' : '1,024 MB'} ({materials.length} {lang === 'ar' ? 'ملف' : 'files'})
-            </div>
-          </div>
-        </div>
-        <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--success)' }}>
-          Free Cloud Tier Ready
-        </span>
-      </div>
-
       {/* Department & Stages Settings */}
-      <form className="card admin-settings" onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="card admin-settings" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Settings size={20} color="var(--primary)" />
           <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{dict.settingsTitle}</h2>
         </div>
 
-        <div className="admin-settings-sections">
+        <div className={`admin-settings-sections${canManageAccounts ? ' admin-settings-sections--with-accounts' : ''}`}>
           {settingsSections.map(({ id, label }) => (
             <button
               key={id}
@@ -118,7 +101,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="admin-settings-section"
               aria-expanded={openSettings === id}
               aria-controls={`admin-settings-${id}`}
-              onClick={() => setOpenSettings(openSettings === id ? null : id)}
+              onClick={() => {
+                if (id === 'accounts') setAccountsOpened(true);
+                setOpenSettings(openSettings === id ? null : id);
+              }}
             >
               <span>{label}</span>
               <ChevronDown size={16} aria-hidden="true" />
@@ -126,115 +112,124 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           ))}
         </div>
 
-        <div id="admin-settings-department" className="admin-settings-details" hidden={openSettings !== 'department'}>
-          <div className="admin-settings-fields">
-            <div>
-              <label htmlFor="admin-setting-collegeAr">{dict.collegeAr}</label>
-              <input
-                className="input"
-                id="admin-setting-collegeAr"
-                value={form.collegeNameAr}
-                onChange={(e) => setForm({ ...form, collegeNameAr: e.target.value })}
-              />
+        <div hidden={openSettings === 'accounts'}>
+          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div id="admin-settings-department" className="admin-settings-details" hidden={openSettings !== 'department'}>
+              <div className="admin-settings-fields">
+                <div>
+                  <label htmlFor="admin-setting-collegeAr">{dict.collegeAr}</label>
+                  <input
+                    className="input"
+                    id="admin-setting-collegeAr"
+                    value={form.collegeNameAr}
+                    onChange={(e) => setForm({ ...form, collegeNameAr: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-setting-collegeEn">{dict.collegeEn}</label>
+                  <input
+                    className="input"
+                    id="admin-setting-collegeEn"
+                    value={form.collegeNameEn}
+                    onChange={(e) => setForm({ ...form, collegeNameEn: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-setting-deptAr">{dict.deptAr}</label>
+                  <input
+                    className="input"
+                    id="admin-setting-deptAr"
+                    value={form.departmentNameAr}
+                    onChange={(e) => setForm({ ...form, departmentNameAr: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-setting-deptEn">{dict.deptEn}</label>
+                  <input
+                    className="input"
+                    id="admin-setting-deptEn"
+                    value={form.departmentNameEn}
+                    onChange={(e) => setForm({ ...form, departmentNameEn: e.target.value })}
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <label htmlFor="admin-setting-collegeEn">{dict.collegeEn}</label>
-              <input
-                className="input"
-                id="admin-setting-collegeEn"
-                value={form.collegeNameEn}
-                onChange={(e) => setForm({ ...form, collegeNameEn: e.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor="admin-setting-deptAr">{dict.deptAr}</label>
-              <input
-                className="input"
-                id="admin-setting-deptAr"
-                value={form.departmentNameAr}
-                onChange={(e) => setForm({ ...form, departmentNameAr: e.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor="admin-setting-deptEn">{dict.deptEn}</label>
-              <input
-                className="input"
-                id="admin-setting-deptEn"
-                value={form.departmentNameEn}
-                onChange={(e) => setForm({ ...form, departmentNameEn: e.target.value })}
-              />
-            </div>
-          </div>
-        </div>
 
-        <div id="admin-settings-stages" className="admin-settings-details" hidden={openSettings !== 'stages'}>
-          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
-            {dict.activeStagesLabel}
-          </label>
-          <div className="admin-setting-options">
-            {[1, 2, 3, 4, 5, 6].map((s) => {
-              const active = form.activeStages.includes(s);
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={active}
-                  className={`stage-pill ${active ? 'active' : ''}`}
-                  onClick={() => toggleStage(s)}
+            <div id="admin-settings-stages" className="admin-settings-details" hidden={openSettings !== 'stages'}>
+              <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
+                {dict.activeStagesLabel}
+              </label>
+              <div className="admin-setting-options">
+                {[1, 2, 3, 4, 5, 6].map((s) => {
+                  const active = form.activeStages.includes(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={active}
+                      className={`stage-pill ${active ? 'active' : ''}`}
+                      onClick={() => toggleStage(s)}
+                    >
+                      {dict.stageNames[s - 1]}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="admin-setting-default-stage">
+                <label htmlFor="admin-default-stage">{dict.defaultStageLabel}</label>
+                <select
+                  className="select" id="admin-default-stage"
+                  value={form.defaultStage}
+                  onChange={(e) => setForm({ ...form, defaultStage: Number(e.target.value) })}
                 >
-                  {dict.stageNames[s - 1]}
-                </button>
-              );
-            })}
-          </div>
-          <div className="admin-setting-default-stage">
-            <label htmlFor="admin-default-stage">{dict.defaultStageLabel}</label>
-            <select
-              className="select" id="admin-default-stage"
-              value={form.defaultStage}
-              onChange={(e) => setForm({ ...form, defaultStage: Number(e.target.value) })}
-            >
-              {form.activeStages.map((s) => (
-                <option key={s} value={s}>
-                  {dict.stageNames[s - 1]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+                  {form.activeStages.map((s) => (
+                    <option key={s} value={s}>
+                      {dict.stageNames[s - 1]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        <div id="admin-settings-categories" className="admin-settings-details" hidden={openSettings !== 'categories'}>
-          <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
-            {lang === 'ar' ? 'التبويبات المفعلة داخل المواد' : 'Active Category Tabs Inside Subjects'}
-          </label>
-          <div className="admin-setting-options">
-            {ALL_MATERIAL_CATEGORIES.map((cat) => {
-              const active = activeCategories.includes(cat);
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={active}
-                  className={`stage-pill ${active ? 'active' : ''}`}
-                  onClick={() => toggleCategory(cat)}
-                >
-                  {dict.categories[cat]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            <div id="admin-settings-categories" className="admin-settings-details" hidden={openSettings !== 'categories'}>
+              <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 6 }}>
+                {lang === 'ar' ? 'التبويبات المفعلة داخل المواد' : 'Active Category Tabs Inside Subjects'}
+              </label>
+              <div className="admin-setting-options">
+                {ALL_MATERIAL_CATEGORIES.map((cat) => {
+                  const active = activeCategories.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={active}
+                      className={`stage-pill ${active ? 'active' : ''}`}
+                      onClick={() => toggleCategory(cat)}
+                    >
+                      {dict.categories[cat]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button type="submit" className="btn btn-primary">
-            <Check size={16} />
-            {dict.saveSettings}
-          </button>
-          {savedToast && (
-            <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.9rem' }}>{dict.savedSuccess}</span>
-          )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <button type="submit" className="btn btn-primary">
+                <Check size={16} />
+                {dict.saveSettings}
+              </button>
+              {savedToast && (
+                <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.9rem' }}>{dict.savedSuccess}</span>
+              )}
+            </div>
+          </form>
         </div>
-      </form>
+        {canManageAccounts && (
+          <div id="admin-settings-accounts" hidden={openSettings !== 'accounts'}>
+            {accountsOpened && <AccountManagement lang={lang} />}
+          </div>
+        )}
+      </div>
 
       {/* Invite Codes Manager */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
