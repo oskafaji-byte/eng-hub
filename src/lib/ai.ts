@@ -160,6 +160,10 @@ ${task}` },
   return answer;
 }
 
+class GeminiTimeoutError extends Error {}
+
+const SUMMARY_PAGES_PER_REQUEST = 12;
+
 type PdfSection = { start: number; end: number; title?: string };
 
 async function loadPdf(blob: Blob) {
@@ -243,7 +247,8 @@ ${task}`,
       sections.push(`${review ? "### " + label : heading + ":"}
 ${notes}`);
     } catch (error) {
-      if (error instanceof GeminiInputLimitError && end - start > 1) {
+      if ((error instanceof GeminiInputLimitError && end - start > 1) ||
+          (review && error instanceof GeminiTimeoutError && end - start > 3)) {
         const middle = start + Math.floor((end - start) / 2);
         await analyzePages(start, middle, title);
         await analyzePages(middle, end, title);
@@ -258,7 +263,9 @@ ${notes}`);
   if (pageCount < 2) throw new Error(attachmentErrors.tooLarge[lang]);
   if (review) {
     for (const section of review.sections) {
-      await analyzePages(section.start, section.end, section.title);
+      for (let start = section.start; start < section.end; start += SUMMARY_PAGES_PER_REQUEST) {
+        await analyzePages(start, Math.min(start + SUMMARY_PAGES_PER_REQUEST, section.end), section.title);
+      }
     }
   } else {
     const middle = Math.floor(pageCount / 2);
@@ -395,6 +402,9 @@ async function callGemini(
     if (res.status === 400 && /input token count exceeds|too many pages|maximum (?:number of )?pages|page count exceeds/i.test(errText)) {
       throw new GeminiInputLimitError();
     }
+    if (res.status === 408 || res.status === 504 || res.status === 524) {
+      throw new GeminiTimeoutError(`Gemini API ${res.status}: generation timed out`);
+    }
     throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 180)}`);
   }
 
@@ -430,17 +440,16 @@ Mention the page numbers when available. Never invent a chapter or a page number
   if (source) {
     const sections = await readPdfSections(source).catch((): PdfSection[] => []);
     if (sections.length) return analyzePdfInParts(blob, lang, task, { source, sections }, apiKey);
-    if (source.getPageCount() > 100) {
-      for (let start = 0; start < source.getPageCount(); start += 100) {
-        sections.push({ start, end: Math.min(start + 100, source.getPageCount()) });
-      }
+    if (source.getPageCount() > SUMMARY_PAGES_PER_REQUEST) {
+      sections.push({ start: 0, end: source.getPageCount() });
       return analyzePdfInParts(blob, lang, task, { source, sections }, apiKey);
     }
   }
   try {
     return await analyzeAttachment(blob, 'application/pdf', lang, task, undefined, apiKey);
   } catch (error) {
-    if (!(error instanceof GeminiInputLimitError)) throw error;
+    if (!(error instanceof GeminiInputLimitError) && !(error instanceof GeminiTimeoutError)) throw error;
+    if (error instanceof GeminiTimeoutError && (!source || source.getPageCount() < 2)) throw error;
     if (!source) throw new UnreadableAttachmentError(attachmentErrors.unreadable[lang]);
     const middle = Math.floor(source.getPageCount() / 2);
     return analyzePdfInParts(blob, lang, task, {
