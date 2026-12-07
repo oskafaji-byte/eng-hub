@@ -1,10 +1,38 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Armchair, CalendarDays, Clock3, Copy, Download, MapPin, Pencil, Plus, Search, Trash2, Upload, UserRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
 import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
 import './academic-planning.css';
+
+function MatrixViewport({ children, title, lang }: { children: ReactNode; title: string; lang: Lang }) {
+  const [fit, setFit] = useState(false);
+  const [scale, setScale] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
+  const matrix = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fit || !viewport.current || !matrix.current) return;
+    const container = viewport.current;
+    const content = matrix.current;
+    const resize = () => setScale(Math.min(1, container.clientWidth / Math.max(1, content.offsetWidth)));
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    observer.observe(content);
+    resize();
+    return () => observer.disconnect();
+  }, [fit]);
+  return <div className="academic-matrix-frame">
+    <button className="btn" type="button" aria-pressed={fit} onClick={() => setFit(current => !current)}>
+      {fit ? (lang === 'ar' ? 'الحجم الأصلي' : 'Original size') : (lang === 'ar' ? 'احتواء على الشاشة' : 'Fit to screen')}
+    </button>
+    <div ref={viewport} className="academic-matrix-scroll" tabIndex={0} role="region" aria-label={title}>
+      <div ref={matrix} className="academic-matrix-size" data-fit={fit} style={{ zoom: fit ? scale : 1 }}>
+        {children}
+      </div>
+    </div>
+  </div>;
+}
 
 type LessonKind = 'lecture' | 'lab' | 'tutorial' | 'exam';
 type Lesson = {
@@ -380,7 +408,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         </select>
       </label></div>
       <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
-      <div className="academic-matrix-scroll" tabIndex={0} aria-label={label('مخطط القاعة', 'Room layout')}>
+      <MatrixViewport title={label('مخطط القاعة', 'Room layout')} lang={lang}>
         <table className="academic-matrix academic-room-grid">
           <thead><tr><th scope="col">{label('الصف', 'Row')}</th>
             {roomColumns.map(column => <th scope="col" key={column}>{label('عمود', 'Column')} {column}</th>)}
@@ -390,7 +418,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             {roomColumns.map(column => <td key={column}><Armchair size={16} aria-hidden="true" /> {row} × {column}</td>)}
           </tr>)}</tbody>
         </table>
-      </div>
+      </MatrixViewport>
     </> : <p>{label('ماكو مخططات قاعات مضافة بعد.', 'No room layouts have been added yet.')}</p>;
   const roomProblems = roomPreview?.problems.map(problem => ({
     row: problem.row,
@@ -601,7 +629,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
           </section>)}
           {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
-        </div> : scheduleMode === 'weekly' ? <div className="academic-matrix-scroll" tabIndex={0} aria-label={label('جدول المواد والأيام', 'Subjects and days matrix')}>
+        </div> : scheduleMode === 'weekly' ? <MatrixViewport title={label('جدول المواد والأيام', 'Subjects and days matrix')} lang={lang}>
           <table className="academic-matrix"><thead><tr><th scope="col">{label('المادة', 'Subject')}</th>
             {visibleDays.map(({ name, index }) => <th scope="col" data-today={index === today} key={name}>{name}</th>)}
           </tr></thead><tbody>
@@ -612,7 +640,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             </tr>)}
             {!orderedSubjects.length && <tr><td colSpan={visibleDays.length + 1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
           </tbody></table>
-        </div> : <div className="academic-week" data-single={visibleDays.length === 1}>
+        </MatrixViewport> : <div className="academic-week" data-single={visibleDays.length === 1}>
           {visibleDays.map(({ name, index }) => <section className="academic-day" key={name}>
             <h3>{name}{index === today && <span>{label('اليوم', 'Today')}</span>}</h3>
             {weekLessons.filter(lesson => lesson.weekday === index).map(lessonCard)}
@@ -662,7 +690,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         <span>{label('مقاعد مخصّصة', 'Assigned')} · {roomSeats.length} / {plan.row_count * plan.column_count}</span></div>
         <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
         {rosterQuery.trim() && !visibleSeats.length && <p className="academic-empty">{label('لا توجد أسماء مطابقة.', 'No matching names.')}</p>}
-        <div className="academic-matrix-scroll" tabIndex={0} aria-label={label('مخطط مقاعد القاعة', 'Room seating chart')}>
+        <MatrixViewport title={label('مخطط مقاعد القاعة', 'Room seating chart')} lang={lang}>
           <table className="academic-matrix academic-room-grid"><thead><tr><th scope="col">{label('الصف', 'Row')}</th>
             {Array.from({ length: plan.column_count }, (_, index) => <th scope="col" key={index}>{label('عمود', 'Column')} {index + 1}</th>)}
           </tr></thead><tbody>{Array.from({ length: plan.row_count }, (_, rowIndex) => <tr key={rowIndex}>
@@ -680,7 +708,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               </td>;
             })}
           </tr>)}</tbody></table>
-        </div>
+        </MatrixViewport>
       </> : <p className="academic-empty">{label('ماكو مقاعد مخصّصة بعد.', 'No seats have been assigned yet.')}</p>}
     </> : <>
       {layoutViewer}
