@@ -59,7 +59,31 @@ import { MaterialModal } from './components/MaterialModal';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin';
 
+const interfaceFonts = {
+  cairo: "'Cairo', system-ui, sans-serif",
+  system: "system-ui, 'Cairo', sans-serif",
+  tahoma: "Tahoma, 'Cairo', sans-serif",
+  arial: "Arial, 'Cairo', sans-serif",
+};
+type InterfaceFont = keyof typeof interfaceFonts;
+
+function readAppearance() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('enghub_appearance') ?? '{}');
+    return {
+      font: (Object.hasOwn(interfaceFonts, saved?.font) ? saved.font : 'cairo') as InterfaceFont,
+      zoom: [80, 90, 100, 110, 120, 130].includes(saved?.zoom) ? Number(saved.zoom) : 100,
+    };
+  } catch {
+    return { font: 'cairo' as InterfaceFont, zoom: 100 };
+  }
+}
+
 export function App() {
+  const [appearance, setAppearance] = useState(readAppearance);
+  useEffect(() => {
+    try { localStorage.setItem('enghub_appearance', JSON.stringify(appearance)); } catch { /* Storage can be unavailable. */ }
+  }, [appearance]);
   const [state, setState] = useState<AppState>(() => loadState());
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -531,7 +555,8 @@ export function App() {
   const visibleNav = navItems.filter((n) => !n.adminOnly || state.currentUser?.role === 'admin');
 
   return (
-    <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}>
+    <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
+      style={{ fontFamily: interfaceFonts[appearance.font], '--interface-zoom': appearance.zoom / 100 } as React.CSSProperties}>
       {sidebarOpen && <div className="sidebar-scrim" aria-hidden="true" onClick={closeSidebar} />}
       <aside
         id="app-sidebar"
@@ -760,6 +785,30 @@ export function App() {
               <button type="button" className="btn btn-icon" onClick={() => setDark((d) => !d)} aria-label="Theme">
                 {dark ? <Sun size={17} /> : <Moon size={17} />}
               </button>
+              <details className="appearance-settings">
+                <summary className="btn">{lang === 'ar' ? 'المظهر' : 'Appearance'}</summary>
+                <div className="appearance-settings-controls">
+                  <label>{lang === 'ar' ? 'خط البرنامج' : 'Interface font'}
+                    <select className="select" value={appearance.font} onChange={event => {
+                      const font = event.target.value as InterfaceFont;
+                      setAppearance(current => ({ ...current, font }));
+                    }}>
+                      <option value="cairo">{lang === 'ar' ? 'القاهرة' : 'Cairo'}</option>
+                      <option value="system">{lang === 'ar' ? 'خط النظام' : 'System font'}</option>
+                      <option value="tahoma">Tahoma</option>
+                      <option value="arial">Arial</option>
+                    </select>
+                  </label>
+                  <div className="appearance-zoom" role="group" aria-label={lang === 'ar' ? 'حجم واجهة البرنامج' : 'Interface zoom'}>
+                    <button className="btn" type="button" disabled={appearance.zoom <= 80} aria-label={lang === 'ar' ? 'تصغير' : 'Zoom out'}
+                      onClick={() => setAppearance(current => ({ ...current, zoom: current.zoom - 10 }))}>−</button>
+                    <button className="btn" type="button" title={lang === 'ar' ? 'استعادة الحجم الافتراضي' : 'Reset zoom'}
+                      onClick={() => setAppearance(current => ({ ...current, zoom: 100 }))}>{appearance.zoom}%</button>
+                    <button className="btn" type="button" disabled={appearance.zoom >= 130} aria-label={lang === 'ar' ? 'تكبير' : 'Zoom in'}
+                      onClick={() => setAppearance(current => ({ ...current, zoom: current.zoom + 10 }))}>+</button>
+                  </div>
+                </div>
+              </details>
               <button
                 type="button"
                 className="btn btn-icon"
@@ -834,7 +883,7 @@ export function App() {
         )}
 
         <main className="content-scroll" dir="rtl">
-          <div className="content-wrap" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+          <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {activeTab === 'courses' && (
               <CoursesView
                 lang={lang}
