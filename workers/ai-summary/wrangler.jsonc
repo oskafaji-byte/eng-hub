@@ -10,5 +10,8 @@
       "binding": "SUMMARY_WORKFLOW",
       "class_name": "SummaryWorkflow"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "SUMMARY_AI"
+  }
 }
