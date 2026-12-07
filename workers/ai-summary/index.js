@@ -5,6 +5,9 @@ import { summarizeMaterialAttachment } from '../../src/lib/ai';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const jobIdPattern = /^[a-f0-9-]{36}:[a-f0-9-]{36}$/i;
 
+// Keep the Pages job ID intact and use a Cloudflare-compatible instance ID.
+const toWorkflowInstanceId = (jobId) => jobId.replace(':', '_');
+
 async function loadAttachment(material, env) {
   const baseUrls = [
     new URL('/storage/v1/object/public/materials/', env.SUPABASE_URL).href,
@@ -96,11 +99,11 @@ export default {
       }
       const { jobId, materialId, lang } = payload;
       try {
-        await env.SUMMARY_WORKFLOW.create({ id: jobId, params: { materialId, lang } });
+        await env.SUMMARY_WORKFLOW.create({ id: toWorkflowInstanceId(jobId), params: { materialId, lang } });
       } catch (error) {
         // The same launch ID may be retried after a connection drops.
         try {
-          await (await env.SUMMARY_WORKFLOW.get(jobId)).status();
+          await (await env.SUMMARY_WORKFLOW.get(toWorkflowInstanceId(jobId))).status();
         } catch {
           throw error;
         }
@@ -113,7 +116,7 @@ export default {
       return Response.json({ error: 'Invalid summary job' }, { status: 400 });
     }
     try {
-      const state = await (await env.SUMMARY_WORKFLOW.get(jobId)).status();
+      const state = await (await env.SUMMARY_WORKFLOW.get(toWorkflowInstanceId(jobId))).status();
       return Response.json({
         status: state.status,
         ...(state.status === 'complete' ? { summary: state.output?.summary } : {}),
