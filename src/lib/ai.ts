@@ -298,7 +298,8 @@ async function analyzeMaterial(material: Material, lang: Lang, task: string): Pr
 async function discoverFlashModels(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { signal: AbortSignal.timeout(10_000) }
     );
     if (!res.ok) return [];
     const data = (await res.json()) as {
@@ -352,6 +353,7 @@ async function callGemini(
       apiKey
     )}`;
     return fetch(endpoint, {
+      signal: AbortSignal.timeout(90_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -364,34 +366,27 @@ async function callGemini(
     });
   };
 
-  let res = await sendWithModel(resolvedGeminiModel);
+  const canTryAnotherModel = (status: number) => status === 404 || status === 408 || status === 429 || status >= 500;
+  const attempt = (model: string) => sendWithModel(model)
+    .catch(() => new Response(null, { status: 504 }));
+  const preferred = resolvedGeminiModel;
+  let res = await attempt(preferred);
 
-  // Retry once on transient 503 high-demand spikes
-  if (res.status === 503) {
-    await new Promise((r) => setTimeout(r, 1200));
-    res = await sendWithModel(resolvedGeminiModel);
-  }
-
-  if (res.status === 404 || res.status === 429 || res.status === 503) {
-    const candidates = await discoverFlashModels(apiKey);
+  if (canTryAnotherModel(res.status)) {
+    const candidates = (await discoverFlashModels(apiKey)).filter(model => model !== preferred).slice(0, 2);
     for (const candidate of candidates) {
-      if (candidate === resolvedGeminiModel) continue;
-      const tryRes = await sendWithModel(candidate);
-      if (tryRes.ok) {
+      await res.body?.cancel().catch(() => {});
+      res = await attempt(candidate);
+      if (res.ok) {
         resolvedGeminiModel = candidate;
         try {
           localStorage.setItem(LAST_MODEL_STORAGE, candidate);
         } catch {
-          // Ignore storage errors
+          // Browser storage is optional and absent in Workers.
         }
-        res = tryRes;
         break;
       }
-      if (tryRes.status !== 404 && tryRes.status !== 429 && tryRes.status !== 503) {
-        res = tryRes;
-        break;
-      }
-      res = tryRes;
+      if (!canTryAnotherModel(res.status)) break;
     }
   }
 
