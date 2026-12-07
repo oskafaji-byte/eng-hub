@@ -139,6 +139,10 @@
   color: var(--text);
 }
 .academic-message[data-error="true"] { background: var(--danger-soft); }
+.academic-matrix-frame { display: grid; min-width: 0; gap: .5rem; }
+.academic-matrix-frame > button { justify-self: start; }
+.academic-matrix-size { width: max-content; min-width: 100%; }
+.academic-matrix-size[data-fit="true"] { min-width: 0; }
 .academic-matrix-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: .85rem; }
 .academic-matrix { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--surface-2); }
 .academic-matrix th, .academic-matrix td { padding: .55rem; border-block-end: 1px solid var(--border); border-inline-end: 1px solid var(--border); vertical-align: top; }
@@ -168,9 +172,15 @@
 .academic-ticket dl > div { background: var(--surface-2); padding: .6rem; border-radius: .55rem; overflow-wrap: anywhere; }
 .academic-ticket dt { color: var(--text-muted); font-size: .78rem; }
 .academic-ticket dd { margin: .1rem 0 0; font-size: 1.1rem; font-weight: 750; }
-@media (max-width: 1150px) { .academic-week { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); } }
+@media (max-width: 1150px) {
+  .academic-week:not([data-single="true"]) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11rem, 1fr);
+    overflow-x: auto;
+  }
+}
 @media (max-width: 580px) {
   .academic-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .academic-nav .btn { justify-content: center; padding-inline: .35rem; }
-  .academic-week { grid-template-columns: minmax(0, 1fr); }
 }
