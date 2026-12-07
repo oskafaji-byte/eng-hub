@@ -20,7 +20,8 @@ async function loadAttachment(material, env) {
 
   const isPdf = material.file_type === 'pdf';
   const maximumBytes = isPdf ? 50_000_000 : 12 * 1024 * 1024;
-  const response = await fetch(fileUrl, { redirect: 'error', signal: AbortSignal.timeout(60_000) });
+  // Reject redirects via the response status below, including on runtimes without fetch_redirect_error.
+  const response = await fetch(fileUrl, { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
   if (!response.ok || !response.body) throw new Error('File unavailable');
   if (Number(response.headers.get('content-length')) > maximumBytes) {
     await response.body.cancel();
