@@ -741,6 +741,20 @@ button, input, select, textarea {
   gap: 12px;
 }
 
+@media (max-width: 768px) {
+  .lecture-grid {
+    /* Let the available width determine the columns as the interface is zoomed out. */
+    --lecture-card-min: clamp(154px, calc(280px + (var(--interface-zoom, 1) - 1) * 1050px), 280px);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lecture-card-min)), 1fr));
+    gap: 10px;
+  }
+
+  .lecture-grid .lecture-card { min-width: 0; }
+  .lecture-grid .lecture-card-title,
+  .lecture-grid .lecture-card-tags { overflow-wrap: anywhere; }
+  .lecture-grid .lecture-card-actions { flex-wrap: wrap; }
+}
+
 .lecture-card {
   display: flex;
   flex-direction: column;
