@@ -141,20 +141,32 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
     registration_mode: next.registrationMode,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await supabase.from('platform_settings').upsert({
-    ...basePayload,
+  const optionalPayload: Record<string, unknown> = {
     ...(next.activeCategories ? { active_categories: next.activeCategories } : {}),
     ...(next.timetableDays ? { timetable_days: next.timetableDays } : {}),
     ...(next.timetableTransposed !== undefined ? { timetable_transposed: next.timetableTransposed } : {}),
+  };
+  const { error } = await supabase.from('platform_settings').upsert({
+    ...basePayload,
+    ...optionalPayload,
   });
-  if (error) {
-    if (next.activeCategories || next.timetableDays || next.timetableTransposed !== undefined) {
-      // Fallback if new columns haven't been migrated yet
-      const retry = await supabase.from('platform_settings').upsert(basePayload);
-      if (retry.error) console.error('Supabase save settings error:', retry.error);
-    } else {
-      console.error('Supabase save settings error:', error);
-    }
+  if (!error) return;
+
+  // Save base fields first, then try each optional column group independently so one missing column doesn't drop others.
+  const baseRetry = await supabase.from('platform_settings').upsert(basePayload);
+  if (baseRetry.error) {
+    console.error('Supabase save settings error:', baseRetry.error);
+    return;
+  }
+  if (next.activeCategories) {
+    await supabase.from('platform_settings').update({ active_categories: next.activeCategories }).eq('id', 1);
+  }
+  if (next.timetableDays || next.timetableTransposed !== undefined) {
+    const timetablePatch: Record<string, unknown> = {};
+    if (next.timetableDays) timetablePatch.timetable_days = next.timetableDays;
+    if (next.timetableTransposed !== undefined) timetablePatch.timetable_transposed = next.timetableTransposed;
+    const { error: ttError } = await supabase.from('platform_settings').update(timetablePatch).eq('id', 1);
+    if (ttError) console.error('Supabase save timetable settings error:', ttError);
   }
 }
 
