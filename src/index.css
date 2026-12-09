@@ -93,7 +93,8 @@ button, input, select, textarea {
 .app-shell {
   display: flex;
   height: 100vh;
-  height: 100dvh;
+  height: calc(100dvh / var(--interface-zoom, 1));
+  zoom: var(--interface-zoom, 1);
   overflow: hidden;
 }
 
@@ -110,7 +111,7 @@ button, input, select, textarea {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100dvh;
+  height: calc(100dvh / var(--interface-zoom, 1));
   flex-shrink: 0;
   overflow-y: auto;
   z-index: 25;
@@ -199,6 +200,13 @@ button, input, select, textarea {
   margin: 0 auto;
 }
 
+.content-wrap-wide { max-width: none; }
+
+.appearance-settings summary { cursor: pointer; }
+.appearance-settings-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; padding-block: .5rem; }
+.appearance-settings-controls label { display: grid; gap: .2rem; }
+.appearance-zoom { display: flex; align-items: center; gap: .25rem; }
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -210,6 +218,107 @@ button, input, select, textarea {
 
 .card-interactive {
   cursor: pointer;
+}
+
+.admin-settings {
+  container-type: inline-size;
+}
+
+.admin-settings-sections,
+.admin-setting-options,
+.admin-settings-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-settings-sections,
+.admin-setting-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-settings-sections--with-accounts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container (max-width: 560px) {
+  .admin-settings-sections--with-accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-settings-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-settings-section[aria-expanded="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.admin-settings-section svg {
+  flex-shrink: 0;
+}
+
+.admin-settings-section[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.admin-settings-details {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.admin-settings-details label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.admin-settings-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-setting-options .stage-pill {
+  min-width: 0;
+  padding: 6px;
+  font-size: 0.78rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-setting-default-stage {
+  max-width: 260px;
+  margin-top: 12px;
+}
+
+@container (min-width: 720px) {
+  .admin-setting-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 380px) {
+  .admin-settings-section {
+    font-size: 0.82rem;
+  }
+
+  .admin-settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .card-interactive:hover {
@@ -400,6 +509,59 @@ button, input, select, textarea {
   gap: 16px;
 }
 
+.grid-cards.grid-cards-compact {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.subject-card-compact {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 58px;
+}
+
+.subject-card-compact h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.lecture-grid.lecture-grid-compact {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px;
+}
+
+.lecture-card-compact {
+  padding: 11px 12px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.lecture-card-compact .lecture-card-title {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  -webkit-line-clamp: 3;
+}
+
+@media (max-width: 768px) {
+  .grid-cards.grid-cards-compact {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 8px;
+  }
+  .lecture-grid.lecture-grid-compact {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 8px;
+  }
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -478,6 +640,12 @@ button, input, select, textarea {
   display: none;
 }
 
+.presence-count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 @media (max-width: 1024px) {
   .app-shell {
     flex-direction: column;
@@ -532,6 +700,9 @@ button, input, select, textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+  .topbar-details .presence-count {
+    display: none;
   }
   .topbar-details {
     display: none;
@@ -621,6 +792,20 @@ button, input, select, textarea {
 .lecture-grid {
   align-items: start;
   gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .lecture-grid {
+    /* Let the available width determine the columns as the interface is zoomed out. */
+    --lecture-card-min: clamp(154px, calc(280px + (var(--interface-zoom, 1) - 1) * 1050px), 280px);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lecture-card-min)), 1fr));
+    gap: 10px;
+  }
+
+  .lecture-grid .lecture-card { min-width: 0; }
+  .lecture-grid .lecture-card-title,
+  .lecture-grid .lecture-card-tags { overflow-wrap: anywhere; }
+  .lecture-grid .lecture-card-actions { flex-wrap: wrap; }
 }
 
 .lecture-card {
@@ -771,10 +956,12 @@ button, input, select, textarea {
 }
 
 .overview-toolbar .select {
-  flex: 0 1 125px;
+  flex: 0 0 auto;
   width: auto;
-  min-width: 0;
+  min-width: max-content;
+  max-width: 100%;
   padding-block: 6px;
+  padding-inline: 10px 28px;
 }
 
 .overview-toolbar .btn-icon {
@@ -812,9 +999,10 @@ button, input, select, textarea {
     height: 34px;
   }
   .overview-toolbar .select {
-    flex: 1 1 0;
-    padding-inline: 4px;
-    font-size: 0.78rem;
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 8px 24px;
+    font-size: 0.82rem;
   }
   .overview-search {
     display: none;
@@ -841,4 +1029,56 @@ button, input, select, textarea {
 .subject-card-actions .btn-icon {
   width: 32px;
   height: 32px;
+}
+
+.announcement-compose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.announcement-compose > .announcement-compose-title {
+  flex: 1 1 125px;
+  min-width: min(100%, 125px);
+}
+
+.announcement-compose > .announcement-compose-body {
+  flex: 0 0 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.announcement-compose > .announcement-compose-select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+.announcement-compose-pin,
+.announcement-compose-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.announcement-compose .announcement-expiry {
+  align-items: center;
+}
+
+.announcement-expiry-date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.announcement-compose .announcement-expiry-date {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 0.75rem;
+}
+
+.announcement-compose-actions {
+  margin-inline-start: auto;
 }

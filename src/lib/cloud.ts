@@ -68,6 +68,8 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
         activeCategories: s.active_categories ?? ['lecture', 'lab', 'summary', 'assignment', 'exam', 'link'],
         defaultStage: s.default_stage,
         registrationMode: s.registration_mode,
+        timetableDays: Array.isArray(s.timetable_days) && s.timetable_days.length > 0 ? s.timetable_days : [0, 1, 2, 3, 4],
+        timetableTransposed: Boolean(s.timetable_transposed),
       }
     : null;
 
@@ -120,6 +122,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
       priority: r.priority,
       stage: r.stage,
       isPinned: r.is_pinned,
+      expiresAt: r.expires_at ?? null,
       createdAt: r.created_at,
     })),
   };
@@ -141,10 +144,12 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
   const { error } = await supabase.from('platform_settings').upsert({
     ...basePayload,
     ...(next.activeCategories ? { active_categories: next.activeCategories } : {}),
+    ...(next.timetableDays ? { timetable_days: next.timetableDays } : {}),
+    ...(next.timetableTransposed !== undefined ? { timetable_transposed: next.timetableTransposed } : {}),
   });
   if (error) {
-    if (next.activeCategories) {
-      // Fallback if active_categories column hasn't been added yet
+    if (next.activeCategories || next.timetableDays || next.timetableTransposed !== undefined) {
+      // Fallback if new columns haven't been migrated yet
       const retry = await supabase.from('platform_settings').upsert(basePayload);
       if (retry.error) console.error('Supabase save settings error:', retry.error);
     } else {
@@ -155,7 +160,7 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
 
 export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
   if (!supabase) return;
-  await supabase.from('invite_codes').insert({
+  const { error } = await supabase.from('invite_codes').insert({
     id: inv.id,
     code: inv.code,
     label: inv.label,
@@ -164,6 +169,7 @@ export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
     is_active: inv.isActive,
     created_at: inv.createdAt,
   });
+  if (error) throw error;
 }
 
 export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean; usesCount?: number }): Promise<void> {
@@ -171,7 +177,8 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
   const payload: Record<string, unknown> = {};
   if (fields.isActive !== undefined) payload.is_active = fields.isActive;
   if (fields.usesCount !== undefined) payload.uses_count = fields.usesCount;
-  await supabase.from('invite_codes').update(payload).eq('id', id);
+  const { error } = await supabase.from('invite_codes').update(payload).eq('id', id).select('id').single();
+  if (error) throw error;
 }
 
 export async function cloudWriteSubject(
@@ -215,6 +222,19 @@ export async function cloudUpdateMaterialAiSummary(materialId: string, aiSummary
   await supabase.from('materials').update({ ai_summary: aiSummary }).eq('id', materialId);
 }
 
+export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<void> {
+  if (!supabase) return;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Sign-in required');
+  const response = await fetch('/api/material-summary', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ materialId }),
+  });
+  if (!response.ok) throw new Error('Could not delete summary');
+}
+
 export async function cloudAddComment(com: Comment): Promise<void> {
   if (!supabase) return;
   await supabase.from('comments').insert({
@@ -235,7 +255,7 @@ export async function cloudTogglePinComment(commentId: string, isPinnedAnswer: b
 
 export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
   if (!supabase) return;
-  await supabase.from('announcements').insert({
+  const { error } = await supabase.from('announcements').insert({
     id: ann.id,
     title: ann.title,
     body: ann.body,
@@ -243,12 +263,14 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
     stage: ann.stage,
     is_pinned: ann.isPinned,
     created_at: ann.createdAt,
+    expires_at: ann.expiresAt ?? null,
   });
+  if (error) throw error;
 }
 
 export async function cloudUpdateAnnouncement(
   id: string,
-  patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned'>>
+  patch: Partial<Pick<Announcement, 'title' | 'body' | 'priority' | 'stage' | 'isPinned' | 'expiresAt'>>
 ): Promise<void> {
   if (!supabase) return;
   const payload: Record<string, unknown> = {};
@@ -257,12 +279,23 @@ export async function cloudUpdateAnnouncement(
   if (patch.priority !== undefined) payload.priority = patch.priority;
   if (patch.stage !== undefined) payload.stage = patch.stage;
   if (patch.isPinned !== undefined) payload.is_pinned = patch.isPinned;
-  await supabase.from('announcements').update(payload).eq('id', id);
+  if (patch.expiresAt !== undefined) payload.expires_at = patch.expiresAt;
+  const { error } = await supabase.from('announcements').update(payload).eq('id', id).select('id').single();
+  if (error) throw error;
 }
 
 export async function cloudDeleteAnnouncement(id: string): Promise<void> {
   if (!supabase) return;
-  await supabase.from('announcements').delete().eq('id', id);
+  const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
+export async function cloudResendAnnouncement(oldId: string, newId: string, createdAt: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('enghub_resend_notice', {
+    previous_id: oldId, replacement_id: newId, sent_at: createdAt,
+  });
+  if (error) throw error;
 }
 
 export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> {
@@ -279,6 +312,7 @@ export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> 
     priority: r.priority,
     stage: r.stage,
     isPinned: r.is_pinned,
+    expiresAt: r.expires_at ?? null,
     createdAt: r.created_at,
   }));
 }
@@ -303,6 +337,7 @@ export function subscribeToLiveChanges(
           priority: (r.priority as Announcement['priority']) ?? 'general',
           stage: typeof r.stage === 'number' ? r.stage : null,
           isPinned: Boolean(r.is_pinned),
+          expiresAt: typeof r.expires_at === 'string' ? r.expires_at : null,
           createdAt: String(r.created_at ?? new Date().toISOString()),
         });
       }

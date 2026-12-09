@@ -7,6 +7,7 @@ import {
   Subject,
   UserProfile,
 } from '../types';
+import { isCloudConfigured } from './supabase';
 
 const STORAGE_KEY = 'enghub_local_state_v1';
 
@@ -32,6 +33,8 @@ const DEFAULT_STATE: AppState = {
     activeCategories: ['lecture', 'lab', 'summary', 'assignment', 'exam', 'link'],
     defaultStage: 2,
     registrationMode: 'invite',
+    timetableDays: [0, 1, 2, 3, 4],
+    timetableTransposed: false,
   },
   inviteCodes: [
     {
@@ -204,6 +207,10 @@ export function loadState(): AppState {
     return {
       ...DEFAULT_STATE,
       ...parsed,
+      currentUser: parsed.currentUser?.cloudAccount || parsed.currentUser?.role === 'chapter_representative'
+        || (parsed.currentUser?.role === 'admin' && isCloudConfigured)
+        || (parsed.currentUser?.role === 'student' && parsed.currentUser.id.startsWith('stu-'))
+        ? null : parsed.currentUser ?? null,
       ...(materials ? { materials } : {}),
       settings: { ...DEFAULT_STATE.settings, ...parsed.settings },
     };
@@ -214,7 +221,8 @@ export function loadState(): AppState {
 
 export function saveState(state: AppState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const currentUser = state.currentUser?.cloudAccount ? null : state.currentUser;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, currentUser }));
   } catch {
     // Ignore quota errors in demo mode
   }

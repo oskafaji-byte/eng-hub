@@ -1,0 +1,849 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarDays, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
+import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
+import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
+import './academic-planning.css';
+
+function MatrixViewport({ children, title, lang }: { children: ReactNode; title: string; lang: Lang }) {
+  const [fit, setFit] = useState(false);
+  const [scale, setScale] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
+  const matrix = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!fit) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFit(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [fit]);
+
+  useEffect(() => {
+    if (!fit || !viewport.current || !matrix.current) return;
+    const container = viewport.current;
+    const content = matrix.current;
+    const resize = () => setScale(Math.min(1, (container.clientWidth - 4) / Math.max(1, content.offsetWidth)));
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    observer.observe(content);
+    resize();
+    return () => observer.disconnect();
+  }, [fit]);
+
+  const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
+
+  return <div className="academic-matrix-frame" data-fullscreen={fit || undefined} role={fit ? 'dialog' : undefined} aria-modal={fit || undefined} aria-label={fit ? title : undefined}>
+    {fit ? (
+      <div className="academic-matrix-fullscreen-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button className="btn btn-icon" type="button" aria-label={lang === 'ar' ? 'رجوع' : 'Back'} onClick={() => setFit(false)}>
+            <BackIcon size={18} />
+          </button>
+          <strong>{title}</strong>
+        </div>
+        <button className="btn btn-icon" type="button" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setFit(false)}>
+          <X size={18} />
+        </button>
+      </div>
+    ) : (
+      <button className="btn" type="button" aria-pressed={fit} onClick={() => setFit(true)}>
+        <Maximize2 size={15} /> {lang === 'ar' ? 'احتواء على الشاشة' : 'Fit to screen'}
+      </button>
+    )}
+    <div ref={viewport} className="academic-matrix-scroll" tabIndex={0} role="region" aria-label={title}>
+      <div ref={matrix} className="academic-matrix-size" data-fit={fit} style={{ zoom: fit ? scale : 1 }}>
+        {children}
+      </div>
+    </div>
+  </div>;
+}
+
+type LessonKind = 'lecture' | 'lab' | 'tutorial' | 'exam';
+type Lesson = {
+  id: string; stage: number; weekday: number; subject: string; instructor: string;
+  room: string; kind: LessonKind; starts_at: string; ends_at: string;
+  exam_date: string | null;
+};
+type Seat = { student_name: string; stage: number; room: string; row_number: number; seat_number: number };
+type AssignedSeat = Seat & { id: string; lookup_code: string };
+type Entry = Lesson | AssignedSeat;
+type RoomLayout = { room: string; room_key: string; row_count: number; column_count: number };
+
+const days = {
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+const kinds = {
+  lecture: { ar: 'محاضرة', en: 'Lecture' },
+  lab: { ar: 'مختبر', en: 'Lab' },
+  tutorial: { ar: 'تمارين', en: 'Tutorial' },
+  exam: { ar: 'امتحان', en: 'Exam' },
+} as const;
+const roomKey = (name: string) => name.trim().toLowerCase();
+
+export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], onSaveSettings }: {
+  section: 'schedule' | 'rooms'; lang: Lang; settings: PlatformSettings; user: UserProfile;
+  courseSubjects?: Subject[]; onSaveSettings?: (next: PlatformSettings) => void;
+}) {
+  const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  const stages = settings.activeStages;
+  const stageNames = t(lang).stageNames;
+  const defaultStage = stages.includes(user.stage) ? user.stage : stages[0] ?? user.stage;
+  const mayEdit = user.role === 'admin' && Boolean(user.cloudAccount) && !user.temporaryPassword;
+  const schedule = section === 'schedule';
+  const [stage, setStage] = useState(defaultStage);
+  const [selectedDays, setSelectedDays] = useState<Set<number> | null>(null);
+  const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
+  const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
+  const exams = scheduleMode === 'exams';
+  const [room, setRoom] = useState('');
+  const [rosterQuery, setRosterQuery] = useState('');
+  const [layouts, setLayouts] = useState<RoomLayout[]>([]);
+  const [layoutEditor, setLayoutEditor] = useState<RoomLayout | 'new' | null>(null);
+  const [seatPosition, setSeatPosition] = useState<{ row: number; column: number } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ lessons: WorkbookLesson[]; problems: WorkbookProblem[] } | null>(null);
+  const [roomPreview, setRoomPreview] = useState<Awaited<ReturnType<typeof parseRoomWorkbook>> | null>(null);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [seats, setSeats] = useState<AssignedSeat[]>([]);
+  const [editor, setEditor] = useState<Entry | 'new' | null>(null);
+  const [code, setCode] = useState('');
+  const [seat, setSeat] = useState<Seat | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const editorRef = useRef<HTMLFormElement>(null);
+  const table = schedule ? 'weekly_classes' : 'room_seats';
+
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (!supabase) { setLoadError(true); setLoading(false); return; }
+    if (!schedule && !mayEdit) {
+      try {
+        const query = supabase.from('room_layouts').select('room,room_key,row_count,column_count').order('room');
+        const result = await (signal ? query.abortSignal(signal) : query);
+        if (signal?.aborted) return;
+        if (result.error) throw result.error;
+        setLayouts(result.data);
+        setLoadError(false);
+      } catch {
+        if (!signal?.aborted) setLoadError(true);
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+      return;
+    }
+    const query = schedule
+      ? supabase.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
+      : supabase.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
+    try {
+      const pageSize = 500;
+      const data = [];
+      query.order('id');
+      if (signal) query.abortSignal(signal);
+      for (let offset = 0; ; offset += pageSize) {
+        const page = await query.range(offset, offset + pageSize - 1);
+        if (signal?.aborted) return;
+        if (page.error) throw page.error;
+        data.push(...page.data);
+        if (page.data.length < pageSize) break;
+      }
+      setLoadError(false);
+      if (schedule) setLessons(data as Lesson[]);
+      else {
+        const layoutQuery = supabase.from('room_layouts').select('*').order('room');
+        const result = await (signal ? layoutQuery.abortSignal(signal) : layoutQuery);
+        if (signal?.aborted) return;
+        if (result.error) throw result.error;
+        setSeats(data as AssignedSeat[]);
+        setLayouts(result.data as RoomLayout[]);
+      }
+    } catch {
+      if (!signal?.aborted) setLoadError(true);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [schedule, mayEdit, stage]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    const update = () => void refresh(controller.signal);
+    update();
+    if (!schedule) return () => controller.abort();
+    window.addEventListener('focus', update);
+    const timer = window.setInterval(() => { if (!document.hidden) update(); }, 30000);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', update);
+      window.clearInterval(timer);
+    };
+  }, [refresh, schedule]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editorRef.current?.querySelector('input')?.focus();
+  }, [editor]);
+
+  const editLesson = editor && editor !== 'new' && 'weekday' in editor ? editor : null;
+  const editSeat = editor && editor !== 'new' && 'lookup_code' in editor ? editor : null;
+  const openEditor = (entry: Entry | 'new') => { setMessage(null); setSeatPosition(null); setLayoutEditor(null); setEditor(entry); };
+
+  async function saveLayout(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !mayEdit || !layoutEditor || pending) return;
+    const fields = new FormData(event.currentTarget);
+    const roomName = String(fields.get('room') ?? '').trim();
+    if (!roomName) return;
+    const dimensions = { row_count: Number(fields.get('rows')), column_count: Number(fields.get('columns')) };
+    setPending(true);
+    setMessage(null);
+    try {
+      const result = layoutEditor === 'new'
+        ? await supabase.from('room_layouts').insert({ room: roomName, ...dimensions }).select('room_key').single()
+        : await supabase.from('room_layouts').update(dimensions).eq('room_key', layoutEditor.room_key).select('room_key').single();
+      if (result.error) {
+        const text = result.error.code === '23514' ? label('الأبعاد الجديدة تستبعد مقاعد مخصّصة. انقلها أولًا.', 'Move assigned seats outside the new dimensions first.')
+          : result.error.code === '23505' ? label('هذه القاعة موجودة بالفعل.', 'This room already exists.')
+            : label('تعذّر حفظ تصميم القاعة.', 'Could not save the room layout.');
+        setMessage({ error: true, text });
+        return;
+      }
+      setRoom(result.data.room_key);
+      setRoomPreview(null);
+      setLayoutEditor(null);
+      setMessage({ text: label('تم حفظ تصميم القاعة.', 'Room layout saved.') });
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('تعذّر حفظ تصميم القاعة.', 'Could not save the room layout.') });
+    } finally { setPending(false); }
+  }
+
+  function downloadWorkbook(workbook: Blob, filename: string) {
+    const url = URL.createObjectURL(workbook);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadTemplate() {
+    downloadWorkbook(createPlanningTemplate(exams), exams ? 'EngHub-Exam-Template.xlsx' : 'EngHub-Timetable-Template.xlsx');
+  }
+
+  async function previewRoomWorkbook(file: File) {
+    setRoomPreview(null);
+    setMessage(null);
+    setPending(true);
+    try {
+      const result = await parseRoomWorkbook(file);
+      if (!result.seats.length && !result.problems.length) {
+        setMessage({ error: true, text: label('أدخل بيانات الطلاب ابتداءً من الصف الثاني في ملف Excel.', 'Enter student data starting on row two.') });
+        return;
+      }
+      setRoomPreview(result);
+    } catch {
+      setMessage({ error: true, text: label('تعذّرت قراءة الملف. استخدم قالب القاعة واترك رؤوس الأعمدة كما هي.', 'Could not read the file. Use the room template and keep its headers unchanged.') });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function importRoomSeats() {
+    if (!supabase || !mayEdit || pending || !plan || !roomPreview?.seats.length || roomProblems.length) return;
+    setPending(true);
+    setMessage(null);
+    const records = roomPreview.seats.map(({ student_name, stage, row_number, seat_number }) => ({
+      student_name, stage, row_number, seat_number, room: plan.room,
+    }));
+    try {
+      const { error } = await supabase.from('room_seats').insert(records);
+      if (error) {
+        setMessage({ error: true, text: label('تعذّر الاستيراد. تحقّق من أبعاد القاعة والمقاعد المشغولة. لم تُحفظ أي مقاعد من الملف.', 'Import failed. Check the room dimensions and occupied seats. No seats from the file were saved.') });
+        await refresh();
+        return;
+      }
+      setRoomPreview(null);
+      setMessage({ text: label(`تم استيراد ${records.length} مقعدًا.`, `${records.length} seats imported.`) });
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('انقطع الاتصال. تحقّق من القاعة قبل إعادة الاستيراد.', 'Connection interrupted. Check the room before retrying.') });
+      await refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function previewWorkbook(file: File) {
+    setPending(true);
+    setImportPreview(null);
+    setMessage(null);
+    try {
+      const result = await parsePlanningWorkbook(file, exams);
+      if (!result.lessons.length && !result.problems.length) throw new Error('empty');
+      setImportPreview(result);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      const text = reason === 'empty' ? label('النموذج فارغ. أدخل البيانات ابتداءً من الصف الثاني.', 'Enter data starting on row two.')
+        : reason === 'size' ? label('الحد الأعلى 300 سجل و4 ميغابايت لكل ملف.', 'The limit is 300 entries and 4 MB per file.')
+          : label('تعذّرت قراءة الملف. استخدم نموذج Excel الخاص بهذا الجدول وأبقِ العناوين كما هي.', 'Use this timetable’s Excel template and keep its headers unchanged.');
+      setMessage({ error: true, text });
+    } finally { setPending(false); }
+  }
+
+  async function importLessons() {
+    if (!supabase || !mayEdit || pending || !importPreview?.lessons.length || importPreview.problems.length) return;
+    setPending(true);
+    setMessage(null);
+    try {
+      const { error } = await supabase.from('weekly_classes').insert(importPreview.lessons.map(lesson => ({ ...lesson, stage })));
+      if (error) {
+        setMessage({ error: true, text: error.code === '23P01'
+          ? label('أُلغي الاستيراد بالكامل بسبب تعارض مع موعد موجود في هذه المرحلة.', 'The import was rolled back because a time overlaps an existing entry for this stage.')
+          : label('تعذّر الاستيراد. لم تُحفظ أي سجلات من الملف.', 'Import failed. No rows from the file were saved.') });
+        return;
+      }
+      setMessage({ text: label(`تم استيراد ${importPreview.lessons.length} سجل.`, `${importPreview.lessons.length} entries imported.`) });
+      setImportPreview(null);
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('انقطع الاتصال. تحقّق من الجدول قبل إعادة المحاولة.', 'Connection interrupted. Check the timetable before retrying.') });
+    } finally { setPending(false); }
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !mayEdit || pending) return;
+    const fields = new FormData(event.currentTarget);
+    const text = (name: string) => String(fields.get(name) ?? '').trim();
+    const examDate = exams ? text('exam_date') : null;
+    const examDay = examDate ? new Date(`${examDate}T00:00:00Z`).getUTCDay() : -1;
+    if (exams && !(examDay >= 0 && examDay <= 6)) {
+      setMessage({ text: label('اختر تاريخ امتحان صحيحاً.', 'Choose a valid exam date.'), error: true });
+      return;
+    }
+    const values = schedule ? {
+      stage, weekday: exams ? examDay : Number(text('weekday')), subject: text('subject'), instructor: text('instructor'),
+      room: text('room'), kind: exams ? 'exam' as const : text('kind') as LessonKind,
+      starts_at: text('starts_at'), ends_at: text('ends_at'), exam_date: examDate,
+    } : {
+      stage: Number(text('stage')), student_name: text('student_name'), room: text('room'),
+      row_number: Number(text('row_number')), seat_number: Number(text('seat_number')),
+    };
+    if (schedule && (!values.subject || values.starts_at! >= values.ends_at!)) {
+      setMessage({ text: label('اكتب اسم المادة وتأكد أن وقت النهاية بعد البداية.', 'Enter a subject and an end time after the start.'), error: true });
+      return;
+    }
+    if (!schedule && (!values.student_name || !values.room)) {
+      setMessage({ text: label('أدخل اسم الطالب والقاعة.', 'Enter the student’s name and room.'), error: true });
+      return;
+    }
+    setPending(true);
+    setMessage(null);
+    try {
+      const id = editLesson?.id ?? editSeat?.id;
+      if (schedule) {
+        const conflictQuery = supabase.from('weekly_classes')
+          .select('id,stage,weekday,exam_date,subject,room,instructor,starts_at,ends_at');
+        const { data: existingEntries, error: checkError } = exams
+          ? await conflictQuery.eq('exam_date', examDate!)
+          : await conflictQuery.is('exam_date', null).eq('weekday', Number(text('weekday')));
+        if (checkError) throw checkError;
+        const normRoom = text('room').toLowerCase();
+        const normInstructor = text('instructor').toLowerCase();
+        const startVal = text('starts_at');
+        const endVal = text('ends_at');
+        for (const item of existingEntries ?? []) {
+          if (item.id === id) continue;
+          const itemStart = item.starts_at.slice(0, 5);
+          const itemEnd = item.ends_at.slice(0, 5);
+          if (!(itemStart < endVal && itemEnd > startVal)) continue;
+          if (item.stage === stage) {
+            setMessage({ error: true, text: label(`تعارض وقت في نفس المرحلة مع «${item.subject}» (${itemStart} – ${itemEnd}).`, `Time overlaps "${item.subject}" (${itemStart} – ${itemEnd}) in this stage.`) });
+            return;
+          }
+          if (normRoom && (item.room ?? '').trim().toLowerCase() === normRoom) {
+            setMessage({ error: true, text: label(`القاعة «${item.room}» محجوزة في هذا الوقت لـ «${item.subject}» (${stageNames[item.stage - 1]}، ${itemStart} – ${itemEnd}).`, `Room "${item.room}" is booked for "${item.subject}" (${stageNames[item.stage - 1]}, ${itemStart} – ${itemEnd}).`) });
+            return;
+          }
+          if (normInstructor && (item.instructor ?? '').trim().toLowerCase() === normInstructor) {
+            setMessage({ error: true, text: label(`التدريسي «${item.instructor}» لديه «${item.subject}» في نفس الوقت (${stageNames[item.stage - 1]}، ${itemStart} – ${itemEnd}).`, `Instructor "${item.instructor}" is teaching "${item.subject}" (${stageNames[item.stage - 1]}, ${itemStart} – ${itemEnd}).`) });
+            return;
+          }
+        }
+      }
+      const result = id
+        ? await supabase.from(table).update(values).eq('id', id).select('id').single()
+        : await supabase.from(table).insert<Partial<Lesson & AssignedSeat>>(values).select('id').single();
+      if (result.error) {
+        const conflict = ['23P01', '23505'].includes(result.error.code);
+        const errMsg = result.error.message ?? '';
+        setMessage({ error: true, text: !schedule && result.error.code === '23514'
+          ? label('المقعد خارج أبعاد القاعة.', 'The seat is outside the room layout.') : conflict
+          ? schedule ? (errMsg.includes('ROOM_CONFLICT')
+            ? label('القاعة محجوزة في هذه الفترة الزمنية.', 'This room is already booked during this time range.')
+            : errMsg.includes('INSTRUCTOR_CONFLICT')
+              ? label('التدريسي مشغول في هذه الفترة الزمنية.', 'This instructor is already scheduled during this time range.')
+              : label('يتعارض هذا الوقت مع حصة في نفس المرحلة.', 'This class overlaps another class for this stage.'))
+            : label('هذا المقعد مخصّص لطالب بالفعل.', 'This seat is already assigned.')
+          : label('تعذّر الحفظ. حاول مرة أخرى.', 'Could not save. Try again.') });
+        return;
+      }
+      if (!schedule) setRoom(roomKey(values.room));
+      setEditor(null);
+      const newCode = !schedule && editSeat && (editSeat.student_name !== values.student_name || editSeat.stage !== values.stage);
+      setMessage({ text: newCode ? label('تم الحفظ وإصدار رمز جديد للطالب.', 'Saved. A new student code was issued.') : label('تم الحفظ.', 'Saved.') });
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('تعذّر الاتصال بالخادم.', 'Could not connect to the server.') });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function remove(entry: Entry) {
+    if (!supabase || !mayEdit || pending || !window.confirm(schedule
+      ? label('تحذف هذه الحصة من الجدول؟', 'Remove this class from the timetable?')
+      : label('تلغي تخصيص هذا المقعد ورمز الاستعلام؟', 'Remove this assignment and revoke its lookup code?'))) return;
+    setPending(true);
+    try {
+      const { error } = await supabase.from(table).delete().eq('id', entry.id).select('id').single();
+      if (error) throw error;
+      if (editor && editor !== 'new' && editor.id === entry.id) setEditor(null);
+      setMessage({ text: label('تم الحذف.', 'Removed.') });
+      await refresh();
+    } catch {
+      setMessage({ error: true, text: label('تعذّر الحذف.', 'Could not remove this entry.') });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function findSeat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || pending) return;
+    setPending(true);
+    setSeat(null);
+    setMessage(null);
+    try {
+      const lookup = code.trim();
+      if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(lookup)) {
+        setMessage({ error: true, text: label('تأكد من نسخ رمز المقعد كاملًا.', 'Enter the complete seat code.') });
+        return;
+      }
+      const { data, error } = await supabase.rpc('enghub_find_room_seat', { seat_code: lookup }).maybeSingle();
+      if (error) throw error;
+      setSeat(data as Seat | null);
+      if (!data) setMessage({ error: true, text: label('لم نعثر على مقعد بهذا الرمز.', 'There is no seat for this code.') });
+    } catch {
+      setMessage({ error: true, text: label('تعذّر الاستعلام عن المقعد.', 'Could not look up the seat.') });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function copyCode(codeToCopy: string) {
+    try {
+      await navigator.clipboard.writeText(codeToCopy);
+      setMessage({ text: label('نُسخ رمز الاستعلام. شاركه مع صاحب المقعد فقط.', 'Code copied. Share it only with the assigned student.') });
+    } catch {
+      setMessage({ error: true, text: label('تعذّر النسخ من المتصفح.', 'The browser could not copy the code.') });
+    }
+  }
+
+  const rooms = new Map(layouts.map(item => [item.room_key, item.room]));
+  const selectedRoom = rooms.has(room) ? room : rooms.keys().next().value;
+  const plan = layouts.find(item => item.room_key === selectedRoom);
+  const roomSeats = seats.filter(item => roomKey(item.room) === selectedRoom);
+  const visibleSeats = roomSeats.filter(item => roomKey(item.student_name).includes(roomKey(rosterQuery)));
+  const seatAt = new Map(roomSeats.map(item => [`${item.row_number}:${item.seat_number}`, item]));
+  const roomColumns = plan ? Array.from({ length: plan.column_count }, (_, index) => index + 1) : [];
+  const roomRows = plan ? Array.from({ length: plan.row_count }, (_, index) => index + 1) : [];
+  const layoutViewer = loading ? <p role="status">{label('جاري تحميل القاعات…', 'Loading rooms…')}</p>
+    : loadError ? null : plan ? <>
+      <div className="academic-toolbar"><label>{label('القاعة', 'Room')}
+        <select className="select" value={selectedRoom} onChange={event => setRoom(event.target.value)}>
+          {[...rooms].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </label></div>
+      <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
+      <MatrixViewport title={label('مخطط القاعة', 'Room layout')} lang={lang}>
+        <table className="academic-matrix academic-room-grid">
+          <thead><tr><th scope="col">{label('الصف', 'Row')}</th>
+            {roomColumns.map(column => <th scope="col" key={column}>{label('عمود', 'Column')} {column}</th>)}
+          </tr></thead>
+          <tbody>{roomRows.map(row => <tr key={row}>
+            <th scope="row">{row}</th>
+            {roomColumns.map(column => <td key={column}><Armchair size={16} aria-hidden="true" /> {row} × {column}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </MatrixViewport>
+    </> : <p>{label('ماكو مخططات قاعات مضافة بعد.', 'No room layouts have been added yet.')}</p>;
+  const roomProblems = roomPreview?.problems.map(problem => ({
+    row: problem.row,
+    text: problem.type === 'formula' ? label('استبدل المعادلة بقيمة ثابتة.', 'Replace the formula with a value.')
+      : label('تحقّق من الاسم والمرحلة والصف والعمود.', 'Check the name, stage, row and column.'),
+  })) ?? [];
+  if (plan && roomPreview) {
+    const positions = new Set<string>();
+    for (const seat of roomPreview.seats) {
+      const position = `${seat.row_number}:${seat.seat_number}`;
+      if (seat.row_number > plan.row_count || seat.seat_number > plan.column_count) {
+        roomProblems.push({ row: seat.sourceRow, text: label('المقعد خارج أبعاد القاعة.', 'The seat is outside the room dimensions.') });
+      } else if (seatAt.has(position) || positions.has(position)) {
+        roomProblems.push({ row: seat.sourceRow, text: label('المقعد مشغول أو مكرر في الملف.', 'The seat is occupied or duplicated in the file.') });
+      }
+      positions.add(position);
+    }
+  }
+  const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
+  const subjects = new Map<string, string>();
+  const subjectAliases = new Map<string, string>();
+  for (const subject of courseSubjects) {
+    if (subject.stage !== stage) continue;
+    const name = lang === 'ar' ? subject.nameAr || subject.nameEn : subject.nameEn || subject.nameAr;
+    if (!name.trim()) continue;
+    const key = roomKey(subject.nameAr.trim() || subject.nameEn);
+    subjects.set(key, name);
+    for (const alias of [subject.nameAr, subject.nameEn]) {
+      if (alias.trim()) subjectAliases.set(roomKey(alias), key);
+    }
+  }
+  const subjectKey = (name: string) => subjectAliases.get(roomKey(name)) ?? roomKey(name);
+  for (const entry of lessons) {
+    if (Boolean(entry.exam_date) !== exams) continue;
+    const key = subjectKey(entry.subject);
+    if (!subjects.has(key)) subjects.set(key, entry.subject);
+  }
+  const subjectOptions = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
+  const adminDays = settings.timetableDays && settings.timetableDays.length > 0 ? settings.timetableDays : [0, 1, 2, 3, 4];
+  const transposed = Boolean(settings.timetableTransposed);
+  const allDayOptions = days[lang].map((name, index) => ({ name, index }));
+  const activeDayOptions = allDayOptions.filter(({ index }) => adminDays.includes(index));
+  const dayOptions = activeDayOptions.length > 0 ? activeDayOptions : allDayOptions;
+  const visibleDays = dayOptions.filter(({ index }) => selectedDays === null || selectedDays.has(index));
+  const defaultDay = visibleDays.length === 1 ? visibleDays[0].index : (dayOptions[0]?.index ?? 0);
+  const filteredLessons = lessons.filter(item => (selectedDays === null ? adminDays.includes(item.weekday) || Boolean(item.exam_date) : selectedDays.has(item.weekday)) &&
+    (selectedSubjects === null || selectedSubjects.has(subjectKey(item.subject))));
+  const weekLessons = filteredLessons.filter(item => !item.exam_date);
+  const datedExams = filteredLessons.filter(item => item.exam_date);
+  const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
+  const orderedSubjects = subjectOptions.filter(([key]) => selectedSubjects === null || selectedSubjects.has(key));
+  const displayExamDate = (value: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+    dateStyle: 'full', timeZone: 'UTC', calendar: 'gregory',
+  }).format(new Date(`${value}T00:00:00Z`));
+  const stageOptions = [...new Set([...stages, defaultStage, ...(editSeat ? [editSeat.stage] : [])])].sort();
+  const stageList = stageOptions.map(num => <option key={num} value={num}>{stageNames[num - 1]}</option>);
+  const HeadingIcon = schedule ? CalendarDays : Armchair;
+
+  const actions = (entry: Entry) => mayEdit && <div className="academic-actions">
+    {'lookup_code' in entry && <button className="btn" type="button" onClick={() => void copyCode(entry.lookup_code)}><Copy size={14} />{label('نسخ الرمز', 'Copy code')}</button>}
+    <button className="btn" type="button" disabled={pending} onClick={() => openEditor(entry)} aria-label={label('تعديل', 'Edit')}><Pencil size={15} /></button>
+    <button className="btn" type="button" disabled={pending} onClick={() => void remove(entry)} aria-label={label('حذف', 'Remove')}><Trash2 size={15} /></button>
+  </div>;
+
+  const lessonCard = (lesson: Lesson) => <article key={lesson.id} className="academic-lesson" data-kind={lesson.kind}>
+    <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
+    <h4>{lesson.subject}</h4><span className="academic-kind">{kinds[lesson.kind][lang]}</span>
+    {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
+    {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
+    {actions(lesson)}
+  </article>;
+
+  return <section className={`academic-planning academic-${section}`}>
+    <header className="academic-header">
+      <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
+        <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
+          ? label('الجدول اليومي', 'Daily timetable') : label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
+        <p>{schedule ? label(`${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · توقيت بغداد`, `${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · Baghdad time`)
+          : mayEdit ? label('تخصيص المقاعد وإدارة رموز الاستعلام', 'Assign seats and manage lookup codes')
+            : label('اعرف قاعتك ومقعدك بالرمز الذي سلّمته لك الإدارة.', 'Find your room and seat with the code provided by administration.')}</p>
+      </div></div>
+      {mayEdit && <button className="btn btn-primary" type="button" disabled={pending || (!schedule && !plan)} onClick={() => openEditor('new')}>
+        <Plus size={17} />{schedule ? exams ? label('إضافة امتحان', 'Add exam') : label('إضافة حصة', 'Add class') : label('تخصيص مقعد', 'Assign seat')}
+      </button>}
+    </header>
+
+    {message && <p className="academic-message" data-error={message.error} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+    {loadError && <p className="academic-message" data-error="true" role="alert">
+      {label('تعذّر تحميل البيانات.', 'Could not load the data.')} <button className="btn" type="button" onClick={() => void refresh()}>{label('إعادة المحاولة', 'Retry')}</button>
+    </p>}
+
+    {layoutEditor && mayEdit && <form className="card academic-editor" onSubmit={saveLayout}>
+      <h3>{label('تصميم القاعة', 'Room layout')}</h3>
+      <fieldset className="academic-fields" disabled={pending}>
+        <label>{label('اسم القاعة', 'Room name')}<input className="input" name="room" maxLength={80} defaultValue={layoutEditor === 'new' ? '' : layoutEditor.room} readOnly={layoutEditor !== 'new'} required /></label>
+        <label>{label('عدد الصفوف', 'Rows')}<input className="input" name="rows" type="number" min={1} max={99} defaultValue={layoutEditor === 'new' ? '' : layoutEditor.row_count} required /></label>
+        <label>{label('عدد الأعمدة', 'Columns')}<input className="input" name="columns" type="number" min={1} max={99} defaultValue={layoutEditor === 'new' ? '' : layoutEditor.column_count} required /></label>
+      </fieldset>
+      <div className="academic-actions"><button type="submit" className="btn btn-primary" disabled={pending}>{label('حفظ التصميم', 'Save layout')}</button><button type="button" className="btn" disabled={pending} onClick={() => setLayoutEditor(null)}>{label('إلغاء', 'Cancel')}</button></div>
+    </form>}
+
+    {editor && mayEdit && <form ref={editorRef} className="card academic-editor" key={editor === 'new' ? 'new' : editor.id} onSubmit={save}>
+      <h3>{editor === 'new' ? schedule ? exams ? label('امتحان جديد', 'New exam') : label('حصة جديدة', 'New class') : label('تخصيص مقعد', 'Assign a seat') : label('تعديل البيانات', 'Edit details')}</h3>
+      <fieldset className="academic-fields" disabled={pending}>
+        {schedule ? <>
+          <label>{label('المادة', 'Subject')}<input className="input" name="subject" list="academic-subject-options" maxLength={120} defaultValue={editLesson?.subject} required /></label>
+          <datalist id="academic-subject-options">{subjectOptions.map(([key, name]) => <option key={key} value={name} />)}</datalist>
+          <label>{label('التدريسي', 'Instructor')}<input className="input" name="instructor" maxLength={120} defaultValue={editLesson?.instructor} /></label>
+          {exams ? <label>{label('تاريخ الامتحان', 'Exam date')}<input className="input" name="exam_date" type="date" defaultValue={editLesson?.exam_date ?? ''} required /></label> : <>
+            <label>{label('اليوم', 'Day')}<select className="select" name="weekday" defaultValue={editLesson?.weekday ?? defaultDay}>{days[lang].map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
+            <label>{label('نوع الحصة', 'Class type')}<select className="select" name="kind" defaultValue={editLesson?.kind ?? 'lecture'}>{(['lecture', 'lab', 'tutorial'] as const).map(id => <option key={id} value={id}>{kinds[id][lang]}</option>)}</select></label>
+          </>}
+          <label>{label('وقت البداية', 'Start time')}<input className="input" name="starts_at" type="time" defaultValue={editLesson?.starts_at.slice(0, 5)} required /></label>
+          <label>{label('وقت النهاية', 'End time')}<input className="input" name="ends_at" type="time" defaultValue={editLesson?.ends_at.slice(0, 5)} required /></label>
+        </> : <>
+          <label>{label('اسم الطالب', 'Student name')}<input className="input" name="student_name" maxLength={120} defaultValue={editSeat?.student_name} required /></label>
+          <label>{label('المرحلة', 'Stage')}<select className="select" name="stage" defaultValue={editSeat?.stage ?? defaultStage}>{stageList}</select></label>
+          <label>{label('رقم الصف', 'Row number')}<input className="input" name="row_number" type="number" min={1} max={99} defaultValue={editSeat?.row_number ?? seatPosition?.row} required /></label>
+          <label>{label('رقم العمود', 'Column number')}<input className="input" name="seat_number" type="number" min={1} max={99} defaultValue={editSeat?.seat_number ?? seatPosition?.column} required /></label>
+        </>}
+        <label>{label('القاعة', 'Room')}{schedule ? <input className="input" name="room" maxLength={80} defaultValue={editLesson?.room} />
+          : <select className="select" name="room" defaultValue={editSeat ? rooms.get(roomKey(editSeat.room)) : plan?.room} required>
+            {layouts.map(item => <option value={item.room} key={item.room_key}>{item.room}</option>)}
+          </select>}</label>
+      </fieldset>
+      <div className="academic-actions"><button type="submit" className="btn btn-primary" disabled={pending}>{label('حفظ', 'Save')}</button><button className="btn" type="button" disabled={pending} onClick={() => setEditor(null)}>{label('إلغاء', 'Cancel')}</button></div>
+    </form>}
+
+    {schedule && <>
+      <div className="academic-days" aria-label={label('نوع الجدول', 'Timetable view')}>
+        {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
+          aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
+            if (mode === scheduleMode) return;
+            if ((mode === 'exams') !== exams) setSelectedSubjects(null);
+            setScheduleMode(mode); setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
+            setEditor(null); setImportPreview(null); setMessage(null);
+          }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
+      </div>
+      <div className="academic-toolbar">
+        <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
+          setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
+        }}>{stageList}</select></label>
+        {mayEdit && scheduleMode === 'weekly' && onSaveSettings && (
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={transposed}
+            onClick={() => onSaveSettings({ ...settings, timetableTransposed: !transposed })}
+          >
+            <ArrowLeftRight size={16} />
+            {transposed ? label('الوضع الافتراضي (المواد صفوف)', 'Default (Subjects as rows)') : label('قلب الجدول (الأيام صفوف)', 'Transpose (Days as rows)')}
+          </button>
+        )}
+      </div>
+      {mayEdit && onSaveSettings && !exams && (
+        <details className="card">
+          <summary style={{ cursor: 'pointer' }}>
+            {label('أيام الجدول الرسمية (إعدادات الأدمن)', 'Official timetable days (Admin)')} · {adminDays.length}
+          </summary>
+          <fieldset style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlockStart: 12, border: 0, padding: 0 }}>
+            <legend style={{ marginBottom: 6, fontWeight: 600 }}>{label('اختر أيام الأسبوع التي تظهر للجميع في الجدول', 'Select which days of the week appear in the timetable')}</legend>
+            {allDayOptions.map(({ name, index }) => {
+              const checked = adminDays.includes(index);
+              return (
+                <label key={index} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      const next = event.target.checked
+                        ? [...adminDays, index].sort((a, b) => a - b)
+                        : adminDays.filter((d) => d !== index);
+                      if (next.length === 0) return;
+                      onSaveSettings({ ...settings, timetableDays: next });
+                    }}
+                  />
+                  {name}
+                </label>
+              );
+            })}
+          </fieldset>
+        </details>
+      )}
+      <details className="card">
+        <summary style={{ cursor: 'pointer' }}>
+          {label('الأيام', 'Days')} · {selectedDays === null ? label('كل الأيام', 'All days') : visibleDays.length}
+        </summary>
+        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12 }}>
+          <legend>{label('الأيام المعروضة في الجدول', 'Days shown in the timetable')}</legend>
+          <label><input type="checkbox" checked={selectedDays === null}
+            onChange={event => setSelectedDays(event.target.checked ? null : new Set())} /> {label('عرض كل الأيام', 'Show all days')}</label>
+          {dayOptions.map(({ name, index }) => <label key={index}>
+            <input type="checkbox" checked={selectedDays === null || selectedDays.has(index)} onChange={event => {
+              const checked = event.target.checked;
+              setSelectedDays(current => {
+                const next = new Set(current ?? dayOptions.map(option => option.index));
+                if (checked) next.add(index);
+                else next.delete(index);
+                return next.size === dayOptions.length ? null : next;
+              });
+            }} /> {name}
+          </label>)}
+        </fieldset>
+      </details>
+      {subjectOptions.length > 0 && <details className="card">
+        <summary style={{ cursor: 'pointer' }}>
+          {label('المواد', 'Subjects')} · {selectedSubjects === null
+            ? label('كل المواد', 'All subjects')
+            : subjectOptions.filter(([key]) => selectedSubjects.has(key)).length}
+        </summary>
+        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12, maxHeight: '15rem', overflowY: 'auto' }}>
+          <legend>{label('المواد المعروضة في الجدول', 'Subjects shown in the timetable')}</legend>
+          <label><input type="checkbox" checked={selectedSubjects === null}
+            onChange={event => setSelectedSubjects(event.target.checked ? null : new Set())} /> {label('عرض كل المواد', 'Show all subjects')}</label>
+          {subjectOptions.map(([key, name]) => <label key={key}>
+            <input type="checkbox" checked={selectedSubjects === null || selectedSubjects.has(key)} onChange={event => {
+              const checked = event.target.checked;
+              setSelectedSubjects(current => {
+                const next = new Set(current ?? subjects.keys());
+                if (checked) next.add(key);
+                else next.delete(key);
+                return subjectOptions.every(([id]) => next.has(id)) ? null : next;
+              });
+            }} /> {name}
+          </label>)}
+        </fieldset>
+      </details>}
+      {mayEdit && <div className="academic-import">
+        <div className="academic-actions">
+          <button className="btn" type="button" disabled={pending} onClick={downloadTemplate}><Download size={16} />{label('تنزيل نموذج Excel', 'Download Excel template')}</button>
+          <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}<input aria-label={label('قراءة ملف Excel', 'Read Excel file')}
+            type="file" accept=".xlsx" disabled={pending} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewWorkbook(file); }} /></label>
+        </div>
+        <small>{label('أدخل البيانات من الصف الثاني. اكتب الأوقات مثل 08:30', 'Start on row 2. Enter times such as 08:30.')}
+          {' · '}{exams ? label('التاريخ مثل 2026-12-08', 'Dates such as 2026-12-08') : label('الأيام من الأحد للسبت، والنوع محاضرة أو مختبر أو تمارين', 'Sunday to Saturday, with Lecture, Lab or Tutorial as type')}</small>
+        {importPreview && <div className="card academic-import-preview">
+          <h3>{label('مراجعة الاستيراد', 'Review import')} · {stageNames[stage - 1]}</h3>
+          <p>{label(`${importPreview.lessons.length} سجل صالح`, `${importPreview.lessons.length} valid entries`)}</p>
+          {importPreview.problems.length > 0 && <ul role="alert">{importPreview.problems.slice(0, 12).map(problem => <li key={`${problem.row}-${problem.type}`}>
+            {label('الصف', 'Row')} {problem.row} · {problem.type === 'formula' ? label('استبدل الصيغة بقيمة.', 'Replace the formula with a value.')
+              : problem.type === 'overlap' ? label('الوقت يتعارض مع سجل آخر في الملف.', 'Time overlaps another entry in the file.') : label('راجع المادة واليوم أو التاريخ والأوقات ونوع الحصة.', 'Check subject, day or date, times, and class type.')}</li>)}</ul>}
+          <ul>{importPreview.lessons.slice(0, 6).map((lesson, index) => <li key={index}>{lesson.subject} · {lesson.exam_date ?? days[lang][lesson.weekday]} · <bdi>{lesson.starts_at}–{lesson.ends_at}</bdi></li>)}</ul>
+          <div className="academic-actions"><button className="btn btn-primary" type="button" disabled={pending || Boolean(importPreview.problems.length) || !importPreview.lessons.length} onClick={() => void importLessons()}>{label('تأكيد الاستيراد', 'Confirm import')}</button>
+            <button className="btn" type="button" disabled={pending} onClick={() => setImportPreview(null)}>{label('إلغاء', 'Cancel')}</button></div>
+        </div>}
+      </div>}
+      {loading ? <p role="status">{label('جارٍ تحميل الجدول…', 'Loading timetable…')}</p> : !loadError &&
+        (!visibleDays.length ? <p className="academic-empty">{label('اختَر يومًا واحدًا على الأقل لعرض الجدول.', 'Select at least one day to view the timetable.')}</p>
+          : exams ? <div className="academic-exams">
+          {examDates.map(date => <section className="academic-day" key={date}>
+            <h3><CalendarDays size={16} />{displayExamDate(date)}</h3>
+            {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
+          </section>)}
+          {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
+        </div> : scheduleMode === 'weekly' ? <MatrixViewport title={transposed ? label('جدول الأيام والمواد', 'Days and subjects matrix') : label('جدول المواد والأيام', 'Subjects and days matrix')} lang={lang}>
+          {transposed ? (
+            <table className="academic-matrix"><thead><tr><th scope="col">{label('اليوم', 'Day')}</th>
+              {orderedSubjects.map(([key, name]) => <th scope="col" key={key}>{name}</th>)}
+            </tr></thead><tbody>
+              {visibleDays.map(({ name, index }) => <tr key={name}><th scope="row" data-today={index === today}>{name}</th>
+                {orderedSubjects.map(([key]) => <td key={key}>
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
+                </td>)}
+              </tr>)}
+              {!orderedSubjects.length && <tr><td colSpan={1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
+            </tbody></table>
+          ) : (
+            <table className="academic-matrix"><thead><tr><th scope="col">{label('المادة', 'Subject')}</th>
+              {visibleDays.map(({ name, index }) => <th scope="col" data-today={index === today} key={name}>{name}</th>)}
+            </tr></thead><tbody>
+              {orderedSubjects.map(([key, name]) => <tr key={key}><th scope="row">{name}</th>
+                {visibleDays.map(({ name, index }) => <td key={name}>
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
+                </td>)}
+              </tr>)}
+              {!orderedSubjects.length && <tr><td colSpan={visibleDays.length + 1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
+            </tbody></table>
+          )}
+        </MatrixViewport> : <div className="academic-week" data-single={visibleDays.length === 1} style={{ '--week-days': Math.max(1, visibleDays.length) } as CSSProperties}>
+          {visibleDays.map(({ name, index }) => <section className="academic-day" key={name}>
+            <h3>{name}{index === today && <span>{label('اليوم', 'Today')}</span>}</h3>
+            {weekLessons.filter(lesson => lesson.weekday === index).map(lessonCard)}
+            {!weekLessons.some(lesson => lesson.weekday === index) && <p className="academic-empty">{label('لا توجد حصص', 'No classes')}</p>}
+          </section>)}
+        </div>)}
+    </>}
+
+    {!schedule && (mayEdit ? loading ? <p role="status">{label('جارٍ تحميل المقاعد…', 'Loading seats…')}</p> : !loadError && <>
+      <div className="academic-actions"><button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor('new'); setMessage(null); }}><Plus size={16} />{label('تصميم قاعة جديدة', 'Create room layout')}</button>
+        {plan && <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor(plan); setMessage(null); }}><Pencil size={16} />{label('تعديل أبعاد القاعة', 'Edit room dimensions')}</button>}
+      </div>
+      {plan ? <>
+        <div className="academic-import">
+          <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>
+          <div className="academic-actions">
+            <button className="btn" type="button" disabled={pending} onClick={() => downloadWorkbook(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
+              <Download size={16} />{label('تنزيل قالب Excel', 'Download Excel template')}
+            </button>
+            <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadWorkbook(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
+              <Download size={16} />{label('تصدير مقاعد القاعة', 'Export room seats')}
+            </button>
+            <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}
+              <input type="file" accept=".xlsx" aria-label={label('قراءة ملف Excel للمقاعد', 'Read seats Excel file')} disabled={pending}
+                onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewRoomWorkbook(file); }} />
+            </label>
+          </div>
+          {roomPreview && <>
+            <p>{label(`معاينة: ${roomPreview.seats.length} مقعدًا.`, `Preview: ${roomPreview.seats.length} seats.` )}</p>
+            <ul>{roomPreview.seats.slice(0, 6).map(item => <li key={item.sourceRow}>
+              {item.student_name} · {stageNames[item.stage - 1]} · {item.row_number} × {item.seat_number}
+            </li>)}</ul>
+            {roomProblems.length > 0 && <ul role="alert">{roomProblems.slice(0, 10).map(problem => <li key={problem.row}>
+              {label(`سطر ${problem.row}: ${problem.text}`, `Row ${problem.row}: ${problem.text}`)}
+            </li>)}</ul>}
+            <div className="academic-actions">
+              <button className="btn btn-primary" type="button" disabled={pending || !roomPreview.seats.length || Boolean(roomProblems.length)} onClick={() => void importRoomSeats()}>
+                {label('تأكيد الاستيراد', 'Confirm import')}
+              </button>
+              <button className="btn" type="button" disabled={pending} onClick={() => setRoomPreview(null)}>{label('إلغاء', 'Cancel')}</button>
+            </div>
+          </>}
+        </div>
+        <div className="academic-toolbar"><label>{label('القاعة', 'Room')}<select className="select" value={selectedRoom} disabled={pending} onChange={event => { setRoom(event.target.value); setRoomPreview(null); }}>
+          {[...rooms].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select></label><label>{label('ابحث باسم الطالب', 'Search by student name')}<input className="input" type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} /></label>
+        <span>{label('مقاعد مخصّصة', 'Assigned')} · {roomSeats.length} / {plan.row_count * plan.column_count}</span></div>
+        <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
+        {rosterQuery.trim() && !visibleSeats.length && <p className="academic-empty">{label('لا توجد أسماء مطابقة.', 'No matching names.')}</p>}
+        <MatrixViewport title={label('مخطط مقاعد القاعة', 'Room seating chart')} lang={lang}>
+          <table className="academic-matrix academic-room-grid"><thead><tr><th scope="col">{label('الصف', 'Row')}</th>
+            {Array.from({ length: plan.column_count }, (_, index) => <th scope="col" key={index}>{label('عمود', 'Column')} {index + 1}</th>)}
+          </tr></thead><tbody>{Array.from({ length: plan.row_count }, (_, rowIndex) => <tr key={rowIndex}>
+            <th scope="row">{rowIndex + 1}</th>
+            {Array.from({ length: plan.column_count }, (_, columnIndex) => {
+              const row = rowIndex + 1;
+              const column = columnIndex + 1;
+              const item = seatAt.get(`${row}:${column}`);
+              const matches = !rosterQuery.trim() || (item && roomKey(item.student_name).includes(roomKey(rosterQuery)));
+              return <td key={column} data-dimmed={!matches}>
+                {item ? <article className="academic-seat"><div className="academic-detail"><Armchair size={17} />{row} · {column}</div>
+                  <h4>{item.student_name}</h4><small>{stageNames[item.stage - 1]}</small>{actions(item)}</article>
+                  : <button className="btn academic-empty-seat" type="button" disabled={pending} onClick={() => { openEditor('new'); setSeatPosition({ row, column }); }}
+                    aria-label={label(`تخصيص الصف ${row} العمود ${column}`, `Assign row ${row} column ${column}`)}><Plus size={14} />{label('فارغ', 'Available')}</button>}
+              </td>;
+            })}
+          </tr>)}</tbody></table>
+        </MatrixViewport>
+      </> : <p className="academic-empty">{label('ماكو مقاعد مخصّصة بعد.', 'No seats have been assigned yet.')}</p>}
+    </> : <>
+      {layoutViewer}
+      <form className="card academic-lookup" onSubmit={findSeat}>
+        <label>{label('رمز المقعد', 'Seat code')}<input className="input" dir="ltr" value={code} maxLength={40} onChange={event => { setCode(event.target.value); setSeat(null); setMessage(null); }} disabled={pending} autoComplete="off" required /></label>
+        <button className="btn btn-primary" type="submit" disabled={pending || !supabase}><Search size={17} />{pending ? label('جارٍ البحث…', 'Searching…') : label('اعرض مقعدي', 'Find my seat')}</button>
+      </form>
+      {seat && <article className="card academic-ticket" aria-live="polite">
+        <h3>{seat.student_name}</h3><small>{stageNames[seat.stage - 1]}</small>
+        <dl><div><dt>{label('القاعة', 'Room')}</dt><dd>{seat.room}</dd></div><div><dt>{label('الصف', 'Row')}</dt><dd>{seat.row_number}</dd></div><div><dt>{label('المقعد', 'Seat')}</dt><dd>{seat.seat_number}</dd></div></dl>
+      </article>}
+    </>)}
+  </section>;
+}

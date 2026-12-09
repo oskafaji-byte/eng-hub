@@ -1,0 +1,29 @@
+{
+  "name": "eng-hub-ai-summary",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["fetch_redirect_error"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "ai": {
+    "binding": "SUMMARY_AI"
+  },
+  "vars": {
+    "R2_PUBLIC_BASE_URL": "https://pub-0d3df587499c4e5599e27d1c2bdc7092.r2.dev",
+    "SUPABASE_URL": "https://rgnxvbioukvckzzvudgi.supabase.co"
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
+  "workflows": [
+    {
+      "name": "eng-hub-ai-summary",
+      "binding": "SUMMARY_WORKFLOW",
+      "class_name": "SummaryWorkflow"
+    }
+  ]
+}

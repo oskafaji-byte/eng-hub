@@ -7,6 +7,8 @@ import {
   FolderPlus,
   GripVertical,
   Image as ImageIcon,
+  LayoutGrid,
+  LayoutList,
   Link as LinkIcon,
   Pencil,
   Search,
@@ -73,6 +75,24 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [materialSearch, setMaterialSearch] = useState('');
   const [subjectFiltersOpen, setSubjectFiltersOpen] = useState(false);
   const [overviewDetailsOpen, setOverviewDetailsOpen] = useState(false);
+  const [compactGrid, setCompactGrid] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('enghub_compact_grid') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleCompactGrid = () => {
+    setCompactGrid((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('enghub_compact_grid', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
   const courseViewRef = useRef<HTMLDivElement>(null);
   const scrollCoursesToTop = () => courseViewRef.current?.closest('.content-scroll')?.scrollTo({ top: 0 });
   const [orderDraft, setOrderDraft] = useState<{ subjectId: string; order: MaterialOrder }>();
@@ -248,6 +268,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const materialOrder = draft ?? savedOrder ?? selectedSubject?.materialOrder;
   const sortMode = materialOrder?.sort ?? 'newest';
   const canSort = currentUser.role === 'admin' && !onlyOffline && Boolean(onSaveMaterialOrder);
+  const canUpload = currentUser.role === 'admin' || currentUser.role === 'contributor';
   const subjectMaterials = useMemo(() => {
     const entries = materials.filter((material) => material.subjectId === selectedSubjectId);
     const rank = new Map(materialOrder?.ids.map((id, index) => [id, index]));
@@ -678,6 +699,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <bdi className="subject-toolbar-size">{formatSize(sizesBySubject.get(selectedSubject.id) ?? 0)}</bdi>
           <button
             type="button"
+            className="btn btn-icon"
+            aria-pressed={compactGrid}
+            aria-label={compactGrid
+              ? (lang === 'ar' ? 'التبديل إلى العرض التفصيلي' : 'Switch to detailed view')
+              : (lang === 'ar' ? 'التبديل إلى العرض الشبكي المختصر (الاسم فقط)' : 'Switch to compact title-only grid')}
+            title={compactGrid
+              ? (lang === 'ar' ? 'عرض تفصيلي' : 'Detailed view')
+              : (lang === 'ar' ? 'عرض مختصر (الاسم فقط)' : 'Compact (Title only)')}
+            onClick={toggleCompactGrid}
+          >
+            {compactGrid ? <LayoutList size={16} /> : <LayoutGrid size={16} />}
+          </button>
+          <button
+            type="button"
             className="btn btn-icon subject-filters-toggle"
             aria-label={lang === 'ar' ? 'البحث والفلاتر' : 'Search and filters'}
             aria-controls="subject-filters"
@@ -728,7 +763,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               ))}
             </select>
           </div>
-          {currentUser.role !== 'student' && (
+          {canUpload && (
             <button
               type="button"
               className="btn btn-primary btn-icon subject-upload-toggle"
@@ -744,7 +779,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
-        {showUpload && renderUploadForm(selectedSubject.id)}
+        {canUpload && showUpload && renderUploadForm(selectedSubject.id)}
 
         {canSort && draft && (
           <div className="material-order-toolbar">
@@ -779,7 +814,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           </div>
         )}
 
-        <div className="grid-cards lecture-grid">
+        <div className={`grid-cards lecture-grid${compactGrid ? ' lecture-grid-compact' : ''}`}>
           {visibleMaterials.length === 0 && (
             <div className="card" style={{ color: 'var(--text-muted)' }}>
               {dict.noMaterials}
@@ -789,9 +824,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             <div
               key={mat.id}
               data-material-id={mat.id}
-              className={`card card-interactive lecture-card${dropTarget === mat.id ? ' material-drop-target' : ''}`}
+              className={`card card-interactive lecture-card${compactGrid ? ' lecture-card-compact' : ''}${dropTarget === mat.id ? ' material-drop-target' : ''}`}
               onClick={() => onOpenMaterial(mat)}
             >
+              {compactGrid ? (
+                <strong className="lecture-card-title" title={mat.title}>{mat.title}</strong>
+              ) : (
+                <>
               <div className="lecture-card-heading">
                   {renderIcon(mat.fileType)}
                   <div>
@@ -899,6 +938,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                     )}
                   </div>
                 )}
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -961,6 +1002,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         <button
           type="button"
           className="btn btn-icon"
+          aria-pressed={compactGrid}
+          aria-label={compactGrid
+            ? (lang === 'ar' ? 'التبديل إلى العرض التفصيلي' : 'Switch to detailed view')
+            : (lang === 'ar' ? 'التبديل إلى العرض الشبكي المختصر (الاسم فقط)' : 'Switch to compact title-only grid')}
+          title={compactGrid
+            ? (lang === 'ar' ? 'عرض تفصيلي' : 'Detailed view')
+            : (lang === 'ar' ? 'عرض مختصر (الاسم فقط)' : 'Compact (Title only)')}
+          onClick={toggleCompactGrid}
+        >
+          {compactGrid ? <LayoutList size={16} /> : <LayoutGrid size={16} />}
+        </button>
+        <button
+          type="button"
+          className="btn btn-icon"
           aria-label={lang === 'ar' ? 'البحث والأحجام' : 'Search and file totals'}
           aria-expanded={overviewDetailsOpen}
           aria-controls="overview-search overview-totals"
@@ -968,7 +1023,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         >
           <SlidersHorizontal size={16} />
         </button>
-        {currentUser.role !== 'student' && subjects.length > 0 && (
+        {canUpload && subjects.length > 0 && (
           <button
             type="button"
             className="btn btn-icon"
@@ -1009,7 +1064,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         )}
       </div>
 
-      {showUpload && renderUploadForm()}
+      {canUpload && showUpload && renderUploadForm()}
 
       {showAddSubject && (
         <form className="card" onSubmit={(event) => void handleSaveSubject(event)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1074,7 +1129,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       {subjectError && <div className="card" role="alert">{subjectError}</div>}
 
       {/* Subjects Grid */}
-      <div className="grid-cards">
+      <div className={`grid-cards${compactGrid ? ' grid-cards-compact' : ''}`}>
         {visibleSubjects.length === 0 && (
           <div className="card" style={{ color: 'var(--text-muted)' }}>
             {dict.noSubjects}
@@ -1082,6 +1137,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         )}
         {visibleSubjects.map((sub) => {
           const count = materials.filter((m) => m.subjectId === sub.id).length;
+          if (compactGrid) {
+            return (
+              <div
+                key={sub.id}
+                className="card card-interactive subject-card-compact"
+                style={{ borderTop: `3px solid ${sub.color}` }}
+                onClick={() => setSelectedSubject(sub)}
+              >
+                <h3 title={lang === 'ar' ? sub.nameAr : sub.nameEn}>
+                  {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                </h3>
+              </div>
+            );
+          }
           return (
             <div
               key={sub.id}
