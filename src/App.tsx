@@ -61,6 +61,7 @@ type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin';
 
 const interfaceFonts = {
   cairo: "'Cairo', system-ui, sans-serif",
+  sultan: "'Sultan Bold Fixed', 'Cairo', system-ui, sans-serif",
   system: "system-ui, 'Cairo', sans-serif",
   tahoma: "Tahoma, 'Cairo', sans-serif",
   arial: "Arial, 'Cairo', sans-serif",
@@ -794,6 +795,7 @@ export function App() {
                       setAppearance(current => ({ ...current, font }));
                     }}>
                       <option value="cairo">{lang === 'ar' ? 'القاهرة' : 'Cairo'}</option>
+                      <option value="sultan">{lang === 'ar' ? 'سلطان (Sultan Bold Fixed)' : 'Sultan Bold Fixed'}</option>
                       <option value="system">{lang === 'ar' ? 'خط النظام' : 'System font'}</option>
                       <option value="tahoma">Tahoma</option>
                       <option value="arial">Arial</option>
