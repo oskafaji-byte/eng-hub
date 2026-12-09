@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Sultan Bold Fixed';
-  src: url('/fonts/Sultan-Bold-Fixed.ttf') format('truetype');
+  src: url('./assets/fonts/Sultan-Bold-Fixed.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: 'Sultan Bold Fixed';
-  src: url('/fonts/Sultan-Bold-Fixed.ttf') format('truetype');
+  src: url('./assets/fonts/Sultan-Bold-Fixed.ttf') format('truetype');
   font-weight: bold;
   font-style: normal;
   font-display: swap;
@@ -218,10 +218,34 @@ button, input, select, textarea {
 
 .content-wrap-wide { max-width: none; }
 
-.appearance-settings summary { cursor: pointer; }
-.appearance-settings-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; padding-block: .5rem; }
-.appearance-settings-controls label { display: grid; gap: .2rem; }
-.appearance-zoom { display: flex; align-items: center; gap: .25rem; }
+.appearance-settings { position: relative; }
+.appearance-settings summary { cursor: pointer; list-style: none; }
+.appearance-settings summary::-webkit-details-marker { display: none; }
+.appearance-settings-controls {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 60;
+  min-width: 240px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 10px;
+}
+.appearance-settings-controls label { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 600; }
+.appearance-zoom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.appearance-zoom .btn { flex: 1; justify-content: center; }
+
+@media (max-width: 768px) {
+  .appearance-settings-controls {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    max-width: calc(100vw - 32px);
+  }
+}
 
 .card {
   background: var(--surface);
