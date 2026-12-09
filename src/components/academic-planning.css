@@ -211,6 +211,36 @@
 .academic-room-grid th:first-child { min-width: 3.5rem; }
 .academic-room-grid td { min-width: 6.5rem; }
 .academic-room-grid td[data-dimmed="true"] { opacity: .45; }
+.academic-seat[data-stage="1"], .academic-stage-badge[data-stage="1"] { --entry-accent: #2563eb; }
+.academic-seat[data-stage="2"], .academic-stage-badge[data-stage="2"] { --entry-accent: #0d9488; }
+.academic-seat[data-stage="3"], .academic-stage-badge[data-stage="3"] { --entry-accent: #d97706; }
+.academic-seat[data-stage="4"], .academic-stage-badge[data-stage="4"] { --entry-accent: #7c3aed; }
+.academic-seat[data-stage="5"], .academic-stage-badge[data-stage="5"] { --entry-accent: #db2777; }
+.academic-seat[data-stage="6"], .academic-stage-badge[data-stage="6"] { --entry-accent: #059669; }
+.academic-stage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.academic-stage-badge {
+  --entry-accent: #0d9488;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--entry-accent) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--entry-accent) 40%, var(--border));
+}
+.academic-stage-badge > i {
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: var(--entry-accent);
+}
 .academic-seat-compact {
   cursor: pointer;
   background: color-mix(in srgb, var(--entry-accent) 12%, var(--surface));

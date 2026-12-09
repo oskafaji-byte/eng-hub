@@ -980,6 +980,20 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           </div>
         )}
         <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
+        {(() => {
+          const roomStages = [...new Set(roomSeats.map((s) => s.stage))].sort((a, b) => a - b);
+          if (roomStages.length <= 1) return null;
+          return (
+            <div className="academic-stage-legend" aria-label={label('دليل ألوان المراحل', 'Stage color legend')}>
+              {roomStages.map((s) => (
+                <span key={s} className="academic-stage-badge" data-stage={s}>
+                  <i aria-hidden="true" />
+                  {stageNames[s - 1]}
+                </span>
+              ))}
+            </div>
+          );
+        })()}
         {rosterQuery.trim() && !visibleSeats.length && <p className="academic-empty">{label('لا توجد أسماء مطابقة.', 'No matching names.')}</p>}
         <MatrixViewport title={label('مخطط مقاعد القاعة', 'Room seating chart')} lang={lang} fit={roomFullscreen} onFitChange={setRoomFullscreen}>
           <table className="academic-matrix academic-room-grid"><thead><tr><th scope="col">{label('الصف', 'Row')}</th>
@@ -992,10 +1006,12 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               const item = seatAt.get(`${row}:${column}`);
               const matches = !rosterQuery.trim() || (item && roomKey(item.student_name).includes(roomKey(rosterQuery)));
               const expanded = item ? expandedSeatIds.has(item.id) : false;
+              const hasMultiStages = new Set(roomSeats.map((s) => s.stage)).size > 1;
               return <td key={column} data-dimmed={!matches}>
                 {item ? (
                   <article
                     className="academic-seat academic-seat-compact"
+                    data-stage={hasMultiStages ? item.stage : undefined}
                     data-expanded={expanded}
                     role="button"
                     tabIndex={0}
