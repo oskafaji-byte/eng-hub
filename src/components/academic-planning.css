@@ -41,6 +41,13 @@
   flex-wrap: wrap;
   gap: .9rem;
 }
+.academic-single-row {
+  gap: .5rem;
+}
+.academic-single-row .btn, .academic-single-row .select {
+  min-height: 2.3rem;
+  padding-block: .35rem;
+}
 .academic-header {
   padding: clamp(1rem, 3vw, 2rem);
   border: 1px solid var(--border);

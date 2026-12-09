@@ -6,8 +6,12 @@ import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
 import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
 import './academic-planning.css';
 
-function MatrixViewport({ children, title, lang }: { children: ReactNode; title: string; lang: Lang }) {
-  const [fit, setFit] = useState(false);
+function MatrixViewport({ children, title, lang, fit: controlledFit, onFitChange }: {
+  children: ReactNode; title: string; lang: Lang; fit?: boolean; onFitChange?: (fit: boolean) => void;
+}) {
+  const [internalFit, setInternalFit] = useState(false);
+  const fit = controlledFit ?? internalFit;
+  const setFit = onFitChange ?? setInternalFit;
   const [scale, setScale] = useState(1);
   const viewport = useRef<HTMLDivElement>(null);
   const matrix = useRef<HTMLDivElement>(null);
@@ -53,11 +57,11 @@ function MatrixViewport({ children, title, lang }: { children: ReactNode; title:
           <X size={18} />
         </button>
       </div>
-    ) : (
+    ) : controlledFit === undefined ? (
       <button className="btn" type="button" aria-pressed={fit} onClick={() => setFit(true)}>
         <Maximize2 size={15} /> {lang === 'ar' ? 'احتواء على الشاشة' : 'Fit to screen'}
       </button>
-    )}
+    ) : null}
     <div ref={viewport} className="academic-matrix-scroll" tabIndex={0} role="region" aria-label={title}>
       <div ref={matrix} className="academic-matrix-size" data-fit={fit} style={{ zoom: fit ? scale : 1 }}>
         {children}
@@ -104,6 +108,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
   const [timetableSettingsOpen, setTimetableSettingsOpen] = useState(false);
+  const [matrixFullscreen, setMatrixFullscreen] = useState(false);
   const exams = scheduleMode === 'exams';
   const [room, setRoom] = useState('');
   const [rosterQuery, setRosterQuery] = useState('');
@@ -616,31 +621,44 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     </form>}
 
     {schedule && <>
-      <div className="academic-days" aria-label={label('نوع الجدول', 'Timetable view')}>
-        {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
-          aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
-            if (mode === scheduleMode) return;
-            if ((mode === 'exams') !== exams) setSelectedSubjects(null);
-            setScheduleMode(mode); setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
-            setEditor(null); setImportPreview(null); setMessage(null);
-          }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
-      </div>
-      <div className="academic-toolbar" style={{ alignItems: 'flex-end' }}>
-        <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
-          setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
-        }}>{stageList}</select></label>
-        <button
-          type="button"
-          className={`btn${timetableSettingsOpen ? ' btn-primary' : ''}`}
-          aria-expanded={timetableSettingsOpen}
-          aria-controls="timetable-settings-panel"
-          aria-label={label('إعدادات الجدول', 'Timetable settings')}
-          title={label('إعدادات الجدول', 'Timetable settings')}
-          onClick={() => setTimetableSettingsOpen((open) => !open)}
-        >
-          <Settings size={17} />
-          <span>{label('إعدادات الجدول', 'Timetable settings')}</span>
-        </button>
+      <div className="academic-toolbar academic-single-row">
+        <div className="academic-days" aria-label={label('نوع الجدول', 'Timetable view')}>
+          {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
+            aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
+              if (mode === scheduleMode) return;
+              if ((mode === 'exams') !== exams) setSelectedSubjects(null);
+              setScheduleMode(mode); setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
+              setEditor(null); setImportPreview(null); setMessage(null);
+            }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
+        </div>
+        <div className="academic-actions" style={{ marginTop: 0 }}>
+          <select className="select" aria-label={label('المرحلة', 'Stage')} style={{ width: 'auto', minWidth: 'max-content' }} value={stage} disabled={pending} onChange={event => {
+            setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
+          }}>{stageList}</select>
+          {scheduleMode === 'weekly' && (
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={matrixFullscreen}
+              title={label('احتواء على الشاشة', 'Fit to screen')}
+              onClick={() => setMatrixFullscreen(true)}
+            >
+              <Maximize2 size={15} />
+              <span>{label('احتواء على الشاشة', 'Fit to screen')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={`btn btn-icon${timetableSettingsOpen ? ' btn-primary' : ''}`}
+            aria-expanded={timetableSettingsOpen}
+            aria-controls="timetable-settings-panel"
+            aria-label={label('إعدادات الجدول', 'Timetable settings')}
+            title={label('إعدادات الجدول', 'Timetable settings')}
+            onClick={() => setTimetableSettingsOpen((open) => !open)}
+          >
+            <Settings size={17} />
+          </button>
+        </div>
       </div>
       {timetableSettingsOpen && (
         <div id="timetable-settings-panel" className="card" style={{ display: 'grid', gap: 12 }}>
@@ -762,7 +780,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
           </section>)}
           {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
-        </div> : scheduleMode === 'weekly' ? <MatrixViewport title={transposed ? label('جدول الأيام والمواد', 'Days and subjects matrix') : label('جدول المواد والأيام', 'Subjects and days matrix')} lang={lang}>
+        </div> : scheduleMode === 'weekly' ? <MatrixViewport title={transposed ? label('جدول الأيام والمواد', 'Days and subjects matrix') : label('جدول المواد والأيام', 'Subjects and days matrix')} lang={lang} fit={matrixFullscreen} onFitChange={setMatrixFullscreen}>
           {transposed ? (
             <table className="academic-matrix"><thead><tr><th scope="col">{label('اليوم', 'Day')}</th>
               {orderedSubjects.map(([key, name]) => <th scope="col" key={key}>{name}</th>)}
