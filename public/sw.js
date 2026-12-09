@@ -1,4 +1,4 @@
-const CACHE_NAME = 'enghub-v7';
+const CACHE_NAME = 'enghub-v8';
 const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
@@ -85,7 +85,8 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(event.request);
         if (cached) return cached;
         const res = await fetch(event.request);
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && !contentType.includes('text/html')) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
