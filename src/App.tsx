@@ -83,6 +83,7 @@ function readAppearance() {
 export function App() {
   const [appearance, setAppearance] = useState(readAppearance);
   useEffect(() => {
+    document.body.style.fontFamily = interfaceFonts[appearance.font];
     try { localStorage.setItem('enghub_appearance', JSON.stringify(appearance)); } catch { /* Storage can be unavailable. */ }
   }, [appearance]);
   const [state, setState] = useState<AppState>(() => loadState());
@@ -557,7 +558,11 @@ export function App() {
 
   return (
     <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
-      style={{ fontFamily: interfaceFonts[appearance.font], '--interface-zoom': appearance.zoom / 100 } as React.CSSProperties}>
+      style={{
+        fontFamily: interfaceFonts[appearance.font],
+        fontSynthesis: appearance.font === 'sultan' ? 'none' : undefined,
+        '--interface-zoom': appearance.zoom / 100,
+      } as React.CSSProperties}>
       {sidebarOpen && <div className="sidebar-scrim" aria-hidden="true" onClick={closeSidebar} />}
       <aside
         id="app-sidebar"

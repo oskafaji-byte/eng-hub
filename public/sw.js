@@ -1,4 +1,4 @@
-const CACHE_NAME = 'enghub-v6';
+const CACHE_NAME = 'enghub-v7';
 const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
