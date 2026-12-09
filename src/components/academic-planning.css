@@ -209,9 +209,21 @@
 }
 .academic-room-front { text-align: center; margin: 0; padding: .55rem; border-radius: .6rem; background: color-mix(in srgb, var(--planning-accent) 12%, var(--surface-2)); font-weight: 700; }
 .academic-room-grid th:first-child { min-width: 3.5rem; }
-.academic-room-grid td { min-width: 9rem; }
+.academic-room-grid td { min-width: 6.5rem; }
 .academic-room-grid td[data-dimmed="true"] { opacity: .45; }
-.academic-empty-seat { width: 100%; justify-content: center; min-height: 3rem; border-style: dashed; }
+.academic-seat-compact {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--entry-accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--entry-accent) 40%, var(--border));
+}
+.academic-seat-compact[data-expanded="false"] {
+  padding: .42rem .55rem;
+}
+.academic-seat-compact[data-expanded="false"] h4 {
+  margin: 0;
+  font-size: .88rem;
+}
+.academic-empty-seat { width: 100%; justify-content: center; min-height: 2.35rem; border-style: dashed; }
 .academic-import { display: grid; gap: .65rem; }
 .academic-import > small { color: var(--text-muted); }
 .academic-file { position: relative; cursor: pointer; }

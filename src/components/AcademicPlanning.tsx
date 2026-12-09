@@ -108,9 +108,18 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
   const [timetableSettingsOpen, setTimetableSettingsOpen] = useState(false);
+  const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [matrixFullscreen, setMatrixFullscreen] = useState(false);
+  const [roomFullscreen, setRoomFullscreen] = useState(false);
   const [expandedLessonIds, setExpandedLessonIds] = useState<Set<string>>(() => new Set());
+  const [expandedSeatIds, setExpandedSeatIds] = useState<Set<string>>(() => new Set());
   const toggleLessonDetails = (id: string) => setExpandedLessonIds((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const toggleSeatDetails = (id: string) => setExpandedSeatIds((current) => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -482,13 +491,25 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const roomRows = plan ? Array.from({ length: plan.row_count }, (_, index) => index + 1) : [];
   const layoutViewer = loading ? <p role="status">{label('جاري تحميل القاعات…', 'Loading rooms…')}</p>
     : loadError ? null : plan ? <>
-      <div className="academic-toolbar"><label>{label('القاعة', 'Room')}
-        <select className="select" value={selectedRoom} onChange={event => setRoom(event.target.value)}>
-          {[...rooms].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-        </select>
-      </label></div>
+      <div className="academic-toolbar academic-single-row">
+        <div className="academic-actions" style={{ marginTop: 0 }}>
+          <select className="select" aria-label={label('القاعة', 'Room')} style={{ width: 'auto', minWidth: 'max-content' }} value={selectedRoom} onChange={event => setRoom(event.target.value)}>
+            {[...rooms].map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={roomFullscreen}
+          title={label('احتواء على الشاشة', 'Fit to screen')}
+          onClick={() => setRoomFullscreen(true)}
+        >
+          <Maximize2 size={15} />
+          <span>{label('احتواء على الشاشة', 'Fit to screen')}</span>
+        </button>
+      </div>
       <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
-      <MatrixViewport title={label('مخطط القاعة', 'Room layout')} lang={lang}>
+      <MatrixViewport title={label('مخطط القاعة', 'Room layout')} lang={lang} fit={roomFullscreen} onFitChange={setRoomFullscreen}>
         <table className="academic-matrix academic-room-grid">
           <thead><tr><th scope="col">{label('الصف', 'Row')}</th>
             {roomColumns.map(column => <th scope="col" key={column}>{label('عمود', 'Column')} {column}</th>)}
@@ -861,25 +882,88 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     </>}
 
     {!schedule && (mayEdit ? loading ? <p role="status">{label('جارٍ تحميل المقاعد…', 'Loading seats…')}</p> : !loadError && <>
-      <div className="academic-actions"><button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor('new'); setMessage(null); }}><Plus size={16} />{label('تصميم قاعة جديدة', 'Create room layout')}</button>
-        {plan && <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor(plan); setMessage(null); }}><Pencil size={16} />{label('تعديل أبعاد القاعة', 'Edit room dimensions')}</button>}
+      <div className="academic-toolbar academic-single-row">
+        <div className="academic-actions" style={{ marginTop: 0 }}>
+          {plan && (
+            <>
+              <select className="select" aria-label={label('القاعة', 'Room')} style={{ width: 'auto', minWidth: 'max-content' }} value={selectedRoom} disabled={pending} onChange={event => { setRoom(event.target.value); setRoomPreview(null); }}>
+                {[...rooms].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+              <input
+                className="input"
+                type="search"
+                style={{ width: 'min(13rem, 42vw)' }}
+                aria-label={label('ابحث باسم الطالب', 'Search by student name')}
+                placeholder={label('ابحث باسم الطالب', 'Search by student name')}
+                value={rosterQuery}
+                onChange={event => setRosterQuery(event.target.value)}
+              />
+              <span className="badge" style={{ background: 'var(--surface-2)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                {roomSeats.length} / {plan.row_count * plan.column_count}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="academic-actions" style={{ marginTop: 0 }}>
+          {plan && (
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={roomFullscreen}
+              title={label('احتواء على الشاشة', 'Fit to screen')}
+              onClick={() => setRoomFullscreen(true)}
+            >
+              <Maximize2 size={15} />
+              <span>{label('احتواء على الشاشة', 'Fit to screen')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={`btn btn-icon${roomSettingsOpen ? ' btn-primary' : ''}`}
+            aria-expanded={roomSettingsOpen}
+            aria-controls="room-settings-panel"
+            aria-label={label('إعدادات القاعات', 'Room settings')}
+            title={label('إعدادات القاعات', 'Room settings')}
+            onClick={() => setRoomSettingsOpen((open) => !open)}
+          >
+            <Settings size={17} />
+          </button>
+        </div>
       </div>
-      {plan ? <>
-        <div className="academic-import">
-          <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>
-          <div className="academic-actions">
-            <button className="btn" type="button" disabled={pending} onClick={() => downloadWorkbook(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
-              <Download size={16} />{label('تنزيل قالب Excel', 'Download Excel template')}
+      {roomSettingsOpen && (
+        <div id="room-settings-panel" className="card" style={{ display: 'grid', gap: 12 }}>
+          <div className="academic-actions" style={{ marginTop: 0 }}>
+            <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor('new'); setMessage(null); }}>
+              <Plus size={16} />{label('تصميم قاعة جديدة', 'Create room layout')}
             </button>
-            <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadWorkbook(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
-              <Download size={16} />{label('تصدير مقاعد القاعة', 'Export room seats')}
-            </button>
-            <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}
-              <input type="file" accept=".xlsx" aria-label={label('قراءة ملف Excel للمقاعد', 'Read seats Excel file')} disabled={pending}
-                onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewRoomWorkbook(file); }} />
-            </label>
+            {plan && (
+              <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor(plan); setMessage(null); }}>
+                <Pencil size={16} />{label('تعديل أبعاد القاعة', 'Edit room dimensions')}
+              </button>
+            )}
           </div>
-          {roomPreview && <>
+          {plan && (
+            <div className="academic-import">
+              <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>
+              <div className="academic-actions" style={{ marginTop: 0 }}>
+                <button className="btn" type="button" disabled={pending} onClick={() => downloadWorkbook(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
+                  <Download size={16} />{label('تنزيل قالب Excel', 'Download Excel template')}
+                </button>
+                <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadWorkbook(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
+                  <Download size={16} />{label('تصدير مقاعد القاعة', 'Export room seats')}
+                </button>
+                <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}
+                  <input type="file" accept=".xlsx" aria-label={label('قراءة ملف Excel للمقاعد', 'Read seats Excel file')} disabled={pending}
+                    onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewRoomWorkbook(file); }} />
+                </label>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {plan ? <>
+        {roomPreview && (
+          <div className="card academic-import-preview">
             <p>{label(`معاينة: ${roomPreview.seats.length} مقعدًا.`, `Preview: ${roomPreview.seats.length} seats.` )}</p>
             <ul>{roomPreview.seats.slice(0, 6).map(item => <li key={item.sourceRow}>
               {item.student_name} · {stageNames[item.stage - 1]} · {item.row_number} × {item.seat_number}
@@ -893,15 +977,11 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               </button>
               <button className="btn" type="button" disabled={pending} onClick={() => setRoomPreview(null)}>{label('إلغاء', 'Cancel')}</button>
             </div>
-          </>}
-        </div>
-        <div className="academic-toolbar"><label>{label('القاعة', 'Room')}<select className="select" value={selectedRoom} disabled={pending} onChange={event => { setRoom(event.target.value); setRoomPreview(null); }}>
-          {[...rooms].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select></label><label>{label('ابحث باسم الطالب', 'Search by student name')}<input className="input" type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} /></label>
-        <span>{label('مقاعد مخصّصة', 'Assigned')} · {roomSeats.length} / {plan.row_count * plan.column_count}</span></div>
+          </div>
+        )}
         <p className="academic-room-front">{label('مقدمة القاعة', 'Front of room')}</p>
         {rosterQuery.trim() && !visibleSeats.length && <p className="academic-empty">{label('لا توجد أسماء مطابقة.', 'No matching names.')}</p>}
-        <MatrixViewport title={label('مخطط مقاعد القاعة', 'Room seating chart')} lang={lang}>
+        <MatrixViewport title={label('مخطط مقاعد القاعة', 'Room seating chart')} lang={lang} fit={roomFullscreen} onFitChange={setRoomFullscreen}>
           <table className="academic-matrix academic-room-grid"><thead><tr><th scope="col">{label('الصف', 'Row')}</th>
             {Array.from({ length: plan.column_count }, (_, index) => <th scope="col" key={index}>{label('عمود', 'Column')} {index + 1}</th>)}
           </tr></thead><tbody>{Array.from({ length: plan.row_count }, (_, rowIndex) => <tr key={rowIndex}>
@@ -911,11 +991,37 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               const column = columnIndex + 1;
               const item = seatAt.get(`${row}:${column}`);
               const matches = !rosterQuery.trim() || (item && roomKey(item.student_name).includes(roomKey(rosterQuery)));
+              const expanded = item ? expandedSeatIds.has(item.id) : false;
               return <td key={column} data-dimmed={!matches}>
-                {item ? <article className="academic-seat"><div className="academic-detail"><Armchair size={17} />{row} · {column}</div>
-                  <h4>{item.student_name}</h4><small>{stageNames[item.stage - 1]}</small>{actions(item)}</article>
-                  : <button className="btn academic-empty-seat" type="button" disabled={pending} onClick={() => { openEditor('new'); setSeatPosition({ row, column }); }}
-                    aria-label={label(`تخصيص الصف ${row} العمود ${column}`, `Assign row ${row} column ${column}`)}><Plus size={14} />{label('فارغ', 'Available')}</button>}
+                {item ? (
+                  <article
+                    className="academic-seat academic-seat-compact"
+                    data-expanded={expanded}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={expanded}
+                    title={!expanded ? label('اضغط لعرض التفاصيل', 'Click to view details') : undefined}
+                    onClick={() => toggleSeatDetails(item.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggleSeatDetails(item.id);
+                      }
+                    }}
+                  >
+                    <h4>{item.student_name}</h4>
+                    {expanded && (
+                      <>
+                        <div className="academic-detail"><Armchair size={15} />{row} · {column}</div>
+                        <small>{stageNames[item.stage - 1]}</small>
+                        <div onClick={(event) => event.stopPropagation()}>{actions(item)}</div>
+                      </>
+                    )}
+                  </article>
+                ) : (
+                  <button className="btn academic-empty-seat" type="button" disabled={pending} onClick={() => { openEditor('new'); setSeatPosition({ row, column }); }}
+                    aria-label={label(`تخصيص الصف ${row} العمود ${column}`, `Assign row ${row} column ${column}`)}><Plus size={14} />{label('فارغ', 'Available')}</button>
+                )}
               </td>;
             })}
           </tr>)}</tbody></table>
