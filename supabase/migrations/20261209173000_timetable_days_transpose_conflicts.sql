@@ -27,43 +27,43 @@ declare
   conflict_record record;
 begin
   if norm_room <> '' then
-    select id, stage, subject, starts_at, ends_at into conflict_record
-    from public.weekly_classes w
-    where w.id is distinct from new.id
-      and lower(btrim(w.room)) = norm_room
-      and (
-        (new.exam_date is null and w.exam_date is null and w.weekday = new.weekday)
-        or (new.exam_date is not null and w.exam_date = new.exam_date)
-      )
-      and w.starts_at < new.ends_at
-      and w.ends_at > new.starts_at
-    limit 1;
-
-    if found then
+    for conflict_record in
+      select id, stage, subject, starts_at, ends_at
+      from public.weekly_classes w
+      where w.id is distinct from new.id
+        and lower(btrim(w.room)) = norm_room
+        and (
+          (new.exam_date is null and w.exam_date is null and w.weekday = new.weekday)
+          or (new.exam_date is not null and w.exam_date = new.exam_date)
+        )
+        and w.starts_at < new.ends_at
+        and w.ends_at > new.starts_at
+      limit 1
+    loop
       raise exception 'ROOM_CONFLICT: Room % is already booked for % (stage %, % - %)',
         new.room, conflict_record.subject, conflict_record.stage, conflict_record.starts_at, conflict_record.ends_at
         using errcode = '23P01';
-    end if;
+    end loop;
   end if;
 
   if norm_instructor <> '' then
-    select id, stage, subject, starts_at, ends_at into conflict_record
-    from public.weekly_classes w
-    where w.id is distinct from new.id
-      and lower(btrim(w.instructor)) = norm_instructor
-      and (
-        (new.exam_date is null and w.exam_date is null and w.weekday = new.weekday)
-        or (new.exam_date is not null and w.exam_date = new.exam_date)
-      )
-      and w.starts_at < new.ends_at
-      and w.ends_at > new.starts_at
-    limit 1;
-
-    if found then
+    for conflict_record in
+      select id, stage, subject, starts_at, ends_at
+      from public.weekly_classes w
+      where w.id is distinct from new.id
+        and lower(btrim(w.instructor)) = norm_instructor
+        and (
+          (new.exam_date is null and w.exam_date is null and w.weekday = new.weekday)
+          or (new.exam_date is not null and w.exam_date = new.exam_date)
+        )
+        and w.starts_at < new.ends_at
+        and w.ends_at > new.starts_at
+      limit 1
+    loop
       raise exception 'INSTRUCTOR_CONFLICT: Instructor % is already teaching % (stage %, % - %)',
         new.instructor, conflict_record.subject, conflict_record.stage, conflict_record.starts_at, conflict_record.ends_at
         using errcode = '23P01';
-    end if;
+    end loop;
   end if;
 
   return new;
@@ -74,5 +74,7 @@ drop trigger if exists weekly_classes_check_conflicts on public.weekly_classes;
 create trigger weekly_classes_check_conflicts
   before insert or update on public.weekly_classes
   for each row execute function public.enghub_check_weekly_class_conflicts();
+
+notify pgrst, 'reload schema';
 
 commit;
