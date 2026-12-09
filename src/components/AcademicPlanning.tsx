@@ -109,6 +109,13 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
   const [timetableSettingsOpen, setTimetableSettingsOpen] = useState(false);
   const [matrixFullscreen, setMatrixFullscreen] = useState(false);
+  const [expandedLessonIds, setExpandedLessonIds] = useState<Set<string>>(() => new Set());
+  const toggleLessonDetails = (id: string) => setExpandedLessonIds((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
   const exams = scheduleMode === 'exams';
   const [room, setRoom] = useState('');
   const [rosterQuery, setRosterQuery] = useState('');
@@ -556,13 +563,39 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     <button className="btn" type="button" disabled={pending} onClick={() => void remove(entry)} aria-label={label('حذف', 'Remove')}><Trash2 size={15} /></button>
   </div>;
 
-  const lessonCard = (lesson: Lesson) => <article key={lesson.id} className="academic-lesson" data-kind={lesson.kind}>
-    <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
-    <h4>{lesson.subject}</h4><span className="academic-kind">{kinds[lesson.kind][lang]}</span>
-    {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
-    {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
-    {actions(lesson)}
-  </article>;
+  const lessonCard = (lesson: Lesson, compact = false) => {
+    const expanded = !compact || expandedLessonIds.has(lesson.id);
+    return (
+      <article
+        key={lesson.id}
+        className={`academic-lesson${compact ? ' academic-lesson-compact' : ''}`}
+        data-kind={lesson.kind}
+        data-expanded={compact ? expanded : undefined}
+        role={compact ? 'button' : undefined}
+        tabIndex={compact ? 0 : undefined}
+        aria-expanded={compact ? expanded : undefined}
+        title={compact && !expanded ? label('اضغط لعرض التفاصيل', 'Click to view details') : undefined}
+        onClick={compact ? () => toggleLessonDetails(lesson.id) : undefined}
+        onKeyDown={compact ? (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleLessonDetails(lesson.id);
+          }
+        } : undefined}
+      >
+        <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
+        {expanded && (
+          <>
+            <h4>{lesson.subject}</h4>
+            <span className="academic-kind">{kinds[lesson.kind][lang]}</span>
+            {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
+            {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
+            {mayEdit && <div onClick={(event) => event.stopPropagation()}>{actions(lesson)}</div>}
+          </>
+        )}
+      </article>
+    );
+  };
 
   return <section className={`academic-planning academic-${section}`}>
     <header className="academic-header">
@@ -777,7 +810,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           : exams ? <div className="academic-exams">
           {examDates.map(date => <section className="academic-day" key={date}>
             <h3><CalendarDays size={16} />{displayExamDate(date)}</h3>
-            {datedExams.filter(item => item.exam_date === date).map(lessonCard)}
+            {datedExams.filter(item => item.exam_date === date).map(lesson => lessonCard(lesson))}
           </section>)}
           {!examDates.length && <p className="academic-empty">{label('لا توجد امتحانات لهذه المرحلة.', 'No exams for this stage.')}</p>}
         </div> : scheduleMode === 'weekly' ? <MatrixViewport title={transposed ? label('جدول الأيام والمواد', 'Days and subjects matrix') : label('جدول المواد والأيام', 'Subjects and days matrix')} lang={lang} fit={matrixFullscreen} onFitChange={setMatrixFullscreen}>
@@ -787,7 +820,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             </tr></thead><tbody>
               {visibleDays.map(({ name, index }) => <tr key={name}><th scope="row" data-today={index === today}>{name}</th>
                 {orderedSubjects.map(([key]) => <td key={key}>
-                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lesson => lessonCard(lesson, true))}
                 </td>)}
               </tr>)}
               {!orderedSubjects.length && <tr><td colSpan={1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
@@ -798,7 +831,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             </tr></thead><tbody>
               {orderedSubjects.map(([key, name]) => <tr key={key}><th scope="row">{name}</th>
                 {visibleDays.map(({ name, index }) => <td key={name}>
-                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lessonCard)}
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lesson => lessonCard(lesson, true))}
                 </td>)}
               </tr>)}
               {!orderedSubjects.length && <tr><td colSpan={visibleDays.length + 1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
@@ -807,7 +840,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         </MatrixViewport> : <div className="academic-week" data-single={visibleDays.length === 1} style={{ '--week-days': Math.max(1, visibleDays.length) } as CSSProperties}>
           {visibleDays.map(({ name, index }) => <section className="academic-day" key={name}>
             <h3>{name}{index === today && <span>{label('اليوم', 'Today')}</span>}</h3>
-            {weekLessons.filter(lesson => lesson.weekday === index).map(lessonCard)}
+            {weekLessons.filter(lesson => lesson.weekday === index).map(lesson => lessonCard(lesson))}
             {!weekLessons.some(lesson => lesson.weekday === index) && <p className="academic-empty">{label('لا توجد حصص', 'No classes')}</p>}
           </section>)}
         </div>)}

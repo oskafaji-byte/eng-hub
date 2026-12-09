@@ -191,6 +191,15 @@
 .academic-matrix thead th:first-child { z-index: 2; }
 .academic-matrix td > .academic-lesson h4 { display: none; }
 .academic-matrix td > .academic-lesson { min-width: 7rem; }
+.academic-matrix td > .academic-lesson-compact[data-expanded="false"] {
+  min-width: 0;
+  padding: .42rem .55rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.academic-matrix td > .academic-lesson-compact[data-expanded="true"] {
+  cursor: pointer;
+}
 .academic-room-front { text-align: center; margin: 0; padding: .55rem; border-radius: .6rem; background: color-mix(in srgb, var(--planning-accent) 12%, var(--surface-2)); font-weight: 700; }
 .academic-room-grid th:first-child { min-width: 3.5rem; }
 .academic-room-grid td { min-width: 9rem; }
