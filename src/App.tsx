@@ -72,7 +72,7 @@ function readAppearance() {
     const saved = JSON.parse(localStorage.getItem('enghub_appearance') ?? '{}');
     return {
       font: (Object.hasOwn(interfaceFonts, saved?.font) ? saved.font : 'cairo') as InterfaceFont,
-      zoom: [80, 90, 100, 110, 120, 130].includes(saved?.zoom) ? Number(saved.zoom) : 100,
+      zoom: [50, 60, 70, 80, 90, 100, 110, 120, 130].includes(saved?.zoom) ? Number(saved.zoom) : 100,
     };
   } catch {
     return { font: 'cairo' as InterfaceFont, zoom: 100 };
@@ -800,7 +800,7 @@ export function App() {
                     </select>
                   </label>
                   <div className="appearance-zoom" role="group" aria-label={lang === 'ar' ? 'حجم واجهة البرنامج' : 'Interface zoom'}>
-                    <button className="btn" type="button" disabled={appearance.zoom <= 80} aria-label={lang === 'ar' ? 'تصغير' : 'Zoom out'}
+                    <button className="btn" type="button" disabled={appearance.zoom <= 50} aria-label={lang === 'ar' ? 'تصغير' : 'Zoom out'}
                       onClick={() => setAppearance(current => ({ ...current, zoom: current.zoom - 10 }))}>−</button>
                     <button className="btn" type="button" title={lang === 'ar' ? 'استعادة الحجم الافتراضي' : 'Reset zoom'}
                       onClick={() => setAppearance(current => ({ ...current, zoom: 100 }))}>{appearance.zoom}%</button>
