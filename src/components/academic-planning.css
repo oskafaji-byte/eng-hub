@@ -196,9 +196,16 @@
   padding: .42rem .55rem;
   cursor: pointer;
   white-space: nowrap;
+  background: color-mix(in srgb, var(--entry-accent) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--entry-accent) 45%, var(--border));
+}
+.academic-matrix td > .academic-lesson-compact[data-expanded="false"] .academic-time {
+  color: color-mix(in srgb, var(--entry-accent) 85%, var(--text));
 }
 .academic-matrix td > .academic-lesson-compact[data-expanded="true"] {
   cursor: pointer;
+  background: color-mix(in srgb, var(--entry-accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--entry-accent) 40%, var(--border));
 }
 .academic-room-front { text-align: center; margin: 0; padding: .55rem; border-radius: .6rem; background: color-mix(in srgb, var(--planning-accent) 12%, var(--surface-2)); font-weight: 700; }
 .academic-room-grid th:first-child { min-width: 3.5rem; }
