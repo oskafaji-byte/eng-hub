@@ -655,19 +655,33 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
     {schedule && <>
       <div className="academic-toolbar academic-single-row">
-        <div className="academic-days" aria-label={label('نوع الجدول', 'Timetable view')}>
-          {(['weekly', 'daily', 'exams'] as const).map(mode => <button type="button" className="btn" key={mode}
-            aria-pressed={scheduleMode === mode} disabled={pending} onClick={() => {
+        <div className="academic-actions" style={{ marginTop: 0 }}>
+          <select
+            className="select"
+            aria-label={label('نوع الجدول', 'Timetable view')}
+            style={{ width: 'auto', minWidth: 'max-content' }}
+            value={scheduleMode}
+            disabled={pending}
+            onChange={(event) => {
+              const mode = event.target.value as 'weekly' | 'daily' | 'exams';
               if (mode === scheduleMode) return;
               if ((mode === 'exams') !== exams) setSelectedSubjects(null);
-              setScheduleMode(mode); setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
-              setEditor(null); setImportPreview(null); setMessage(null);
-            }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
-        </div>
-        <div className="academic-actions" style={{ marginTop: 0 }}>
+              setScheduleMode(mode);
+              setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
+              setEditor(null);
+              setImportPreview(null);
+              setMessage(null);
+            }}
+          >
+            <option value="weekly">{label('أسبوعي', 'Weekly')}</option>
+            <option value="daily">{label('يومي', 'Daily')}</option>
+            <option value="exams">{label('امتحانات', 'Exams')}</option>
+          </select>
           <select className="select" aria-label={label('المرحلة', 'Stage')} style={{ width: 'auto', minWidth: 'max-content' }} value={stage} disabled={pending} onChange={event => {
             setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
           }}>{stageList}</select>
+        </div>
+        <div className="academic-actions" style={{ marginTop: 0 }}>
           {scheduleMode === 'weekly' && (
             <button
               type="button"
