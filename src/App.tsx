@@ -61,10 +61,13 @@ type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin';
 
 const interfaceFonts = {
   cairo: "'Cairo', system-ui, sans-serif",
-  sultan: "'Sultan Bold Fixed', 'Cairo', system-ui, sans-serif",
-  system: "system-ui, 'Cairo', sans-serif",
-  tahoma: "Tahoma, 'Cairo', sans-serif",
-  arial: "Arial, 'Cairo', sans-serif",
+  tajawal: "'Tajawal', system-ui, sans-serif",
+  almarai: "'Almarai', system-ui, sans-serif",
+  ibm: "'IBM Plex Sans Arabic', system-ui, sans-serif",
+  kufi: "'Noto Kufi Arabic', system-ui, sans-serif",
+  readex: "'Readex Pro', system-ui, sans-serif",
+  amiri: "'Amiri', serif",
+  system: "system-ui, sans-serif",
 };
 type InterfaceFont = keyof typeof interfaceFonts;
 
@@ -560,7 +563,6 @@ export function App() {
     <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
       style={{
         fontFamily: interfaceFonts[appearance.font],
-        fontSynthesis: appearance.font === 'sultan' ? 'none' : undefined,
         '--interface-zoom': appearance.zoom / 100,
       } as React.CSSProperties}>
       {sidebarOpen && <div className="sidebar-scrim" aria-hidden="true" onClick={closeSidebar} />}
@@ -799,11 +801,14 @@ export function App() {
                       const font = event.target.value as InterfaceFont;
                       setAppearance(current => ({ ...current, font }));
                     }}>
-                      <option value="cairo">{lang === 'ar' ? 'القاهرة' : 'Cairo'}</option>
-                      <option value="sultan">{lang === 'ar' ? 'سلطان (Sultan Bold Fixed)' : 'Sultan Bold Fixed'}</option>
+                      <option value="cairo">{lang === 'ar' ? 'القاهرة (Cairo)' : 'Cairo'}</option>
+                      <option value="tajawal">{lang === 'ar' ? 'تجول (Tajawal)' : 'Tajawal'}</option>
+                      <option value="almarai">{lang === 'ar' ? 'المراعي (Almarai)' : 'Almarai'}</option>
+                      <option value="ibm">{lang === 'ar' ? 'آي بي إم (IBM Plex)' : 'IBM Plex Sans Arabic'}</option>
+                      <option value="kufi">{lang === 'ar' ? 'كوفي (Noto Kufi)' : 'Noto Kufi Arabic'}</option>
+                      <option value="readex">{lang === 'ar' ? 'ريدكس (Readex Pro)' : 'Readex Pro'}</option>
+                      <option value="amiri">{lang === 'ar' ? 'أميري (Amiri)' : 'Amiri'}</option>
                       <option value="system">{lang === 'ar' ? 'خط النظام' : 'System font'}</option>
-                      <option value="tahoma">Tahoma</option>
-                      <option value="arial">Arial</option>
                     </select>
                   </label>
                   <div className="appearance-zoom" role="group" aria-label={lang === 'ar' ? 'حجم واجهة البرنامج' : 'Interface zoom'}>
