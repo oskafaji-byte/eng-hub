@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarDays, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarDays, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
@@ -103,6 +103,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const [selectedDays, setSelectedDays] = useState<Set<number> | null>(null);
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
+  const [timetableSettingsOpen, setTimetableSettingsOpen] = useState(false);
   const exams = scheduleMode === 'exams';
   const [room, setRoom] = useState('');
   const [rosterQuery, setRosterQuery] = useState('');
@@ -624,104 +625,125 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             setEditor(null); setImportPreview(null); setMessage(null);
           }}>{mode === 'weekly' ? label('أسبوعي', 'Weekly') : mode === 'daily' ? label('يومي', 'Daily') : label('امتحانات', 'Exams')}</button>)}
       </div>
-      <div className="academic-toolbar">
+      <div className="academic-toolbar" style={{ alignItems: 'flex-end' }}>
         <label>{label('المرحلة', 'Stage')}<select className="select" value={stage} disabled={pending} onChange={event => {
           setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
         }}>{stageList}</select></label>
-        {mayEdit && scheduleMode === 'weekly' && onSaveSettings && (
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={transposed}
-            onClick={() => onSaveSettings({ ...settings, timetableTransposed: !transposed })}
-          >
-            <ArrowLeftRight size={16} />
-            {transposed ? label('الوضع الافتراضي (المواد صفوف)', 'Default (Subjects as rows)') : label('قلب الجدول (الأيام صفوف)', 'Transpose (Days as rows)')}
-          </button>
-        )}
+        <button
+          type="button"
+          className={`btn${timetableSettingsOpen ? ' btn-primary' : ''}`}
+          aria-expanded={timetableSettingsOpen}
+          aria-controls="timetable-settings-panel"
+          aria-label={label('إعدادات الجدول', 'Timetable settings')}
+          title={label('إعدادات الجدول', 'Timetable settings')}
+          onClick={() => setTimetableSettingsOpen((open) => !open)}
+        >
+          <Settings size={17} />
+          <span>{label('إعدادات الجدول', 'Timetable settings')}</span>
+        </button>
       </div>
-      {mayEdit && onSaveSettings && !exams && (
-        <details className="card">
-          <summary style={{ cursor: 'pointer' }}>
-            {label('أيام الجدول الرسمية (إعدادات الأدمن)', 'Official timetable days (Admin)')} · {adminDays.length}
-          </summary>
-          <fieldset style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlockStart: 12, border: 0, padding: 0 }}>
-            <legend style={{ marginBottom: 6, fontWeight: 600 }}>{label('اختر أيام الأسبوع التي تظهر للجميع في الجدول', 'Select which days of the week appear in the timetable')}</legend>
-            {allDayOptions.map(({ name, index }) => {
-              const checked = adminDays.includes(index);
-              return (
-                <label key={index} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) => {
-                      const next = event.target.checked
-                        ? [...adminDays, index].sort((a, b) => a - b)
-                        : adminDays.filter((d) => d !== index);
-                      if (next.length === 0) return;
-                      onSaveSettings({ ...settings, timetableDays: next });
-                    }}
-                  />
-                  {name}
-                </label>
-              );
-            })}
-          </fieldset>
-        </details>
-      )}
-      <details className="card">
-        <summary style={{ cursor: 'pointer' }}>
-          {label('الأيام', 'Days')} · {selectedDays === null ? label('كل الأيام', 'All days') : visibleDays.length}
-        </summary>
-        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12 }}>
-          <legend>{label('الأيام المعروضة في الجدول', 'Days shown in the timetable')}</legend>
-          <label><input type="checkbox" checked={selectedDays === null}
-            onChange={event => setSelectedDays(event.target.checked ? null : new Set())} /> {label('عرض كل الأيام', 'Show all days')}</label>
-          {dayOptions.map(({ name, index }) => <label key={index}>
-            <input type="checkbox" checked={selectedDays === null || selectedDays.has(index)} onChange={event => {
-              const checked = event.target.checked;
-              setSelectedDays(current => {
-                const next = new Set(current ?? dayOptions.map(option => option.index));
-                if (checked) next.add(index);
-                else next.delete(index);
-                return next.size === dayOptions.length ? null : next;
-              });
-            }} /> {name}
-          </label>)}
-        </fieldset>
-      </details>
-      {subjectOptions.length > 0 && <details className="card">
-        <summary style={{ cursor: 'pointer' }}>
-          {label('المواد', 'Subjects')} · {selectedSubjects === null
-            ? label('كل المواد', 'All subjects')
-            : subjectOptions.filter(([key]) => selectedSubjects.has(key)).length}
-        </summary>
-        <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12, maxHeight: '15rem', overflowY: 'auto' }}>
-          <legend>{label('المواد المعروضة في الجدول', 'Subjects shown in the timetable')}</legend>
-          <label><input type="checkbox" checked={selectedSubjects === null}
-            onChange={event => setSelectedSubjects(event.target.checked ? null : new Set())} /> {label('عرض كل المواد', 'Show all subjects')}</label>
-          {subjectOptions.map(([key, name]) => <label key={key}>
-            <input type="checkbox" checked={selectedSubjects === null || selectedSubjects.has(key)} onChange={event => {
-              const checked = event.target.checked;
-              setSelectedSubjects(current => {
-                const next = new Set(current ?? subjects.keys());
-                if (checked) next.add(key);
-                else next.delete(key);
-                return subjectOptions.every(([id]) => next.has(id)) ? null : next;
-              });
-            }} /> {name}
-          </label>)}
-        </fieldset>
-      </details>}
-      {mayEdit && <div className="academic-import">
-        <div className="academic-actions">
-          <button className="btn" type="button" disabled={pending} onClick={downloadTemplate}><Download size={16} />{label('تنزيل نموذج Excel', 'Download Excel template')}</button>
-          <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}<input aria-label={label('قراءة ملف Excel', 'Read Excel file')}
-            type="file" accept=".xlsx" disabled={pending} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewWorkbook(file); }} /></label>
+      {timetableSettingsOpen && (
+        <div id="timetable-settings-panel" className="card" style={{ display: 'grid', gap: 12 }}>
+          {mayEdit && scheduleMode === 'weekly' && onSaveSettings && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span style={{ fontWeight: 600 }}>{label('اتجاه عرض الجدول الأسبوعي', 'Weekly timetable orientation')}</span>
+              <button
+                type="button"
+                className="btn"
+                aria-pressed={transposed}
+                onClick={() => onSaveSettings({ ...settings, timetableTransposed: !transposed })}
+              >
+                <ArrowLeftRight size={16} />
+                {transposed ? label('الوضع الافتراضي (المواد صفوف)', 'Default (Subjects as rows)') : label('قلب الجدول (الأيام صفوف)', 'Transpose (Days as rows)')}
+              </button>
+            </div>
+          )}
+          {mayEdit && onSaveSettings && !exams && (
+            <details className="card">
+              <summary style={{ cursor: 'pointer' }}>
+                {label('أيام الجدول الرسمية (إعدادات الأدمن)', 'Official timetable days (Admin)')} · {adminDays.length}
+              </summary>
+              <fieldset style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlockStart: 12, border: 0, padding: 0 }}>
+                <legend style={{ marginBottom: 6, fontWeight: 600 }}>{label('اختر أيام الأسبوع التي تظهر للجميع في الجدول', 'Select which days of the week appear in the timetable')}</legend>
+                {allDayOptions.map(({ name, index }) => {
+                  const checked = adminDays.includes(index);
+                  return (
+                    <label key={index} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(event) => {
+                          const next = event.target.checked
+                            ? [...adminDays, index].sort((a, b) => a - b)
+                            : adminDays.filter((d) => d !== index);
+                          if (next.length === 0) return;
+                          onSaveSettings({ ...settings, timetableDays: next });
+                        }}
+                      />
+                      {name}
+                    </label>
+                  );
+                })}
+              </fieldset>
+            </details>
+          )}
+          <details className="card">
+            <summary style={{ cursor: 'pointer' }}>
+              {label('الأيام', 'Days')} · {selectedDays === null ? label('كل الأيام', 'All days') : visibleDays.length}
+            </summary>
+            <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12 }}>
+              <legend>{label('الأيام المعروضة في الجدول', 'Days shown in the timetable')}</legend>
+              <label><input type="checkbox" checked={selectedDays === null}
+                onChange={event => setSelectedDays(event.target.checked ? null : new Set())} /> {label('عرض كل الأيام', 'Show all days')}</label>
+              {dayOptions.map(({ name, index }) => <label key={index}>
+                <input type="checkbox" checked={selectedDays === null || selectedDays.has(index)} onChange={event => {
+                  const checked = event.target.checked;
+                  setSelectedDays(current => {
+                    const next = new Set(current ?? dayOptions.map(option => option.index));
+                    if (checked) next.add(index);
+                    else next.delete(index);
+                    return next.size === dayOptions.length ? null : next;
+                  });
+                }} /> {name}
+              </label>)}
+            </fieldset>
+          </details>
+          {subjectOptions.length > 0 && <details className="card">
+            <summary style={{ cursor: 'pointer' }}>
+              {label('المواد', 'Subjects')} · {selectedSubjects === null
+                ? label('كل المواد', 'All subjects')
+                : subjectOptions.filter(([key]) => selectedSubjects.has(key)).length}
+            </summary>
+            <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12, maxHeight: '15rem', overflowY: 'auto' }}>
+              <legend>{label('المواد المعروضة في الجدول', 'Subjects shown in the timetable')}</legend>
+              <label><input type="checkbox" checked={selectedSubjects === null}
+                onChange={event => setSelectedSubjects(event.target.checked ? null : new Set())} /> {label('عرض كل المواد', 'Show all subjects')}</label>
+              {subjectOptions.map(([key, name]) => <label key={key}>
+                <input type="checkbox" checked={selectedSubjects === null || selectedSubjects.has(key)} onChange={event => {
+                  const checked = event.target.checked;
+                  setSelectedSubjects(current => {
+                    const next = new Set(current ?? subjects.keys());
+                    if (checked) next.add(key);
+                    else next.delete(key);
+                    return subjectOptions.every(([id]) => next.has(id)) ? null : next;
+                  });
+                }} /> {name}
+              </label>)}
+            </fieldset>
+          </details>}
+          {mayEdit && <div className="academic-import">
+            <div className="academic-actions">
+              <button className="btn" type="button" disabled={pending} onClick={downloadTemplate}><Download size={16} />{label('تنزيل نموذج Excel', 'Download Excel template')}</button>
+              <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}<input aria-label={label('قراءة ملف Excel', 'Read Excel file')}
+                type="file" accept=".xlsx" disabled={pending} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void previewWorkbook(file); }} /></label>
+            </div>
+            <small>{label('أدخل البيانات من الصف الثاني. اكتب الأوقات مثل 08:30', 'Start on row 2. Enter times such as 08:30.')}
+              {' · '}{exams ? label('التاريخ مثل 2026-12-08', 'Dates such as 2026-12-08') : label('الأيام من الأحد للسبت، والنوع محاضرة أو مختبر أو تمارين', 'Sunday to Saturday, with Lecture, Lab or Tutorial as type')}</small>
+          </div>}
         </div>
-        <small>{label('أدخل البيانات من الصف الثاني. اكتب الأوقات مثل 08:30', 'Start on row 2. Enter times such as 08:30.')}
-          {' · '}{exams ? label('التاريخ مثل 2026-12-08', 'Dates such as 2026-12-08') : label('الأيام من الأحد للسبت، والنوع محاضرة أو مختبر أو تمارين', 'Sunday to Saturday, with Lecture, Lab or Tutorial as type')}</small>
-        {importPreview && <div className="card academic-import-preview">
+      )}
+      {mayEdit && importPreview && (
+        <div className="card academic-import-preview">
           <h3>{label('مراجعة الاستيراد', 'Review import')} · {stageNames[stage - 1]}</h3>
           <p>{label(`${importPreview.lessons.length} سجل صالح`, `${importPreview.lessons.length} valid entries`)}</p>
           {importPreview.problems.length > 0 && <ul role="alert">{importPreview.problems.slice(0, 12).map(problem => <li key={`${problem.row}-${problem.type}`}>
@@ -730,8 +752,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           <ul>{importPreview.lessons.slice(0, 6).map((lesson, index) => <li key={index}>{lesson.subject} · {lesson.exam_date ?? days[lang][lesson.weekday]} · <bdi>{lesson.starts_at}–{lesson.ends_at}</bdi></li>)}</ul>
           <div className="academic-actions"><button className="btn btn-primary" type="button" disabled={pending || Boolean(importPreview.problems.length) || !importPreview.lessons.length} onClick={() => void importLessons()}>{label('تأكيد الاستيراد', 'Confirm import')}</button>
             <button className="btn" type="button" disabled={pending} onClick={() => setImportPreview(null)}>{label('إلغاء', 'Cancel')}</button></div>
-        </div>}
-      </div>}
+        </div>
+      )}
       {loading ? <p role="status">{label('جارٍ تحميل الجدول…', 'Loading timetable…')}</p> : !loadError &&
         (!visibleDays.length ? <p className="academic-empty">{label('اختَر يومًا واحدًا على الأقل لعرض الجدول.', 'Select at least one day to view the timetable.')}</p>
           : exams ? <div className="academic-exams">
