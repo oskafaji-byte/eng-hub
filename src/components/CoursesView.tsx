@@ -32,6 +32,7 @@ import {
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
+import { materialFileAccept } from '../lib/materialAttachment';
 import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder } from '../lib/cloud';
 
 interface CoursesViewProps {
@@ -588,7 +589,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               setPickedSizeKb(0);
             }}
           />
-          <input type="file" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx" onChange={handleLocalFilePick} />
+          <input type="file" accept={materialFileAccept} onChange={handleLocalFilePick} />
         </div>
         {pickedFile && (
           <small style={{ color: 'var(--primary)', fontWeight: 600 }}>

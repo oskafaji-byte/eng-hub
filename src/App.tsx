@@ -164,6 +164,10 @@ export function App() {
   const [openPdfPage, setOpenPdfPage] = useState<number>();
   const [studyTarget, setStudyTarget] = useState<{ id: string; stage: number } | null>(null);
   const [studyCloudReady, setStudyCloudReady] = useState(false);
+  const navigate = (tab: Tab) => {
+    if (tab === 'study') setStudyTarget(null);
+    setActiveTab(tab);
+  };
   const [announcementClock, setAnnouncementClock] = useState(Date.now);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -638,7 +642,7 @@ export function App() {
             type="button"
             className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
             onClick={() => {
-              setActiveTab(item.id);
+              navigate(item.id);
               if (sidebarOpen) closeSidebar();
             }}
           >
@@ -1064,7 +1068,7 @@ export function App() {
               </div>
             )}
 
-            {activeTab === 'study' && <StudyView key={`${currentUser.id}:${studyTarget?.id ?? ''}`}
+            {activeTab === 'study' && <StudyView key={currentUser.id}
               lang={lang}
               user={currentUser}
               settings={state.settings}
@@ -1210,7 +1214,7 @@ export function App() {
             key={item.id}
             type="button"
             className={activeTab === item.id ? 'active' : ''}
-            onClick={() => setActiveTab(item.id)}
+            onClick={() => navigate(item.id)}
           >
             {item.icon}
             <span>{item.label}</span>

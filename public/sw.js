@@ -95,7 +95,7 @@ self.addEventListener('fetch', (event) => {
 
       try {
         const res = await fetch(event.request);
-        if (res.ok) {
+        if (res.status === 200) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

@@ -1,13 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { BookOpen, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { BookOpen, Check, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
+import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
 import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
 type Result = { retry: boolean; answer: number; attempts: number };
+type QuestionField = 'first' | 'retry';
+const illustratedQuestion = 'سؤال مصوّر';
 
 export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen, onEdit, onRemove }: {
   guide: StudyGuide;
@@ -75,8 +78,10 @@ export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen
     : <p className="study-muted">{label('يحتاج رابط الصفحة إلى مراجعة بعد تحديث الملف.', 'The source reference needs review after the file update.')}</p>;
 
   function question(item: StudyQuestion, chosen: number | null, isRetry: boolean) {
+    const image = questionImageUrl(item.image);
     return <fieldset className="study-options">
-      <legend>{item.prompt}</legend>
+      <legend>{image && item.prompt === illustratedQuestion ? label(illustratedQuestion, 'Illustrated question') : item.prompt}</legend>
+      {image && <img className="study-question-image" src={image} alt={label('صورة السؤال من المصدر', 'Image of the question from the source')} />}
       {item.choices.map((option, index) => (
         <button key={index} type="button" className="btn" disabled={chosen !== null}
           aria-pressed={chosen === index} onClick={() => answer(index, isRetry)}>
@@ -135,23 +140,51 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
   const [sourceId, setSourceId] = useState(content?.material_id ?? '');
   const [sourcePage, setSourcePage] = useState(content?.source_page ?? 1);
   const source = pdfs.find(item => item.id === sourceId);
+  const [images, setImages] = useState(() => ({
+    first: questionImageUrl(content?.question.image),
+    retry: questionImageUrl(content?.retry.image),
+  }));
+  const [imageBusy, setImageBusy] = useState({ first: false, retry: false });
+  const [imageErrors, setImageErrors] = useState({ first: '', retry: '' });
+  const pending = useRef({ first: false, retry: false });
+  const processingImage = imageBusy.first || imageBusy.retry;
+
+  async function selectImage(name: QuestionField, file: File) {
+    if (pending.current[name]) return;
+    pending.current[name] = true;
+    setImageBusy(previous => ({ ...previous, [name]: true }));
+    setImageErrors(previous => ({ ...previous, [name]: '' }));
+    try {
+      const image = await prepareQuestionImage(file);
+      setImages(previous => ({ ...previous, [name]: image }));
+    } catch {
+      setImageErrors(previous => ({
+        ...previous,
+        [name]: label('تعذّرت قراءة الصورة. اختر صورة JPG أو PNG أو WebP بحجم 12 ميغابايت أو أقل.', 'Could not read the image. Choose a JPG, PNG, or WebP image up to 12 MB.'),
+      }));
+    } finally {
+      pending.current[name] = false;
+      setImageBusy(previous => ({ ...previous, [name]: false }));
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || busy) return;
+    if (!supabase || busy || pending.current.first || pending.current.retry) return;
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? '').trim();
-    const question = (name: string): StudyQuestion => ({
-      prompt: text(name),
+    const question = (name: QuestionField): StudyQuestion => ({
+      prompt: text(name) || (images[name] ? illustratedQuestion : ''),
       choices: [0, 1, 2].map(index => text(`${name}-choice-${index}`)),
       answer: Number(text(`${name}-answer`)),
+      ...(images[name] ? { image: images[name] } : {}),
     });
     const values = {
       lesson_id: lessonId, title: text('title'), material_id: text('material'), source_page: Number(text('page')),
       question: question('first'), retry: question('retry'), feedback: text('feedback'),
     };
     if (![values.question, values.retry].every(item => item.prompt && item.choices.every(Boolean) && new Set(item.choices).size === 3)) {
-      setError(label('اكتب نصًا وثلاثة اختيارات مختلفة لكل سؤال.', 'Enter a prompt and three distinct choices for each question.'));
+      setError(label('أضف نصًا أو صورة، وثلاثة اختيارات مختلفة لكل سؤال.', 'Add text or an image and three distinct choices for each question.'));
       return;
     }
     setBusy(true);
@@ -169,9 +202,42 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
     }
   }
 
-  const fields = (name: string, title: string, initial?: StudyQuestion) => <fieldset className="study-form-fields">
+  const fields = (name: QuestionField, title: string, initial?: StudyQuestion) => <fieldset className="study-form-fields">
     <legend>{title}</legend>
-    <label>{label('نص السؤال', 'Question')}<textarea name={name} required maxLength={800} defaultValue={initial?.prompt} /></label>
+    <label>{label('نص السؤال', 'Question text')}
+      <textarea name={name} required={!images[name]} maxLength={800}
+        placeholder={label('اكتب السؤال أو الصق صورة هنا', 'Type the question or paste an image here')}
+        defaultValue={initial?.image && initial.prompt === illustratedQuestion ? '' : initial?.prompt}
+        onPaste={event => {
+          const imageItem = Array.from(event.clipboardData.items)
+            .find(item => item.kind === 'file' && item.type.startsWith('image/'));
+          const file = imageItem?.getAsFile() ??
+            Array.from(event.clipboardData.files).find(item => item.type.startsWith('image/'));
+          if (!file) return;
+          event.preventDefault();
+          void selectImage(name, file);
+        }} />
+    </label>
+    <label className="study-image-input">
+      <span><ImagePlus size={16} /> {images[name] ? label('استبدال صورة السؤال', 'Replace question image') : label('إرفاق صورة للسؤال', 'Attach question image')}</span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={imageBusy[name]}
+        onChange={event => {
+          const input = event.currentTarget;
+          const file = input.files?.[0];
+          input.value = '';
+          if (file) void selectImage(name, file);
+        }} />
+    </label>
+    {imageBusy[name] && <small role="status">{label('جارٍ تجهيز الصورة…', 'Preparing image…')}</small>}
+    {imageErrors[name] && <small role="alert">{imageErrors[name]}</small>}
+    {images[name] && <div>
+      <img className="study-question-image" src={images[name]} alt={label('معاينة صورة السؤال', 'Question image preview')} />
+      <button type="button" className="btn" disabled={imageBusy[name]}
+        onClick={() => {
+          setImages(previous => ({ ...previous, [name]: undefined }));
+          setImageErrors(previous => ({ ...previous, [name]: '' }));
+        }}><Trash2 size={15} /> {label('إزالة الصورة', 'Remove image')}</button>
+    </div>}
     {[0, 1, 2].map(index => <label key={index}>
       {label('الاختيار', 'Choice')} {index + 1}
       <input name={`${name}-choice-${index}`} required maxLength={240} defaultValue={initial?.choices[index]} />
@@ -203,7 +269,7 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
     </fieldset>
     {error && <p role="alert">{error}</p>}
     <div className="study-actions">
-      <button type="submit" className="btn btn-primary" disabled={busy || pdfs.length === 0}><Plus size={16} />
+      <button type="submit" className="btn btn-primary" disabled={busy || processingImage || pdfs.length === 0}><Plus size={16} />
         {busy ? label('جارٍ النشر…', 'Publishing…') : label('نشر التمرين', 'Publish exercise')}
       </button>
       <button type="button" className="btn" onClick={onClose} disabled={busy}>{label('إلغاء', 'Cancel')}</button>

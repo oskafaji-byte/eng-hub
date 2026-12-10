@@ -29,9 +29,17 @@ type StudyViewProps = {
 export function StudyView(props: StudyViewProps) {
   const { lang, user, settings, target } = props;
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  const [stage, setStage] = useState(target?.stage ?? user.stage);
+  const stageKey = `enghub-study:${user.id}:stage`;
+  const [stage, setStage] = useState(() => {
+    const saved = target?.stage ?? readStudyData(stageKey, user.stage);
+    return Number.isInteger(saved) && saved >= 1 && saved <= 6 ? saved : user.stage;
+  });
   const staff = user.cloudAccount && !user.temporaryPassword;
   const mayEdit = Boolean(staff && (user.role === 'admin' || user.role === 'teacher' && user.stage === stage));
+
+  useEffect(() => {
+    saveStudyData(stageKey, stage);
+  }, [stageKey, stage]);
 
   return <section className="study-view">
     <header className="study-header card">
@@ -58,18 +66,26 @@ function StudyStage({
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const storageKey = `enghub-study:${user.id}:${stage}`;
   const historyKey = `${storageKey}:updates`;
+  const preferencesKey = `${storageKey}:view`;
   const [week, setWeek] = useState<StudyWeek>(() => readStudyData(`${storageKey}:week`, { lessons: [], guides: [] }));
   const [seen, setSeen] = useState<ReturnType<typeof studyUpdates> | null>(() => readStudyData(historyKey, null));
   const [loaded, setLoaded] = useState(false);
   const [guideAccess, setGuideAccess] = useState(false);
   const [refreshing, setRefreshing] = useState(true);
   const [refreshCount, setRefreshCount] = useState(0);
-  const [selectedLesson, setSelectedLesson] = useState(target?.stage === stage ? target.id : '');
+  const [preferences, setPreferences] = useState(() => {
+    const saved = readStudyData<Partial<{ lesson: string; budget: number; packExpanded: boolean }>>(preferencesKey, {});
+    return {
+      lesson: target?.stage === stage ? target.id : typeof saved.lesson === 'string' ? saved.lesson : '',
+      budget: saved.budget === 5 || saved.budget === 30 ? saved.budget : 15,
+      packExpanded: saved.packExpanded === true,
+    };
+  });
   const [editing, setEditing] = useState<{ guide?: StudyGuide; starter?: StudyGuideContent } | null>(null);
   const [actionError, setActionError] = useState('');
   const [pack, setPack] = useState<{ checked: number; total: number; saved: number } | null>(null);
   const [packing, setPacking] = useState(false);
-  const [budget, setBudget] = useState(15);
+  const { budget, packExpanded } = preferences;
   const [now, setNow] = useState(() => new Date());
   const preparation = useRef<HTMLElement>(null);
   const openedFromTimetable = useRef(false);
@@ -135,6 +151,10 @@ function StudyStage({
     if (loaded) saveStudyData(`${storageKey}:week`, week);
   }, [loaded, storageKey, week]);
 
+  useEffect(() => {
+    saveStudyData(preferencesKey, preferences);
+  }, [preferencesKey, preferences]);
+
   const byId = new Map(materials.map(material => [material.id, material]));
   const stageSubjects = new Set(subjects.filter(subject => subject.stage === stage).map(subject => subject.id));
   const stageMaterials = materials.filter(material => stageSubjects.has(material.subjectId));
@@ -143,7 +163,7 @@ function StudyStage({
   const changes = seen && loaded && cloudReady ? changesSince(seen, latest) : [];
   const recent = upcomingStudyLessons(week.lessons, settings.timetableDays, now);
   const nextLesson = recent[0];
-  const lesson = week.lessons.find(item => item.id === (selectedLesson || nextLesson?.id));
+  const lesson = week.lessons.find(item => item.id === preferences.lesson) ?? nextLesson;
   const lessonGuides = week.guides.filter(guide => guide.lesson_id === lesson?.id);
   const pilotDrafts = studyPilotDrafts(lesson, byId.get(studyPilotMaterialId))
     .filter(starter => !lessonGuides.some(guide => guide.title === starter.title));
@@ -187,7 +207,7 @@ function StudyStage({
   }
 
   function chooseLesson(id: string) {
-    setSelectedLesson(id);
+    setPreferences(previous => ({ ...previous, lesson: id }));
     setEditing(null);
     setActionError('');
   }
@@ -276,7 +296,7 @@ function StudyStage({
         <h3><Timer size={18} /> {label('عندي وقت للمراجعة', 'I have time to study')}</h3>
         <div className="study-actions" aria-label={label('مدة المراجعة', 'Study time')}>
           {[5, 15, 30].map(minutes => <button type="button" className="btn" key={minutes} aria-pressed={budget === minutes}
-            onClick={() => setBudget(minutes)}>{number.format(minutes)} {label('دقيقة', 'min')}</button>)}
+            onClick={() => setPreferences(previous => ({ ...previous, budget: minutes }))}>{number.format(minutes)} {label('دقيقة', 'min')}</button>)}
         </div>
         {nextLesson ? <>
           <p>{label('الحصة القادمة', 'Next class')} · {nextLesson.subject} · {date.format(new Date(nextLesson.date))}</p>
@@ -292,7 +312,10 @@ function StudyStage({
         <h3><Download size={18} /> {label('حقيبة الأسبوع بدون إنترنت', 'Offline week pack')}</h3>
         <p>{label('ملفات الحصص في الأيام السبعة المقبلة', 'Class files for the next seven days')} · {number.format(fileCount)}</p>
         {knownSize > 0 && <p>{number.format(knownSize / 1024)} MB {unknownSize && label('وحجم بعض الملفات غير معروف', 'plus files with unknown sizes')}</p>}
-        {fileCount > 0 && <details>
+        {fileCount > 0 && <details open={packExpanded} onToggle={event => {
+          const open = event.currentTarget.open;
+          setPreferences(previous => previous.packExpanded === open ? previous : { ...previous, packExpanded: open });
+        }}>
           <summary>{label('عرض الملفات', 'View files')} <ChevronDown size={15} /></summary>
           <ul>{[...files.values()].map(file => <li key={file.id}>{file.title}</li>)}</ul>
         </details>}

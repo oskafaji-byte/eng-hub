@@ -1,6 +1,7 @@
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { createClient } from '@supabase/supabase-js';
 import { summarizeMaterialAttachment } from '../../src/lib/ai';
+import { AttachmentTooLargeError, materialAttachmentLimit, materialAttachmentMime, readAttachmentBody } from '../../src/lib/materialAttachment';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const jobIdPattern = /^[a-f0-9-]{36}:[a-f0-9-]{36}$/i;
@@ -19,36 +20,21 @@ async function loadAttachment(material, env) {
   }
 
   const isPdf = material.file_type === 'pdf';
-  const maximumBytes = isPdf ? 50_000_000 : 12 * 1024 * 1024;
+  const maximumBytes = materialAttachmentLimit(material.file_type);
   // Reject redirects via the response status below, including on runtimes without fetch_redirect_error.
   const response = await fetch(fileUrl, { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
   if (!response.ok || !response.body) throw new Error('File unavailable');
-  if (Number(response.headers.get('content-length')) > maximumBytes) {
+  const contentType = materialAttachmentMime(material.file_type, fileUrl.href, response.headers.get('content-type') ?? '');
+  if (!contentType) {
     await response.body.cancel();
-    throw new Error('File exceeds analysis limit');
+    throw new Error('Unsupported file format');
   }
-
-  const reader = response.body.getReader();
-  const chunks = [];
-  let length = 0;
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > maximumBytes) throw new Error('File exceeds analysis limit');
-      chunks.push(value);
-    }
-  } finally {
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-
-  const contentType = response.headers.get('content-type')?.split(';')[0];
-  const blob = new Blob(chunks, { type: isPdf ? 'application/pdf' : contentType });
+  const blob = await readAttachmentBody(response, maximumBytes, contentType).catch(error => {
+    if (error instanceof AttachmentTooLargeError) throw new Error('File exceeds analysis limit');
+    throw error;
+  });
   if (!blob.size) throw new Error('Empty file');
   if (isPdf && !(await blob.slice(0, 1024).text()).includes('%PDF-')) throw new Error('Invalid PDF');
-  if (!isPdf && !/^image\/(jpeg|png|webp|heic|heif)$/.test(blob.type)) throw new Error('Unsupported image');
   return blob;
 }
 
@@ -93,7 +79,7 @@ export class SummaryWorkflow extends WorkflowEntrypoint {
     const material = await step.do('Read material location', async () => {
       const { data, error } = await db.from('materials').select('file_url,file_type')
         .eq('id', materialId).single();
-      if (error || !data || !['pdf', 'image'].includes(data.file_type)) {
+      if (error || !data || !['pdf', 'image', 'doc'].includes(data.file_type)) {
         throw new Error('Material cannot be summarized');
       }
       return data;
