@@ -92,6 +92,20 @@ const kinds = {
   exam: { ar: 'امتحان', en: 'Exam' },
 } as const;
 const roomKey = (name: string) => name.trim().toLowerCase();
+const roomColors = [
+  '#2563eb', '#a21caf', '#e11d48', '#047857', '#b45309', '#0891b2',
+  '#7c3aed', '#be123c', '#4d7c0f', '#c2410c', '#4338ca',
+] as const;
+
+function getRoomColor(room: string) {
+  const key = roomKey(room).normalize('NFC').replace(/\s+/g, ' ');
+  if (!key) return undefined;
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index++) {
+    hash = Math.imul(hash ^ key.charCodeAt(index), 16777619);
+  }
+  return roomColors[(hash >>> 0) % roomColors.length];
+}
 
 export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], onSaveSettings }: {
   section: 'schedule' | 'rooms'; lang: Lang; settings: PlatformSettings; user: UserProfile;
@@ -586,12 +600,14 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
   const lessonCard = (lesson: Lesson, compact = false) => {
     const expanded = !compact || expandedLessonIds.has(lesson.id);
+    const roomColor = getRoomColor(lesson.room);
     return (
       <article
         key={lesson.id}
         className={`academic-lesson${compact ? ' academic-lesson-compact' : ''}`}
         data-kind={lesson.kind}
         data-expanded={compact ? expanded : undefined}
+        style={roomColor ? { '--lesson-room-accent': roomColor } as CSSProperties : undefined}
         role={compact ? 'button' : undefined}
         tabIndex={compact ? 0 : undefined}
         aria-expanded={compact ? expanded : undefined}
@@ -609,7 +625,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           <>
             <h4>{lesson.subject}</h4>
             <span className="academic-kind">{kinds[lesson.kind][lang]}</span>
-            {lesson.room && <div className="academic-detail"><MapPin size={14} />{lesson.room}</div>}
+            {roomColor && <div className="academic-detail academic-lesson-room"><MapPin size={14} />{lesson.room}</div>}
             {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
             {mayEdit && <div onClick={(event) => event.stopPropagation()}>{actions(lesson)}</div>}
           </>

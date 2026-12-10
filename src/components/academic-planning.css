@@ -114,6 +114,19 @@
 .academic-lesson[data-kind="lab"], .academic-seat { --entry-accent: #0d9488; }
 .academic-lesson[data-kind="tutorial"] { --entry-accent: #d97706; }
 .academic-lesson[data-kind="exam"] { --entry-accent: #db2777; }
+.academic-lesson {
+  --lesson-split-direction: to right;
+  --lesson-tint: 11%;
+  --lesson-type-fill: color-mix(in srgb, var(--entry-accent) var(--lesson-tint), var(--surface));
+  --lesson-room-fill: color-mix(in srgb, var(--lesson-room-accent, var(--entry-accent)) var(--lesson-tint), var(--surface));
+  --lesson-type-edge: color-mix(in srgb, var(--entry-accent) 50%, var(--border));
+  --lesson-room-edge: color-mix(in srgb, var(--lesson-room-accent, var(--entry-accent)) 50%, var(--border));
+  border-color: transparent;
+  background:
+    linear-gradient(var(--lesson-split-direction), var(--lesson-type-fill) 50%, var(--lesson-room-fill) 50%) padding-box,
+    linear-gradient(var(--lesson-split-direction), var(--lesson-type-edge) 50%, var(--lesson-room-edge) 50%) border-box;
+}
+.academic-lesson:dir(rtl) { --lesson-split-direction: to left; }
 .academic-lesson h4, .academic-seat h4 { margin: .35rem 0; font-size: .96rem; }
 .academic-kind { background: color-mix(in srgb, var(--entry-accent) 18%, var(--surface)); }
 .academic-time, .academic-detail {
@@ -126,6 +139,14 @@
 .academic-time { font-variant-numeric: tabular-nums; font-weight: 700; }
 .academic-time svg, .academic-detail svg { flex: none; }
 .academic-detail { margin-top: .38rem; }
+.academic-lesson-room {
+  width: fit-content;
+  max-width: 100%;
+  padding: .14rem .45rem;
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--lesson-room-accent) 20%, var(--surface));
+  color: var(--text);
+}
 .academic-actions { margin-top: .6rem; }
 .academic-actions .btn { min-height: 2rem; padding: .28rem .48rem; font-size: .75rem; }
 .academic-empty { margin: .35rem; color: var(--text-muted); font-size: .87rem; }
@@ -192,20 +213,22 @@
 .academic-matrix td > .academic-lesson h4 { display: none; }
 .academic-matrix td > .academic-lesson { min-width: 7rem; }
 .academic-matrix td > .academic-lesson-compact[data-expanded="false"] {
+  --lesson-tint: 17%;
   min-width: 0;
   padding: .42rem .55rem;
   cursor: pointer;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--entry-accent) 15%, var(--surface));
-  border-color: color-mix(in srgb, var(--entry-accent) 45%, var(--border));
 }
 .academic-matrix td > .academic-lesson-compact[data-expanded="false"] .academic-time {
-  color: color-mix(in srgb, var(--entry-accent) 85%, var(--text));
+  color: var(--text);
 }
-.academic-matrix td > .academic-lesson-compact[data-expanded="true"] {
-  cursor: pointer;
-  background: color-mix(in srgb, var(--entry-accent) 8%, var(--surface));
-  border-color: color-mix(in srgb, var(--entry-accent) 40%, var(--border));
+.academic-matrix td > .academic-lesson-compact[data-expanded="true"] { cursor: pointer; }
+.academic-lesson-compact:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .academic-lesson { border-color: CanvasText; }
 }
 .academic-room-front { text-align: center; margin: 0; padding: .55rem; border-radius: .6rem; background: color-mix(in srgb, var(--planning-accent) 12%, var(--surface-2)); font-weight: 700; }
 .academic-room-grid th:first-child { min-width: 3.5rem; }
