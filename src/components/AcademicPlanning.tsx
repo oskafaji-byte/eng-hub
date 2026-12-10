@@ -92,9 +92,9 @@ const kinds = {
   exam: { ar: 'امتحان', en: 'Exam' },
 } as const;
 const roomKey = (name: string) => name.trim().toLowerCase();
+// Keep room colors separate from the indigo, teal, amber and pink lesson colors.
 const roomColors = [
-  '#2563eb', '#a21caf', '#e11d48', '#047857', '#b45309', '#0891b2',
-  '#7c3aed', '#be123c', '#4d7c0f', '#c2410c', '#4338ca',
+  '#ce342b', '#0878b3', '#942caa', '#666666',
 ] as const;
 
 function getRoomColor(room: string) {

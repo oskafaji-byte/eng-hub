@@ -116,7 +116,7 @@
 .academic-lesson[data-kind="exam"] { --entry-accent: #db2777; }
 .academic-lesson {
   --lesson-split-direction: to right;
-  --lesson-tint: 11%;
+  --lesson-tint: 15%;
   --lesson-type-fill: color-mix(in srgb, var(--entry-accent) var(--lesson-tint), var(--surface));
   --lesson-room-fill: color-mix(in srgb, var(--lesson-room-accent, var(--entry-accent)) var(--lesson-tint), var(--surface));
   --lesson-type-edge: color-mix(in srgb, var(--entry-accent) 50%, var(--border));
@@ -139,13 +139,13 @@
 .academic-time { font-variant-numeric: tabular-nums; font-weight: 700; }
 .academic-time svg, .academic-detail svg { flex: none; }
 .academic-detail { margin-top: .38rem; }
+.academic-lesson .academic-time, .academic-lesson .academic-detail { color: var(--text); }
 .academic-lesson-room {
   width: fit-content;
   max-width: 100%;
   padding: .14rem .45rem;
   border-radius: .5rem;
-  background: color-mix(in srgb, var(--lesson-room-accent) 20%, var(--surface));
-  color: var(--text);
+  background: color-mix(in srgb, var(--lesson-room-accent) 24%, var(--surface));
 }
 .academic-actions { margin-top: .6rem; }
 .academic-actions .btn { min-height: 2rem; padding: .28rem .48rem; font-size: .75rem; }
@@ -213,14 +213,11 @@
 .academic-matrix td > .academic-lesson h4 { display: none; }
 .academic-matrix td > .academic-lesson { min-width: 7rem; }
 .academic-matrix td > .academic-lesson-compact[data-expanded="false"] {
-  --lesson-tint: 17%;
+  --lesson-tint: 21%;
   min-width: 0;
   padding: .42rem .55rem;
   cursor: pointer;
   white-space: nowrap;
-}
-.academic-matrix td > .academic-lesson-compact[data-expanded="false"] .academic-time {
-  color: var(--text);
 }
 .academic-matrix td > .academic-lesson-compact[data-expanded="true"] { cursor: pointer; }
 .academic-lesson-compact:focus-visible {
