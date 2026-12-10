@@ -117,14 +117,17 @@
 .academic-lesson {
   --lesson-split-direction: to right;
   --lesson-tint: 15%;
+  --lesson-room-tint: 25%;
   --lesson-type-fill: color-mix(in srgb, var(--entry-accent) var(--lesson-tint), var(--surface));
-  --lesson-room-fill: color-mix(in srgb, var(--lesson-room-accent, var(--entry-accent)) var(--lesson-tint), var(--surface));
   --lesson-type-edge: color-mix(in srgb, var(--entry-accent) 50%, var(--border));
-  --lesson-room-edge: color-mix(in srgb, var(--lesson-room-accent, var(--entry-accent)) 50%, var(--border));
   border-color: transparent;
   background:
-    linear-gradient(var(--lesson-split-direction), var(--lesson-type-fill) 50%, var(--lesson-room-fill) 50%) padding-box,
-    linear-gradient(var(--lesson-split-direction), var(--lesson-type-edge) 50%, var(--lesson-room-edge) 50%) border-box;
+    linear-gradient(var(--lesson-split-direction), var(--lesson-type-fill) 50%, var(--lesson-room-fill, var(--lesson-type-fill)) 50%) padding-box,
+    linear-gradient(var(--lesson-split-direction), var(--lesson-type-edge) 50%, var(--lesson-room-edge, var(--lesson-type-edge)) 50%) border-box;
+}
+.academic-lesson[data-has-room] {
+  --lesson-room-fill: color-mix(in srgb, var(--lesson-room-accent) var(--lesson-room-tint), var(--surface));
+  --lesson-room-edge: color-mix(in srgb, var(--lesson-room-accent) 65%, var(--border));
 }
 .academic-lesson:dir(rtl) { --lesson-split-direction: to left; }
 .academic-lesson h4, .academic-seat h4 { margin: .35rem 0; font-size: .96rem; }
@@ -145,7 +148,7 @@
   max-width: 100%;
   padding: .14rem .45rem;
   border-radius: .5rem;
-  background: color-mix(in srgb, var(--lesson-room-accent) 24%, var(--surface));
+  background: var(--lesson-room-fill);
 }
 .academic-actions { margin-top: .6rem; }
 .academic-actions .btn { min-height: 2rem; padding: .28rem .48rem; font-size: .75rem; }
@@ -214,6 +217,7 @@
 .academic-matrix td > .academic-lesson { min-width: 7rem; }
 .academic-matrix td > .academic-lesson-compact[data-expanded="false"] {
   --lesson-tint: 21%;
+  --lesson-room-tint: 34%;
   min-width: 0;
   padding: .42rem .55rem;
   cursor: pointer;

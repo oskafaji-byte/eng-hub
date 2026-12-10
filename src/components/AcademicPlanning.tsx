@@ -94,7 +94,7 @@ const kinds = {
 const roomKey = (name: string) => name.trim().toLowerCase();
 // Keep room colors separate from the indigo, teal, amber and pink lesson colors.
 const roomColors = [
-  '#ce342b', '#0878b3', '#942caa', '#666666',
+  '#ce342b', '#403631', '#942caa', '#666666',
 ] as const;
 
 function getRoomColor(room: string) {
@@ -607,6 +607,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         className={`academic-lesson${compact ? ' academic-lesson-compact' : ''}`}
         data-kind={lesson.kind}
         data-expanded={compact ? expanded : undefined}
+        data-has-room={roomColor ? true : undefined}
         style={roomColor ? { '--lesson-room-accent': roomColor } as CSSProperties : undefined}
         role={compact ? 'button' : undefined}
         tabIndex={compact ? 0 : undefined}
