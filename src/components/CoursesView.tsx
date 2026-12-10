@@ -77,9 +77,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [overviewDetailsOpen, setOverviewDetailsOpen] = useState(false);
   const [compactGrid, setCompactGrid] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('enghub_compact_grid') === 'true';
+      return localStorage.getItem('enghub_compact_grid') !== 'false';
     } catch {
-      return false;
+      return true;
     }
   });
   const toggleCompactGrid = () => {
