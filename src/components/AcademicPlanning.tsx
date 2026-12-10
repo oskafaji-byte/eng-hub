@@ -107,9 +107,11 @@ function getRoomColor(room: string) {
   return roomColors[(hash >>> 0) % roomColors.length];
 }
 
-export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], onSaveSettings }: {
+export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], onSaveSettings, onPrepareLesson }: {
   section: 'schedule' | 'rooms'; lang: Lang; settings: PlatformSettings; user: UserProfile;
-  courseSubjects?: Subject[]; onSaveSettings?: (next: PlatformSettings) => void;
+  courseSubjects?: Subject[];
+  onSaveSettings?: (next: PlatformSettings) => void;
+  onPrepareLesson?: (lesson: { id: string; stage: number }) => void;
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const stages = settings.activeStages;
@@ -615,7 +617,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         title={compact && !expanded ? label('اضغط لعرض التفاصيل', 'Click to view details') : undefined}
         onClick={compact ? () => toggleLessonDetails(lesson.id) : undefined}
         onKeyDown={compact ? (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
+          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             toggleLessonDetails(lesson.id);
           }
@@ -628,6 +630,12 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             <span className="academic-kind">{kinds[lesson.kind][lang]}</span>
             {roomColor && <div className="academic-detail academic-lesson-room"><MapPin size={14} />{lesson.room}</div>}
             {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
+            {onPrepareLesson && <div className="academic-actions">
+              <button type="button" className="btn" onClick={(event) => {
+                event.stopPropagation();
+                onPrepareLesson(lesson);
+              }}>{label('تهيّأ للحصة', 'Prepare for class')}</button>
+            </div>}
             {mayEdit && <div onClick={(event) => event.stopPropagation()}>{actions(lesson)}</div>}
           </>
         )}

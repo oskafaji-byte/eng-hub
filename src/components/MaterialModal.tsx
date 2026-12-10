@@ -72,6 +72,7 @@ interface MaterialModalProps {
   currentUser: UserProfile;
   activeCategories?: MaterialCategory[];
   initialEditMode?: boolean;
+  initialPage?: number;
   onClose: () => void;
   onToggleOffline: (id: string) => Promise<boolean> | void;
   onAddComment: (materialId: string, body: string) => void;
@@ -91,6 +92,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   currentUser,
   activeCategories = ALL_MATERIAL_CATEGORIES,
   initialEditMode = false,
+  initialPage,
   onClose,
   onToggleOffline,
   onAddComment,
@@ -129,6 +131,9 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
   const resolvedFileUrl = offlineBlobUrl || material.fileUrl;
+  const pdfPageUrl = initialPage && Number.isInteger(initialPage) && initialPage > 0 && resolvedFileUrl
+    ? `${resolvedFileUrl.split('#')[0]}#page=${initialPage}`
+    : resolvedFileUrl;
   const subjectName = lang === 'ar'
     ? currentSubject?.nameAr || currentSubject?.nameEn
     : currentSubject?.nameEn || currentSubject?.nameAr;
@@ -613,16 +618,17 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
           ) : material.fileType === 'pdf' ? (
             <div>
               <iframe
-                src={resolvedFileUrl}
+                src={pdfPageUrl}
                 title={material.title}
                 style={{ width: '100%', height: 380, border: 'none', display: 'block' }}
               />
               <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <small style={{ color: 'var(--text-muted)' }}>
-                  {lang === 'ar' ? 'إذا لم تظهر المعاينة على هاتفك:' : 'If preview does not load on mobile:'}
+                  {initialPage ? `${lang === 'ar' ? 'صفحة المراجعة' : 'Reference page'} ${initialPage}`
+                    : (lang === 'ar' ? 'إذا لم تظهر المعاينة على هاتفك:' : 'If preview does not load on mobile:')}
                 </small>
                 <a
-                  href={resolvedFileUrl}
+                  href={pdfPageUrl}
                   download={offlineBlobUrl && isStandalonePwa ? downloadFileName : undefined}
                   target={offlineBlobUrl && isStandalonePwa ? undefined : '_blank'}
                   rel="noreferrer"

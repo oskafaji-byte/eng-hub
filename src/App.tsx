@@ -26,6 +26,7 @@ import { Announcement, Lang, Material } from './types';
 import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
+import { changedStudyPackFiles, saveStudyPackFile } from './lib/studyPack';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
 import { ChangePassword } from './components/AccountManagement';
 import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
@@ -56,8 +57,9 @@ import { AnnouncementsView } from './components/AnnouncementsView';
 import { AcademicPlanning } from './components/AcademicPlanning';
 import { AdminPanel } from './components/AdminPanel';
 import { MaterialModal } from './components/MaterialModal';
+import { StudyView } from './components/StudyView';
 
-type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin';
+type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study';
 
 const interfaceFonts = {
   cairo: "'Cairo', system-ui, sans-serif",
@@ -138,7 +140,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
       const saved = sessionStorage.getItem('enghub_active_tab');
-      if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin') {
+      if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin' || saved === 'study') {
         return saved;
       }
     } catch {
@@ -159,6 +161,9 @@ export function App() {
     }
   });
   const [openInEditMode, setOpenInEditMode] = useState<boolean>(false);
+  const [openPdfPage, setOpenPdfPage] = useState<number>();
+  const [studyTarget, setStudyTarget] = useState<{ id: string; stage: number } | null>(null);
+  const [studyCloudReady, setStudyCloudReady] = useState(false);
   const [announcementClock, setAnnouncementClock] = useState(Date.now);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -211,6 +216,26 @@ export function App() {
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
   const temporaryPassword = state.currentUser?.temporaryPassword;
+  useEffect(() => {
+    if (!viewerId || !studyCloudReady || temporaryPassword) return;
+    const files = changedStudyPackFiles(viewerId, state.materials, state.offlineMaterialIds);
+    if (!files.length) return;
+    let active = true;
+    const update = async () => {
+      if (!navigator.onLine) return;
+      for (const file of files) {
+        if (!active) return;
+        await saveStudyPackFile(viewerId, file);
+      }
+    };
+    void update();
+    window.addEventListener('online', update);
+    return () => {
+      active = false;
+      window.removeEventListener('online', update);
+    };
+  }, [viewerId, studyCloudReady, temporaryPassword, state.materials, state.offlineMaterialIds]);
+
   useEffect(() => {
     setPresence(null);
     if (!viewerId || !supabase || temporaryPassword) return;
@@ -305,6 +330,7 @@ export function App() {
     let cancelled = false;
     void trackOperation('تحميل الصفحة', 'Page Load', fetchCloudSnapshot(), true).then((snapshot) => {
       if (cancelled || !snapshot) return;
+      setStudyCloudReady(true);
       setState((prev) => ({
         ...prev,
         settings: snapshot.settings ?? prev.settings,
@@ -327,6 +353,7 @@ export function App() {
     const syncSnapshot = async () => {
       const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot());
       if (!snapshot) return;
+      setStudyCloudReady(true);
       const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id) && isAnnouncementActive(a));
       newOnes.forEach((a) => knownAnnouncementIdsRef.current.add(a.id));
       setState((prev) => ({
@@ -505,6 +532,8 @@ export function App() {
     setSidebarOpen(false);
     setActiveTab('courses');
     setOpenMaterialId(null);
+    setOpenPdfPage(undefined);
+    setStudyTarget(null);
     setState((prev) => ({ ...prev, currentUser: null }));
   };
 
@@ -553,6 +582,7 @@ export function App() {
       badge: unreadAnnouncementsCount > 0 ? unreadAnnouncementsCount : undefined,
     },
     { id: 'planning', label: lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms', icon: <CalendarClock size={18} /> },
+    { id: 'study', label: lang === 'ar' ? 'مسار الدراسة' : 'Study plan', icon: <GraduationCap size={18} /> },
     { id: 'offline', label: dict.offlineSaved, icon: <BookmarkCheck size={18} /> },
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
@@ -1022,6 +1052,10 @@ export function App() {
                   settings={state.settings}
                   user={currentUser}
                   courseSubjects={state.subjects}
+                  onPrepareLesson={(lesson) => {
+                    setStudyTarget({ id: lesson.id, stage: lesson.stage });
+                    setActiveTab('study');
+                  }}
                   onSaveSettings={(next) => {
                     setState((p) => ({ ...p, settings: next }));
                     void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
@@ -1029,6 +1063,26 @@ export function App() {
                 />
               </div>
             )}
+
+            {activeTab === 'study' && <StudyView key={`${currentUser.id}:${studyTarget?.id ?? ''}`}
+              lang={lang}
+              user={currentUser}
+              settings={state.settings}
+              announcements={state.announcements}
+              materials={state.materials}
+              subjects={state.subjects}
+              cloudReady={studyCloudReady}
+              target={studyTarget}
+              onOpen={(material, page) => {
+                setOpenInEditMode(false);
+                setOpenPdfPage(page);
+                setOpenMaterialId(material.id);
+              }}
+              onOpenAnnouncements={() => setActiveTab('announcements')}
+              onSaveOffline={(id) => setState(previous => previous.offlineMaterialIds.includes(id) ? previous : {
+                ...previous, offlineMaterialIds: [...previous.offlineMaterialIds, id],
+              })}
+            />}
 
             {activeTab === 'announcements' && (
               <AnnouncementsView
@@ -1191,9 +1245,11 @@ export function App() {
           currentUser={state.currentUser}
           activeCategories={state.settings.activeCategories}
           initialEditMode={openInEditMode}
+          initialPage={openPdfPage}
           onClose={() => {
             setOpenMaterialId(null);
             setOpenInEditMode(false);
+            setOpenPdfPage(undefined);
           }}
           onToggleOffline={async (id) => {
             const target = state.materials.find((m) => m.id === id);

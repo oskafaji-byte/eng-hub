@@ -1,0 +1,339 @@
+import { useEffect, useRef, useState } from 'react';
+import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, RefreshCw, Timer } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { saveStudyPackFile } from '../lib/studyPack';
+import { studyPilotDrafts, studyPilotMaterialId, type StudyGuideContent } from '../lib/studyPilot';
+import {
+  changesSince, materialForStudyLesson, readStudyData, saveStudyData, studyFile, studyUpdates, upcomingStudyLessons,
+  type StudyGuide, type StudyLesson, type StudyWeek,
+} from '../lib/study';
+import { isAnnouncementActive, type Announcement, type Lang, type Material, type PlatformSettings, type Subject, type UserProfile } from '../types';
+import { t } from '../i18n';
+import { StudyExercise, StudyExerciseEditor } from './StudyExercise';
+import './study.css';
+
+type StudyViewProps = {
+  lang: Lang;
+  user: UserProfile;
+  settings: PlatformSettings;
+  announcements: Announcement[];
+  subjects: Subject[];
+  materials: Material[];
+  cloudReady: boolean;
+  target: { id: string; stage: number } | null;
+  onOpen: (material: Material, page?: number) => void;
+  onOpenAnnouncements: () => void;
+  onSaveOffline: (id: string) => void;
+};
+
+export function StudyView(props: StudyViewProps) {
+  const { lang, user, settings, target } = props;
+  const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  const [stage, setStage] = useState(target?.stage ?? user.stage);
+  const staff = user.cloudAccount && !user.temporaryPassword;
+  const mayEdit = Boolean(staff && (user.role === 'admin' || user.role === 'teacher' && user.stage === stage));
+
+  return <section className="study-view">
+    <header className="study-header card">
+      <div>
+        <h2><GraduationCap size={26} /> {label('مسار الدراسة', 'Study plan')}</h2>
+        <p>{label('حضّر لحصصك، تابع التغييرات، واحفظ ملفات أسبوعك.', 'Prepare for class, see changes, and save your files for the week.')}</p>
+      </div>
+      {user.role === 'admin' && <label>
+        {label('المرحلة', 'Stage')}{' '}
+        <select className="select" value={stage} onChange={event => setStage(Number(event.currentTarget.value))}>
+          {[...new Set([...settings.activeStages, stage])].sort().map(value =>
+            <option key={value} value={value}>{t(lang).stageNames[value - 1]}</option>)}
+        </select>
+      </label>}
+    </header>
+    <StudyStage key={stage} {...props} mayEdit={mayEdit} stage={stage} />
+  </section>;
+}
+
+function StudyStage({
+  lang, user, settings, announcements, subjects, materials, cloudReady, target, stage, mayEdit,
+  onOpen, onOpenAnnouncements, onSaveOffline,
+}: StudyViewProps & { stage: number; mayEdit: boolean }) {
+  const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  const storageKey = `enghub-study:${user.id}:${stage}`;
+  const historyKey = `${storageKey}:updates`;
+  const [week, setWeek] = useState<StudyWeek>(() => readStudyData(`${storageKey}:week`, { lessons: [], guides: [] }));
+  const [seen, setSeen] = useState<ReturnType<typeof studyUpdates> | null>(() => readStudyData(historyKey, null));
+  const [loaded, setLoaded] = useState(false);
+  const [guideAccess, setGuideAccess] = useState(false);
+  const [refreshing, setRefreshing] = useState(true);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [selectedLesson, setSelectedLesson] = useState(target?.stage === stage ? target.id : '');
+  const [editing, setEditing] = useState<{ guide?: StudyGuide; starter?: StudyGuideContent } | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [pack, setPack] = useState<{ checked: number; total: number; saved: number } | null>(null);
+  const [packing, setPacking] = useState(false);
+  const [budget, setBudget] = useState(15);
+  const [now, setNow] = useState(() => new Date());
+  const preparation = useRef<HTMLElement>(null);
+  const openedFromTimetable = useRef(false);
+
+  useEffect(() => {
+    const ticker = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(ticker);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) { setRefreshing(false); return; }
+    const client = supabase;
+    let active = true;
+    let request: AbortController | undefined;
+    const refresh = async () => {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      if (!navigator.onLine) { setRefreshing(false); return; }
+      setRefreshing(true);
+      try {
+        const lessons: StudyLesson[] = [];
+        for (let offset = 0; ; offset += 500) {
+          const result = await client.from('weekly_classes')
+            .select('id,stage,weekday,subject,room,kind,starts_at,ends_at,exam_date')
+            .eq('stage', stage).order('id').range(offset, offset + 499).abortSignal(controller.signal);
+          if (result.error) throw result.error;
+          lessons.push(...result.data as StudyLesson[]);
+          if (result.data.length < 500) break;
+        }
+        const guides: StudyGuide[] = [];
+        let guideFailure = false;
+        for (let offset = 0; ; offset += 500) {
+          const result = await client.from('study_guides')
+            .select('id,lesson_id,title,material_id,source_url,source_page,question,retry,feedback,revision,weekly_classes!inner(stage)')
+            .eq('weekly_classes.stage', stage).order('id').range(offset, offset + 499).abortSignal(controller.signal);
+          if (result.error) { guideFailure = true; break; }
+          guides.push(...result.data as StudyGuide[]);
+          if (result.data.length < 500) break;
+        }
+        if (!active || controller.signal.aborted) return;
+        setWeek(previous => ({ lessons, guides: guideFailure ? previous.guides : guides }));
+        setGuideAccess(!guideFailure);
+        setLoaded(true);
+      } catch {
+        if (active && !controller.signal.aborted) setLoaded(false);
+      } finally {
+        if (active && !controller.signal.aborted) setRefreshing(false);
+      }
+    };
+    void refresh();
+    window.addEventListener('online', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      request?.abort();
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [refreshCount, stage, storageKey]);
+
+  useEffect(() => {
+    if (loaded) saveStudyData(`${storageKey}:week`, week);
+  }, [loaded, storageKey, week]);
+
+  const byId = new Map(materials.map(material => [material.id, material]));
+  const stageSubjects = new Set(subjects.filter(subject => subject.stage === stage).map(subject => subject.id));
+  const stageMaterials = materials.filter(material => stageSubjects.has(material.subjectId));
+  const relevantAnnouncements = announcements.filter(item => (item.stage === null || item.stage === stage) && isAnnouncementActive(item, +now));
+  const latest = studyUpdates(week.lessons, stageMaterials, relevantAnnouncements);
+  const changes = seen && loaded && cloudReady ? changesSince(seen, latest) : [];
+  const recent = upcomingStudyLessons(week.lessons, settings.timetableDays, now);
+  const nextLesson = recent[0];
+  const lesson = week.lessons.find(item => item.id === (selectedLesson || nextLesson?.id));
+  const lessonGuides = week.guides.filter(guide => guide.lesson_id === lesson?.id);
+  const pilotDrafts = studyPilotDrafts(lesson, byId.get(studyPilotMaterialId))
+    .filter(starter => !lessonGuides.some(guide => guide.title === starter.title));
+  const nextGuides = week.guides.filter(guide => guide.lesson_id === nextLesson?.id);
+  const nextFile = nextLesson && materialForStudyLesson(nextLesson, subjects, materials);
+  const pdfs = materials.filter(item => item.fileType === 'pdf' && studyFile(item));
+  const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+    weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC', calendar: 'gregory',
+  });
+  const files = new Map<string, Material>();
+  for (const entry of recent) {
+    const sources = week.guides.filter(guide => guide.lesson_id === entry.id)
+      .map(guide => byId.get(guide.material_id)).filter((file): file is Material => Boolean(file && studyFile(file)));
+    const suggested = materialForStudyLesson(entry, subjects, materials);
+    for (const file of suggested ? [...sources, suggested] : sources) files.set(file.id, file);
+  }
+  const fileCount = files.size;
+  const knownSize = [...files.values()].reduce((size, file) => size + file.fileSizeKb, 0);
+  const unknownSize = [...files.values()].some(file => file.fileSizeKb <= 0);
+  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+
+  useEffect(() => {
+    if (!target || target.id !== lesson?.id || openedFromTimetable.current) return;
+    openedFromTimetable.current = true;
+    preparation.current?.scrollIntoView({ block: 'start' });
+    preparation.current?.focus({ preventScroll: true });
+  }, [lesson?.id, target]);
+
+  useEffect(() => {
+    if (seen !== null || !loaded || !cloudReady || refreshing) return;
+    const stages = new Set(subjects.filter(subject => subject.stage === stage).map(subject => subject.id));
+    const baseline = studyUpdates(week.lessons, materials.filter(file => stages.has(file.subjectId)), announcements
+      .filter(item => (item.stage === null || item.stage === stage) && isAnnouncementActive(item)));
+    saveStudyData(historyKey, baseline);
+    setSeen(baseline);
+  }, [announcements, cloudReady, historyKey, loaded, materials, refreshing, seen, stage, subjects, week.lessons]);
+
+  function markSeen() {
+    saveStudyData(historyKey, latest);
+    setSeen(latest);
+  }
+
+  function chooseLesson(id: string) {
+    setSelectedLesson(id);
+    setEditing(null);
+    setActionError('');
+  }
+
+  async function saveWeek() {
+    if (packing || fileCount === 0) return;
+    setPacking(true);
+    let saved = 0;
+    let checked = 0;
+    setPack({ checked, total: fileCount, saved });
+    try {
+      for (const file of files.values()) {
+        const available = await saveStudyPackFile(user.id, file);
+        if (available) {
+          saved++;
+          onSaveOffline(file.id);
+        }
+        setPack({ checked: ++checked, total: fileCount, saved });
+      }
+    } finally {
+      setPacking(false);
+    }
+  }
+
+  async function removeGuide(guide: StudyGuide) {
+    if (!supabase || !window.confirm(label('حذف هذا التمرين ونتائجه؟', 'Remove this exercise and its results?'))) return;
+    setActionError('');
+    const result = await supabase.from('study_guides').delete().eq('id', guide.id).select('id').single();
+    if (result.error) { setActionError(label('تعذّر حذف التمرين.', 'Could not remove the exercise.')); return; }
+    setRefreshCount(value => value + 1);
+  }
+
+  function openNext() {
+    if (!nextLesson) return;
+    if (budget >= 15 && nextGuides.length) {
+      chooseLesson(nextLesson.id);
+      preparation.current?.scrollIntoView({ block: 'start' });
+    } else if (nextFile) onOpen(nextFile);
+    else {
+      chooseLesson(nextLesson.id);
+      preparation.current?.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  const material = lesson && materialForStudyLesson(lesson, subjects, materials);
+  const lessonTitle = (item: StudyLesson) => `${item.subject} · ${item.starts_at.slice(0, 5)}${item.room ? ` · ${item.room}` : ''}`;
+  const lessonOptions = lesson && !recent.some(item => item.id === lesson.id) ? [lesson, ...recent] : recent;
+  const weekdays = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', { weekday: 'long', timeZone: 'UTC' });
+  const updateDetails = (item: ReturnType<typeof studyUpdates>[number]) =>
+    item.weekday === undefined ? item.details : `${weekdays.format(new Date(Date.UTC(2026, 0, 4 + item.weekday)))} · ${item.details}`;
+
+  return <>
+    <div className="study-status">
+      <button className="btn" type="button" disabled={refreshing} onClick={() => setRefreshCount(value => value + 1)}>
+        <RefreshCw size={15} /> {label('تحديث الجدول', 'Refresh timetable')}
+      </button>
+      <span role="status">{refreshing ? label('جارٍ التحديث…', 'Updating…')
+        : !loaded ? label('تعذّر تحديث الجدول. تُعرض البيانات المحفوظة إن توفرت.', 'Could not refresh. Saved information is shown when available.') : ''}</span>
+    </div>
+    <div className="study-grid">
+      <section className="study-panel card">
+        <h3><Bell size={18} /> {label('شنو تغيّر من آخر زيارة؟', 'What changed since your last visit?')}</h3>
+        {!loaded || !cloudReady ? <p>{label('يتحدّث سجل التغييرات بعد المزامنة.', 'Changes appear after syncing.')}</p>
+          : changes.length === 0 ? <p>{label('ماكو تغييرات جديدة.', 'No new changes.')}</p>
+          : <>
+            <ul className="study-change-list">
+              {changes.map(({ item, previous, removed }) => {
+                const file = item.type === 'file' ? byId.get(item.id) : undefined;
+                return <li key={`${item.type}:${item.id}`}>
+                  <small>{item.type === 'lesson'
+                    ? (removed ? label('حُذفت حصة من الجدول', 'Class removed') : previous ? label('تغيّرت حصة', 'Class changed') : label('حصة جديدة', 'New class'))
+                    : item.type === 'file' ? (previous ? label('تحديث ملف', 'File updated') : label('ملف جديد', 'New file'))
+                    : (previous ? label('تحديث إعلان', 'Announcement updated') : label('إعلان جديد', 'New announcement'))}</small>
+                  <strong>{item.title}</strong>
+                  {previous?.details && item.type === 'lesson' && <span>{label('سابقًا', 'Before')} · {updateDetails(previous)}</span>}
+                  {item.details && <span>{updateDetails(item)}</span>}
+                  {file && <button type="button" className="btn" onClick={() => onOpen(file)}>{label('افتح الملف', 'Open file')}</button>}
+                  {item.type === 'announcement' && <button type="button" className="btn" onClick={onOpenAnnouncements}>{label('الإعلانات', 'Announcements')}</button>}
+                </li>;
+              })}
+            </ul>
+            <button className="btn" type="button" onClick={markSeen}>{label('اطلعت على التغييرات', 'Mark changes as seen')}</button>
+          </>}
+      </section>
+      <section className="study-panel card">
+        <h3><Timer size={18} /> {label('عندي وقت للمراجعة', 'I have time to study')}</h3>
+        <div className="study-actions" aria-label={label('مدة المراجعة', 'Study time')}>
+          {[5, 15, 30].map(minutes => <button type="button" className="btn" key={minutes} aria-pressed={budget === minutes}
+            onClick={() => setBudget(minutes)}>{number.format(minutes)} {label('دقيقة', 'min')}</button>)}
+        </div>
+        {nextLesson ? <>
+          <p>{label('الحصة القادمة', 'Next class')} · {nextLesson.subject} · {date.format(new Date(nextLesson.date))}</p>
+          <p>{budget >= 15 && nextGuides.length ? label('حل تمرينًا من مسار هذه الحصة وراجع صفحة المصدر.', 'Try a preparation exercise and review its reference page.')
+            : nextFile ? (budget === 5 ? label('راجع مثالًا واحدًا من الملف المرتبط بالمادة.', 'Review one example from the related file.')
+              : budget === 15 ? label('راجع الفكرة الأساسية وحاول حل مثال من الملف.', 'Review the main idea and work through an example.')
+              : label('راجع الموضوع، ثم أعد حل مثالين من الملف.', 'Review the topic, then try two examples from the file.'))
+              : label('افتح تفاصيل الحصة لمراجعة مسارها.', 'Open the class to see its preparation details.')}</p>
+          <button className="btn btn-primary" type="button" onClick={openNext}>{label('ابدأ المراجعة', 'Start studying')}</button>
+        </> : <p>{label('لا توجد حصة قادمة في الأيام السبعة المقبلة.', 'No upcoming class in the next seven days.')}</p>}
+      </section>
+      <section className="study-panel card">
+        <h3><Download size={18} /> {label('حقيبة الأسبوع بدون إنترنت', 'Offline week pack')}</h3>
+        <p>{label('ملفات الحصص في الأيام السبعة المقبلة', 'Class files for the next seven days')} · {number.format(fileCount)}</p>
+        {knownSize > 0 && <p>{number.format(knownSize / 1024)} MB {unknownSize && label('وحجم بعض الملفات غير معروف', 'plus files with unknown sizes')}</p>}
+        {fileCount > 0 && <details>
+          <summary>{label('عرض الملفات', 'View files')} <ChevronDown size={15} /></summary>
+          <ul>{[...files.values()].map(file => <li key={file.id}>{file.title}</li>)}</ul>
+        </details>}
+        <button type="button" className="btn btn-primary" onClick={() => void saveWeek()} disabled={packing || !fileCount}>
+          <Download size={16} /> {packing ? label('جارٍ الحفظ…', 'Saving…') : label('حفظ أو تحديث الحقيبة', 'Save or update pack')}
+        </button>
+        {pack && <p role="status">{label('ملفات جاهزة دون إنترنت', 'Files available offline')} · {pack.saved} / {pack.total}
+          {packing ? ` · ${pack.checked} / ${pack.total}` : pack.saved < pack.total && ` · ${label('يمكن إعادة المحاولة للملفات المتبقية.', 'Retry to download the remaining files.')}`}</p>}
+      </section>
+    </div>
+    <section ref={preparation} tabIndex={-1} className="study-panel study-preparation card">
+      <h3><CalendarDays size={18} /> {label('تهيّأ للحصة', 'Prepare for class')}</h3>
+      {lessonOptions.length > 0 && <label>{label('اختر الحصة', 'Choose a class')}
+        <select className="select" value={lesson?.id ?? ''} onChange={event => chooseLesson(event.currentTarget.value)}>
+          {lessonOptions.map(item => <option key={item.id} value={item.id}>
+            {'date' in item ? `${date.format(new Date(String(item.date)))} · ` : ''}{lessonTitle(item)}
+          </option>)}
+        </select>
+      </label>}
+      {lesson ? <>
+        <h4>{lessonTitle(lesson)}</h4>
+        {material && <button type="button" className="btn" onClick={() => onOpen(material)}><BookOpen size={16} /> {material.title}</button>}
+        {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
+          : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
+        {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
+          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} mayEdit={mayEdit}
+          onOpen={onOpen} onEdit={() => setEditing({ guide })} onRemove={() => void removeGuide(guide)} />)}
+        {mayEdit && guideAccess && !editing && <div className="study-actions">
+          <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
+            {label('إضافة تمرين لهذا الدرس', 'Add an exercise for this class')}
+          </button>
+          {pilotDrafts.map(starter => <button key={starter.title} type="button" className="btn" onClick={() => setEditing({ starter })}>
+            {label('مراجعة مسودة', 'Review draft')} · {starter.title}
+          </button>)}
+        </div>}
+        {mayEdit && guideAccess && editing && <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
+          key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
+          onOpen={onOpen}
+          onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} />}
+      </> : <p>{label('لا توجد حصة جاهزة للعرض.', 'There is no class to prepare for yet.')}</p>}
+      {actionError && <p role="alert">{actionError}</p>}
+    </section>
+  </>;
+}
