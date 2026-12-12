@@ -94,6 +94,7 @@
   border-radius: .8rem;
   margin-top: .8rem;
 }
+.study-editor { scroll-margin-block-start: 1rem; border-inline-start: 3px solid var(--primary); }
 .study-preparation h4 { margin: .6rem 0; }
 .study-options, .study-form-fields {
   min-inline-size: 0;
@@ -128,6 +129,7 @@
 }
 .study-final-answer > p { margin: 0; overflow-wrap: anywhere; }
 .study-solution-time { display: block; margin-block-start: .3rem; font-variant-numeric: tabular-nums; }
+.study-solution .study-solution-controls { margin: 0; }
 .study-exercise-heading { justify-content: space-between; }
 .study-form-fields .study-retry-toggle { display: flex; align-items: center; gap: .5rem; }
 .study-retry-toggle input { width: auto; }

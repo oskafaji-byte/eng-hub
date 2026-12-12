@@ -94,7 +94,6 @@ function StudyStage({
   const { budget, packExpanded } = preferences;
   const [now, setNow] = useState(() => new Date());
   const preparation = useRef<HTMLElement>(null);
-  const management = useRef<HTMLDetailsElement>(null);
   const openedFromTimetable = useRef(false);
 
   useEffect(() => {
@@ -286,6 +285,10 @@ function StudyStage({
   const weekdays = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', { weekday: 'long', timeZone: 'UTC' });
   const updateDetails = (item: ReturnType<typeof studyUpdates>[number]) =>
     item.weekday === undefined ? item.details : `${weekdays.format(new Date(Date.UTC(2026, 0, 4 + item.weekday)))} · ${item.details}`;
+  const editor = editing && lesson && mayEdit && guideAccess ? <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
+    key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
+    onOpen={onOpen} onClose={() => setEditing(null)}
+    onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} /> : null;
 
   return <>
     <div className="study-status">
@@ -314,17 +317,10 @@ function StudyStage({
         </button>}
         {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
           : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
-        {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
+        {lessonGuides.map(guide => editor && editing?.guide?.id === guide.id ? editor : <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
           source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
-          onEdit={mayEdit && guideAccess ? () => {
-            setEditing({ guide });
-            if (management.current) {
-              management.current.open = true;
-              management.current.querySelector('summary')?.focus();
-              management.current.scrollIntoView({ block: 'nearest' });
-            }
-          } : undefined} />)}
-        {mayEdit && guideAccess && <details className="study-management" ref={management}>
+          onEdit={mayEdit && guideAccess ? () => setEditing({ guide }) : undefined} />)}
+        {mayEdit && guideAccess && <details className="study-management">
           <summary>{label('إدارة التمارين', 'Manage exercises')}</summary>
           {lessonGuides.length > 0 && <ul>
             {lessonGuides.map(guide => <li key={guide.id}>
@@ -340,10 +336,7 @@ function StudyStage({
             </li>)}
           </ul>}
           {actionError && <p role="alert">{actionError}</p>}
-          {editing ? <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
-            key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
-            onOpen={onOpen} onClose={() => setEditing(null)}
-            onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} /> : <div className="study-actions">
+          {editor && !editing?.guide ? editor : <div className="study-actions">
             <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
               {label('إضافة تمرين', 'Add exercise')}
             </button>

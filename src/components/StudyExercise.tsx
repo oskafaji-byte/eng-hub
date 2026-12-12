@@ -45,7 +45,7 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
-  async function showSolution(action: 'show' | 'alternative' | 'extract' | 'redo' = 'show') {
+  async function showSolution(action: 'show' | 'alternative' | 'extract' | 'redo' | 'calculate' = 'show') {
     const alternative = action === 'alternative';
     if (busy || (alternative && saved.exhausted)) return;
     if (solutions.length && action === 'show') {
@@ -73,7 +73,8 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       }
       const prompt = question.prompt === illustratedQuestion && question.image ? '' : question.prompt;
       const result = await solveStudyExercise({ question: prompt, image: question.image, source, page, topic, lang,
-        choices: question.choices, answerKey: question.answer, previousSolutions: alternative ? solutions : undefined });
+        choices: question.choices, answerKey: question.answer, solveEquations: action === 'calculate',
+        previousSolutions: alternative ? solutions : undefined });
       if (result.status === 'clarify') {
         setNote(result.solution);
         return;
@@ -86,7 +87,7 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
         saveStudyData(cacheKey, next);
         return;
       }
-      const index = action === 'redo' ? selected : solutions.length;
+      const index = (action === 'redo' || action === 'calculate') && solutions.length ? selected : solutions.length;
       const next = [...solutions];
       next[index] = answer;
       const elapsed = Math.floor((performance.now() - start) / 1000);
@@ -124,12 +125,17 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
   const savedDuration = visible ? saved.times?.[selected] : null;
   const finalAnswer = visible ? saved.finalAnswers?.[selected] : null;
   const comparison = visible ? saved.comparisons?.[selected] : null;
+  const showEquationAction = /math|equation|ode\b|رياضيات|معادل|تفاضل/i.test(`${topic} ${question.prompt}`);
 
   return <div className="study-solution">
-    <button className="btn" type="button" onClick={() => void showSolution()} disabled={busy} aria-expanded={visible}>
-      <Sparkles size={15} /> {visible ? label('إخفاء الحل', 'Hide solution')
-        : solutions.length ? label('عرض الحل المحفوظ', 'Show saved solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
-    </button>
+    <div className="study-actions study-solution-controls">
+      <button className="btn" type="button" onClick={() => void showSolution()} disabled={busy} aria-expanded={visible}>
+        <Sparkles size={15} /> {visible ? label('إخفاء الحل', 'Hide solution')
+          : solutions.length ? label('عرض الحل المحفوظ', 'Show saved solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
+      </button>
+      {showEquationAction && <button className="btn" type="button" disabled={busy}
+        onClick={() => void showSolution('calculate')}>{label('احسب حل المعادلات', 'Calculate the equations')}</button>}
+    </div>
     {visible && <div className="study-actions">
       {solutions.length > 1 && <label>{label('طريقة الحل', 'Solution method')} <select className="select" value={selected} disabled={busy}
         onChange={event => setSelected(Number(event.target.value))}>
@@ -246,7 +252,13 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const editorForm = useRef<HTMLFormElement>(null);
   const content = draft ?? starter;
+  useEffect(() => {
+    const form = editorForm.current;
+    form?.scrollIntoView({ block: 'start' });
+    form?.querySelector<HTMLElement>(draft ? 'textarea[name="first"]' : 'input[name="title"]')?.focus({ preventScroll: true });
+  }, [draft?.id]);
   const [includeRetry, setIncludeRetry] = useState(Boolean(content?.retry));
   const [sourceId, setSourceId] = useState(content?.material_id ?? '');
   const [sourcePage, setSourcePage] = useState(content?.source_page ?? 1);
@@ -328,6 +340,7 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
           event.preventDefault();
           void selectImage(name, file);
         }} />
+      <small>{label('تقدر تلصق لقطة الشاشة هنا، أو ترفقها من الزر أدناه.', 'Paste a screenshot here, or attach the image using the button below.')}</small>
     </label>
     <label className="study-image-input">
       <span><ImagePlus size={16} /> {images[name] ? label('استبدال صورة السؤال', 'Replace question image') : label('إرفاق صورة للسؤال', 'Attach question image')}</span>
@@ -359,9 +372,10 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
     </select></label>
   </fieldset>;
 
-  return <form className="study-editor" onSubmit={save}>
+  return <form className="study-editor" ref={editorForm} onSubmit={save}>
     <h4>{draft ? label('تعديل التمرين', 'Edit exercise') : label('إضافة تمرين', 'Add exercise')}</h4>
     <fieldset className="study-form-fields" disabled={busy}>
+      {fields('first', label('السؤال الأول', 'First question'), content?.question)}
       <label>{label('عنوان التمرين', 'Exercise title')}<input name="title" required maxLength={120} defaultValue={content?.title} /></label>
       <label>{label('ملف الشرح', 'Reference file')}<select name="material" required value={sourceId}
         onChange={event => setSourceId(event.currentTarget.value)}>
@@ -375,7 +389,6 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
           <BookOpen size={16} /> {label('معاينة الصفحة', 'Preview page')}
         </button>
       </div>}
-      {fields('first', label('السؤال الأول', 'First question'), content?.question)}
       <label>{label('الشرح الذي يظهر بعد الإجابة', 'Explanation shown after answering')}<textarea name="feedback" required maxLength={800} defaultValue={content?.feedback} /></label>
       <label className="study-retry-toggle"><input type="checkbox" checked={includeRetry} disabled={imageBusy.retry}
         onChange={event => setIncludeRetry(event.target.checked)} />{label('إضافة سؤال متابعة (اختياري)', 'Add a follow-up question (optional)')}</label>

@@ -4,6 +4,16 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'open-exercise-editor-in-place-2026-12-12',
+  date: '2026-12-12',
+  features: [{
+    ar: ['تحرير السؤال مباشرة', 'زر «تعديل السؤال والجواب» يفتح حقول التعديل مكان بطاقة التمرين ويضع المؤشر في خانة نص السؤال.'],
+    en: ['Edit questions in place', 'Choose “Edit questions and answers” to open the editor directly in the exercise card, with the cursor in the question text.'],
+  }, {
+    ar: ['حساب حل المعادلات', 'زر «احسب حل المعادلات» يطلب الحل الحسابي مباشرة في تمارين الرياضيات.'],
+    en: ['Calculate equations', 'Select “Calculate the equations” to request the mathematical solution directly.'],
+  }],
+}, {
   id: 'solve-equations-from-images-2026-12-12',
   date: '2026-12-12',
   features: [{
