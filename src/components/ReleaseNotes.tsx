@@ -1,0 +1,75 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
+import type { Lang } from '../types';
+
+// Keep the newest student-facing release first.
+const releases = [{
+  id: 'program-chat-and-study-timer-2026-12-12',
+  date: '2026-12-12',
+  features: [
+    {
+      ar: ['الدردشة العامة', 'بعد تفعيلها من الإدارة، افتحها من القائمة الرئيسية واختر العام أو قناة مرحلتك. اضغط «دليل الاستخدام» للتعرّف على القنوات والإبلاغ.'],
+      en: ['Program chat', 'Once enabled by an administrator, open Program chat in the main menu and choose Everyone or your stage. The user guide explains channels and reporting.'],
+    },
+    {
+      ar: ['الردود والتفاعلات', 'في الدردشة ونقاش المحاضرة، اقتبس الرسالة التي ترد عليها، أو عدّل ردّك، أو تفاعل معها بضغطة واحدة.'],
+      en: ['Replies and reactions', 'Quote a message, edit your own reply, or react with one tap in chat and lecture discussions.'],
+    },
+    {
+      ar: ['تمارين وحل ذكي أسرع في المسائل الواضحة', 'سؤال المتابعة اختياري. يبدأ الحل من نص السؤال أو صورته، ويراجع صفحات المرجع القريبة عند الحاجة. يظهر الوقت المنقضي وتبقى المدة مع الحل.'],
+      en: ['Exercises and focused AI solutions', 'The follow-up question is optional. AI starts with the question text or image and checks nearby source pages only if needed. Elapsed time is shown and saved with the solution.'],
+    },
+  ],
+}];
+
+export function ReleaseNotes({ viewer, lang, mobile = false }: { viewer: string; lang: Lang; mobile?: boolean }) {
+  const title = lang === 'ar' ? 'ما الجديد؟' : 'What’s new';
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const key = `enghub-seen-release:${viewer}`;
+  const latest = releases[0].id;
+  const [unread, setUnread] = useState(true);
+
+  useEffect(() => {
+    function refresh() {
+      try { setUnread(localStorage.getItem(key) !== latest); } catch { /* Keep the in-memory state. */ }
+    }
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener('enghub-release-read', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('enghub-release-read', refresh);
+    };
+  }, [key, latest]);
+
+  return <>
+    <button type="button" className={mobile ? 'btn btn-icon release-trigger' : 'btn release-trigger release-trigger--desktop'}
+      title={title} aria-label={unread ? (lang === 'ar' ? 'ما الجديد؟ توجد ميزات جديدة' : 'What’s new? New features available') : title}
+      onClick={() => {
+        dialog.current?.showModal();
+        setUnread(false);
+        try {
+          localStorage.setItem(key, latest);
+          window.dispatchEvent(new Event('enghub-release-read'));
+        } catch { /* The notice is read for this visit. */ }
+      }}>
+      <Sparkles size={17} />{!mobile && <span>{title}</span>}
+      {unread && <span className="release-unread" aria-hidden="true" />}
+    </button>
+    <dialog className="release-dialog" aria-labelledby={titleId} ref={dialog} dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      onClick={event => { if (event.currentTarget === event.target) dialog.current?.close(); }}>
+      <header><h2 id={titleId}><Sparkles size={19} />{title}</h2>
+        <button type="button" className="btn btn-icon" autoFocus aria-label={lang === 'ar' ? 'إغلاق' : 'Close'}
+          onClick={() => dialog.current?.close()}><X size={18} /></button></header>
+      {releases.map(release => <section key={release.id}>
+        <time dateTime={release.date}>{new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+          dateStyle: 'long', timeZone: 'UTC', calendar: 'gregory',
+        }).format(new Date(release.date))}</time>
+        <ul>{release.features.map(feature => <li key={feature.en[0]}>
+          <strong>{feature[lang][0]}</strong><p>{feature[lang][1]}</p>
+        </li>)}</ul>
+      </section>)}
+    </dialog>
+  </>;
+}

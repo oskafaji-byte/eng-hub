@@ -315,7 +315,7 @@ function StudyStage({
         {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
           : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
         {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
-          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} onOpen={onOpen}
+          source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
           onEdit={mayEdit && guideAccess ? () => {
             setEditing({ guide });
             if (management.current) {

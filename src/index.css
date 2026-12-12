@@ -705,7 +705,35 @@ button, input, select, textarea {
   white-space: nowrap;
 }
 
+.release-trigger { position: relative; }
+.release-unread {
+  position: absolute;
+  inset-block-start: .24rem;
+  inset-inline-end: .24rem;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.release-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: min(35rem, 85dvh);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: var(--surface);
+  color: var(--text);
+}
+.release-dialog::backdrop { background: rgb(15 23 42 / 48%); }
+.release-dialog header, .release-dialog h2 { display: flex; align-items: center; gap: .55rem; }
+.release-dialog header { justify-content: space-between; }
+.release-dialog h2, .release-dialog p { margin: 0; }
+.release-dialog ul { list-style: none; display: grid; gap: .5rem; padding: 0; }
+.release-dialog li { padding: .65rem; border-radius: .65rem; background: var(--surface-2); }
+.release-dialog time { color: var(--text-muted); }
+
 @media (max-width: 1024px) {
+  .release-trigger--desktop { display: none; }
   .app-shell {
     flex-direction: column;
   }
@@ -782,9 +810,11 @@ button, input, select, textarea {
     border-top: 1px solid var(--border);
     z-index: 40;
     padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    overflow-x: auto;
   }
   .mobile-nav button {
     flex: 1;
+    min-width: 3rem;
     border: none;
     background: transparent;
     padding: 7px 4px;

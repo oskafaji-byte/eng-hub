@@ -117,7 +117,10 @@
 .study-image-input span { display: flex; align-items: center; gap: .35rem; }
 .study-feedback { padding: .65rem; border-radius: .55rem; background: var(--surface); }
 .study-solution-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.study-solution-time { display: block; margin-block-start: .3rem; font-variant-numeric: tabular-nums; }
 .study-exercise-heading { justify-content: space-between; }
+.study-form-fields .study-retry-toggle { display: flex; align-items: center; gap: .5rem; }
+.study-retry-toggle input { width: auto; }
 .study-reset { margin-block-start: .5rem; }
 .study-management { border-block-start: 1px solid var(--border); padding-block-start: .65rem; }
 .study-management > summary { font-weight: 600; }

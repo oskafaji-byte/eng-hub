@@ -117,6 +117,49 @@
 .discussion-danger summary, .discussion-error { color: var(--danger); }
 .discussion-status:empty, .discussion-list:empty { display: none; }
 .discussion-empty { text-align: center; padding: .6rem; }
+.program-chat { display: grid; gap: .95rem; }
+.program-chat-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: 1rem;
+  border-inline-start: 4px solid var(--primary);
+  background: linear-gradient(120deg, var(--surface), var(--surface-2));
+}
+.program-chat-title { display: flex; align-items: center; gap: .8rem; }
+.program-chat-title h2, .program-chat-guide h3 { margin: 0; }
+.program-chat-title p { margin: .25rem 0 0; }
+.program-chat-help { margin-inline-start: auto; }
+.program-chat-help[open] { width: 100%; }
+.program-chat-help summary { width: max-content; list-style: none; }
+.program-chat-help summary::-webkit-details-marker { display: none; }
+.program-chat-guide { padding: .85rem; margin-top: .65rem; border-radius: .75rem; background: var(--surface); line-height: 1.65; }
+.program-chat-guide dt { font-weight: 700; }
+.program-chat-guide dd { margin: 0 0 .65rem; }
+.program-chat-channels { display: flex; flex-wrap: wrap; gap: .6rem; }
+.program-chat-channels .btn { min-block-size: 2.8rem; padding-inline: .9rem; }
+.program-chat-channels [aria-pressed="true"], .discussion-reactions [aria-pressed="true"] {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.discussion-reactions { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .35rem; }
+.discussion-reactions .btn { min-width: 2.4rem; padding: .28rem .48rem; }
+.discussion-quote {
+  display: grid;
+  gap: .2rem;
+  margin: .55rem 0;
+  padding: .4rem .65rem;
+  border-inline-start: 3px solid var(--primary);
+  background: var(--surface);
+  border-radius: .35rem;
+  overflow-wrap: anywhere;
+}
+.discussion-quote bdi { font-weight: 700; }
+.discussion-quote--composer { grid-template-columns: 1fr auto; align-items: center; }
+.discussion-edit-reply { margin-block: .65rem; }
 @media (max-width: 520px) {
   .discussion-item { align-items: start; flex-direction: column; gap: .4rem; }
   .discussion-message-meta time { margin-inline-start: 0; }

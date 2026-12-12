@@ -176,6 +176,31 @@ viewer's browser per question version and language. Reopening uses the saved
 answer. The explicit simplified-method action asks for a genuinely different
 approach and keeps the existing solution available.
 
+### Program chat and focused study exercises
+
+After the material-discussion migration, apply
+`supabase/migrations/20261212174500_program_discussion_channels.sql` and deploy
+the frontend. It adds separate settings for **Manage program chat**, defaults
+the new area to hidden, and leaves lecture discussions under their own mode.
+The administrator can enable Everyone and stage channels individually.
+Invited students use the stage assigned by the existing discussion invitation.
+Representatives need the new **Delegate discussion reports** permission to
+moderate within their stage. The older answer-verification control is retired.
+
+The report queue can close or reopen conversations, hide or restore posts,
+and, for administrators, mute or block a student within the selected area.
+Participants can edit their own replies, quote a visible post in the same
+conversation, and change or remove their quick reaction. The built-in user
+guide describes each location and the student pseudonym.
+
+Study guides can be published with one question. The solver sends the question
+and image first, without answer choices or lecture PDF. If a course-specific
+answer needs evidence, it sends only the linked page and its immediate
+neighbors. The interface compares a single exact answer locally with the
+optional key and choices, and keeps the elapsed time with the saved result.
+Release notices are shown by **What’s new** and marked seen per viewer in the
+browser.
+
 
 ### PDF analysis above Gemini's input limit
 

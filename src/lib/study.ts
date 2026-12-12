@@ -21,7 +21,7 @@ export type StudyGuide = {
   source_url: string;
   source_page: number;
   question: StudyQuestion;
-  retry: StudyQuestion;
+  retry: StudyQuestion | null;
   feedback: string;
   revision: string;
 };

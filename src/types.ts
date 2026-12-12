@@ -1,7 +1,7 @@
 export type Lang = 'ar' | 'en';
 export type StaffRole = 'chapter_representative' | 'teacher';
 export type UserRole = 'admin' | 'contributor' | 'student' | StaffRole;
-export type StaffPermission = 'publish_announcements' | 'manage_announcements' | 'edit_study_exercises' | 'verify_discussion_answers';
+export type StaffPermission = 'publish_announcements' | 'manage_announcements' | 'edit_study_exercises' | 'moderate_stage_discussions';
 export type RegistrationMode = 'invite' | 'open';
 export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link' | 'preparation';
 export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [

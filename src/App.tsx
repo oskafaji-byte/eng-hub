@@ -15,6 +15,7 @@ import {
   Languages,
   LogOut,
   Megaphone,
+  MessageCircle,
   Moon,
   RefreshCw,
   Settings,
@@ -59,8 +60,10 @@ import { AcademicPlanning } from './components/AcademicPlanning';
 import { AdminPanel } from './components/AdminPanel';
 import { MaterialModal } from './components/MaterialModal';
 import { StudyView } from './components/StudyView';
+import { ProgramChat, useProgramChat } from './components/ProgramChat';
+import { ReleaseNotes } from './components/ReleaseNotes';
 
-type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study';
+type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
 
 const interfaceFonts = {
   cairo: "'Cairo', system-ui, sans-serif",
@@ -141,7 +144,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
       const saved = sessionStorage.getItem('enghub_active_tab');
-      if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin' || saved === 'study') {
+      if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin' || saved === 'study' || saved === 'chat') {
         return saved;
       }
     } catch {
@@ -222,6 +225,7 @@ export function App() {
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
   const temporaryPassword = state.currentUser?.temporaryPassword;
+  const chat = useProgramChat(temporaryPassword ? undefined : viewerId, cloudAccount);
   useEffect(() => {
     if (!viewerId || !studyCloudReady || temporaryPassword) return;
     const files = changedStudyPackFiles(viewerId, state.materials, state.offlineMaterialIds);
@@ -616,6 +620,7 @@ export function App() {
     },
     { id: 'planning', label: lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms', icon: <CalendarClock size={18} /> },
     { id: 'study', label: lang === 'ar' ? 'مسار الدراسة' : 'Study plan', icon: <GraduationCap size={18} /> },
+    ...(chat ? [{ id: 'chat' as const, label: lang === 'ar' ? 'الدردشة العامة' : 'Program chat', icon: <MessageCircle size={18} /> }] : []),
     { id: 'offline', label: dict.offlineSaved, icon: <BookmarkCheck size={18} /> },
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
@@ -742,6 +747,7 @@ export function App() {
               <RefreshCw size={19} />
             </button>
             {presenceLabel}
+            <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
             <button
               type="button"
               className="btn btn-icon"
@@ -812,6 +818,7 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
+              <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
                 <button
                   type="button"
@@ -1101,6 +1108,15 @@ export function App() {
               })}
             />}
 
+            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={state.materials}
+              subjects={state.subjects} lang={lang} onOpenReference={id => {
+                setOpenInEditMode(false);
+                setOpenPdfPage(undefined);
+                setOpenMaterialId(id);
+              }} /> : <div className="card discussion-notice">
+              <p>{lang === 'ar' ? 'الدردشة العامة غير متاحة حاليًا.' : 'Program chat is currently unavailable.'}</p>
+              <button className="btn" type="button" onClick={() => navigate('courses')}>{dict.courses}</button>
+            </div>)}
             {activeTab === 'announcements' && (
               <AnnouncementsView
                 onOpenPlanning={openPlanning}

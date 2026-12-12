@@ -92,6 +92,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {canManageAccounts && <DiscussionAdmin lang={lang} materials={materials} subjects={subjects} invites={inviteCodes} />}
+      {canManageAccounts && <DiscussionAdmin lang={lang} scope="channels" />}
       {/* Department & Stages Settings */}
       <div className="card admin-settings" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

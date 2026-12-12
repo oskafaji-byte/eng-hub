@@ -29,7 +29,7 @@ export function getCloudAccount(user: User | undefined): UserProfile | null {
   if (typeof stage !== 'number' || !Number.isInteger(stage) || stage < 1 || stage > 6) return null;
   if (typeof name !== 'string' || !name.trim()) return null;
 
-  const allowed: StaffPermission[] = ['publish_announcements', 'manage_announcements', 'edit_study_exercises', 'verify_discussion_answers'];
+  const allowed: StaffPermission[] = ['publish_announcements', 'manage_announcements', 'edit_study_exercises', 'moderate_stage_discussions'];
   const accountUsername = user.app_metadata.enghub_username;
   const emailLocalPart = user.email?.split('@', 1)[0];
   const username = typeof accountUsername === 'string' && accountUsername.trim()

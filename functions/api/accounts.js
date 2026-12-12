@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { defaultResetPassword, usernameEmail } from '../../src/lib/accountIdentity.js';
 
 const roles = ['chapter_representative', 'teacher'];
-const representativePermissions = ['edit_study_exercises', 'verify_discussion_answers'];
+const representativePermissions = ['edit_study_exercises', 'moderate_stage_discussions'];
 const permissions = ['publish_announcements', 'manage_announcements', ...representativePermissions];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 

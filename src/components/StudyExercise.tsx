@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
-import { askMaterialAiTutor } from '../lib/ai';
+import { solveStudyExercise } from '../lib/ai';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
 import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
@@ -9,14 +9,15 @@ import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
-type SavedSolutions = { answers: string[]; exhausted: boolean };
+type SavedSolutions = { answers: string[]; exhausted: boolean; times?: (number | null)[] };
 type QuestionField = 'first' | 'retry';
 const illustratedQuestion = 'سؤال مصوّر';
 
-function ExerciseSolution({ question, source, page, lang, cacheKey }: {
+function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
   question: StudyQuestion;
-  source: Material;
+  source?: Material;
   page: number;
+  topic: string;
   lang: Lang;
   cacheKey: string;
 }) {
@@ -28,6 +29,15 @@ function ExerciseSolution({ question, source, page, lang, cacheKey }: {
   const [note, setNote] = useState('');
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [lastDuration, setLastDuration] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (startedAt === null) return;
+    const timer = window.setInterval(() => setElapsedSeconds(Math.floor((performance.now() - startedAt) / 1000)), 250);
+    return () => window.clearInterval(timer);
+  }, [startedAt]);
 
   async function showSolution(alternative = false) {
     if (busy || (alternative && saved.exhausted)) return;
@@ -38,22 +48,29 @@ function ExerciseSolution({ question, source, page, lang, cacheKey }: {
     setBusy(true);
     setError('');
     setNote('');
+    const start = performance.now();
+    setStartedAt(start);
+    setElapsedSeconds(0);
+    setLastDuration(null);
     try {
       const prompt = question.prompt === illustratedQuestion && question.image ? '' : question.prompt;
-      const options = question.choices.map((choice, index) => `${index + 1}. ${choice}`).join('\n');
-      const text = [prompt, `Answer choices:\n${options}`].filter(Boolean).join('\n\n');
-      const answer = await askMaterialAiTutor(source, { text, image: question.image, sourcePage: page,
-        exercise: { recordedChoice: question.answer, previousSolutions: alternative ? solutions : undefined },
-      }, lang);
+      const result = await solveStudyExercise({ question: prompt, image: question.image, source, page, topic, lang,
+        choices: question.choices, answerKey: question.answer, previousSolutions: alternative ? solutions : undefined });
+      if (result.status === 'clarify') {
+        setNote(result.solution);
+        return;
+      }
+      const answer = result.solution;
       const normalized = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-      if (answer.includes('ENGHUB_NO_SIMPLER_METHOD') || solutions.some(item => normalized(item) === normalized(answer))) {
-        const next = { answers: solutions, exhausted: true };
+      if (result.status === 'no_simpler_method' || solutions.some(item => normalized(item) === normalized(answer))) {
+        const next = { ...saved, exhausted: true };
         setSaved(next);
         saveStudyData(cacheKey, next);
         return;
       }
       const next = [...solutions, answer];
-      const entry = { answers: next, exhausted: false };
+      const elapsed = Math.floor((performance.now() - start) / 1000);
+      const entry = { answers: next, exhausted: false, times: [...solutions.map((_, index) => saved.times?.[index] ?? null), elapsed] };
       setSaved(entry);
       setSelected(next.length - 1);
       if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ الحل في هذا المتصفح.', 'This browser could not save the solution.'));
@@ -65,9 +82,20 @@ function ExerciseSolution({ question, source, page, lang, cacheKey }: {
         : message && !/^(Gemini API|Empty response)/.test(message) ? message
           : label('تعذّر إعداد الحل. حاول مرة أخرى.', 'Could not prepare a solution. Try again.'));
     } finally {
+      setLastDuration(Math.floor((performance.now() - start) / 1000));
+      setStartedAt(null);
       setBusy(false);
     }
   }
+
+  const time = (seconds: number) => {
+    const format = new Intl.NumberFormat(lang);
+    if (seconds === 0) return label('أقل من ثانية', 'Less than a second');
+    if (seconds < 60) return label(`${format.format(seconds)} ث`, `${format.format(seconds)} s`);
+    return label(`${format.format(Math.floor(seconds / 60))} د ${format.format(seconds % 60)} ث`,
+      `${format.format(Math.floor(seconds / 60))} min ${format.format(seconds % 60)} s`);
+  };
+  const savedDuration = visible ? saved.times?.[selected] : null;
 
   return <div className="study-solution">
     <button className="btn" type="button" onClick={() => void showSolution()} disabled={busy} aria-expanded={visible}>
@@ -88,14 +116,19 @@ function ExerciseSolution({ question, source, page, lang, cacheKey }: {
       {visible && saved.exhausted && <p>{label('بقي الحل المحفوظ متاحًا. المساعد لم يجد طريقة أبسط ومختلفة.', 'Your saved solution is still available. The tutor did not find a simpler, different method.')}</p>}
       {visible && <p className="study-feedback study-solution-answer" dir="auto">{solutions[selected]}</p>}
     </div>
+    {(busy || savedDuration != null || lastDuration != null) && <small className="study-solution-time">
+      {busy ? label('الوقت المنقضي', 'Elapsed time') : savedDuration != null ? label('استغرق إعداد الحل', 'Solution time') : label('استغرقت المحاولة', 'Attempt time')}
+      {' · '}{time(busy ? elapsedSeconds : savedDuration ?? lastDuration ?? 0)}
+    </small>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }
 
-export function StudyExercise({ guide, source, storageKey, lang, onOpen, onEdit }: {
+export function StudyExercise({ guide, source, storageKey, topic, lang, onOpen, onEdit }: {
   guide: StudyGuide;
   source: Material | undefined;
   storageKey: string;
+  topic: string;
   lang: Lang;
   onOpen: (material: Material, page: number) => void;
   onEdit?: () => void;
@@ -104,7 +137,8 @@ export function StudyExercise({ guide, source, storageKey, lang, onOpen, onEdit 
   const key = `${storageKey}:exercise:${guide.id}:${guide.revision}`;
   const [practice, setPractice] = useState<Practice>(() => readStudyData(key, { first: null, retry: null }));
   const readableSource = source?.fileUrl === guide.source_url && source.fileType === 'pdf';
-  const retry = practice.first !== null && practice.first !== guide.question.answer;
+  const mismatch = practice.first !== null && practice.first !== guide.question.answer;
+  const retry = mismatch ? guide.retry : null;
   const completed = practice.first !== null && (!retry || practice.retry !== null);
 
   function updatePractice(next: Practice) {
@@ -129,8 +163,8 @@ export function StudyExercise({ guide, source, storageKey, lang, onOpen, onEdit 
           {chosen === index && <Check size={15} />} {option}
         </button>
       ))}
-      {readableSource && source && <ExerciseSolution key={lang} cacheKey={`${key}:solution:${isRetry ? 'retry' : 'first'}:${lang}`}
-        question={item} source={source} page={guide.source_page} lang={lang} />}
+      <ExerciseSolution key={lang} cacheKey={`${key}:focused-solution:${isRetry ? 'retry' : 'first'}:${lang}`}
+        question={item} source={readableSource ? source : undefined} page={guide.source_page} topic={topic} lang={lang} />
     </fieldset>;
   }
 
@@ -141,16 +175,17 @@ export function StudyExercise({ guide, source, storageKey, lang, onOpen, onEdit 
     {question(guide.question, practice.first, false)}
     {practice.first !== null && <div className="study-feedback" role="status">
       <strong>{guide.question.answer === null ? label('إجابتك مسجّلة. هذا السؤال بدون مفتاح إجابة.', 'Answer recorded. This question has no answer key.')
-        : retry ? label('اختيارك يختلف عن المفتاح المدخَل. جرّب السؤال الثاني.', 'Your choice differs from the entered key. Try the second question.')
+        : mismatch ? (retry ? label('اختيارك يختلف عن المفتاح المدخَل. جرّب السؤال الثاني.', 'Your choice differs from the entered key. Try the second question.')
+          : label('اختيارك يختلف عن المفتاح المدخَل. راجع الشرح.', 'Your choice differs from the entered key. Read the explanation.'))
           : label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')}</strong>
       <p>{guide.feedback}</p>
       {sourceLink}
     </div>}
     {retry && <>
-      {question(guide.retry, practice.retry, true)}
-      {practice.retry !== null && <p role="status">{guide.retry.answer === null ? label('هذا السؤال بدون مفتاح إجابة.', 'This question has no answer key.')
-        : practice.retry === guide.retry.answer ? label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')
-          : `${label('المفتاح المدخَل', 'Entered answer key')} · ${guide.retry.choices[guide.retry.answer]}`}</p>}
+      {question(retry, practice.retry, true)}
+      {practice.retry !== null && <p role="status">{retry.answer === null ? label('هذا السؤال بدون مفتاح إجابة.', 'This question has no answer key.')
+        : practice.retry === retry.answer ? label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')
+          : `${label('المفتاح المدخَل', 'Entered answer key')} · ${retry.choices[retry.answer]}`}</p>}
     </>}
     {completed && <button type="button" className="btn study-reset"
       onClick={() => updatePractice({ first: null, retry: null })}>
@@ -173,12 +208,13 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const content = draft ?? starter;
+  const [includeRetry, setIncludeRetry] = useState(Boolean(content?.retry));
   const [sourceId, setSourceId] = useState(content?.material_id ?? '');
   const [sourcePage, setSourcePage] = useState(content?.source_page ?? 1);
   const source = pdfs.find(item => item.id === sourceId);
   const [images, setImages] = useState(() => ({
     first: questionImageUrl(content?.question.image),
-    retry: questionImageUrl(content?.retry.image),
+    retry: questionImageUrl(content?.retry?.image),
   }));
   const [imageBusy, setImageBusy] = useState({ first: false, retry: false });
   const [imageErrors, setImageErrors] = useState({ first: '', retry: '' });
@@ -217,10 +253,10 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
     });
     const values = {
       lesson_id: lessonId, title: text('title'), material_id: text('material'), source_page: Number(text('page')),
-      question: question('first'), retry: question('retry'), feedback: text('feedback'),
+      question: question('first'), retry: includeRetry ? question('retry') : null, feedback: text('feedback'),
     };
-    if (![values.question, values.retry].every(item => item.prompt && item.choices.every(Boolean) && new Set(item.choices).size === 3)) {
-      setError(label('أضف نصًا أو صورة، وثلاثة اختيارات مختلفة لكل سؤال.', 'Add text or an image and three distinct choices for each question.'));
+    if (![values.question, values.retry].every(item => item === null || (item.prompt && item.choices.every(Boolean) && new Set(item.choices).size === 3))) {
+      setError(label('أضف نصًا أو صورة وثلاثة اختيارات مختلفة لكل سؤال تنشره.', 'Add text or an image and three distinct choices for each question you publish.'));
       return;
     }
     setBusy(true);
@@ -302,7 +338,9 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
       </div>}
       {fields('first', label('السؤال الأول', 'First question'), content?.question)}
       <label>{label('الشرح الذي يظهر بعد الإجابة', 'Explanation shown after answering')}<textarea name="feedback" required maxLength={800} defaultValue={content?.feedback} /></label>
-      {fields('retry', label('السؤال الثاني عند الخطأ', 'Second question after a mistake'), content?.retry)}
+      <label className="study-retry-toggle"><input type="checkbox" checked={includeRetry} disabled={imageBusy.retry}
+        onChange={event => setIncludeRetry(event.target.checked)} />{label('إضافة سؤال متابعة (اختياري)', 'Add a follow-up question (optional)')}</label>
+      {includeRetry && fields('retry', label('سؤال المتابعة', 'Follow-up question'), content?.retry ?? undefined)}
     </fieldset>
     {error && <p role="alert">{error}</p>}
     <div className="study-actions">
