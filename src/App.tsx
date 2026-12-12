@@ -36,6 +36,7 @@ import {
   cloudAddComment,
   cloudAddMaterial,
   cloudEditSubject,
+  SubjectWriteError,
   cloudWriteSubject,
   cloudDeleteAnnouncement,
   cloudResendAnnouncement,
@@ -963,7 +964,7 @@ export function App() {
                 onDeleteSubject={async (id, passphrase) => {
                   if (state.currentUser?.role !== 'admin') return;
                   if (state.materials.some((material) => material.subjectId === id)) {
-                    throw new Error('Subject contains lectures.');
+                    throw new SubjectWriteError(409);
                   }
                   await cloudWriteSubject('delete', id, passphrase);
                   setState((previous) => ({

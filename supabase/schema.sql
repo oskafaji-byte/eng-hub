@@ -84,7 +84,7 @@ create table if not exists public.announcements (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   body text not null,
-  priority text not null default 'general' check (priority in ('urgent', 'exam', 'schedule', 'general')),
+  priority text not null default 'general' check (priority in ('general', 'urgent', 'exam', 'schedule', 'rooms', 'preparation')),
   stage int check (stage between 1 and 6), -- NULL يعني لكل المراحل
   is_pinned boolean not null default false,
   created_by uuid references public.profiles(id),

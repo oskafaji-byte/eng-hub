@@ -158,6 +158,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [newSubStage, setNewSubStage] = useState(1);
   const [subjectToDelete, setSubjectToDelete] = useState<string>();
+  const deleteSubjectDialog = useRef<HTMLDialogElement>(null);
+  const pendingSubjectDeletion = subjects.find(subject => subject.id === subjectToDelete);
+  const linkedFiles = materials.filter(material => material.subjectId === pendingSubjectDeletion?.id).length;
+  const [subjectDeleteError, setSubjectDeleteError] = useState('');
   const [subjectPassphrase, setSubjectPassphrase] = useState('');
   const [subjectBusy, setSubjectBusy] = useState(false);
   const [subjectError, setSubjectError] = useState('');
@@ -196,7 +200,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   }, [onlyOffline, selectedStage, semesterFilter, categoryFilter, selectedSubjectId]);
 
   useEffect(() => {
-    if (isModalOpen) return;
+    const dialog = deleteSubjectDialog.current;
+    if (pendingSubjectDeletion && dialog && !dialog.open) dialog.showModal();
+  }, [pendingSubjectDeletion]);
+
+  useEffect(() => {
+    if (isModalOpen || subjectToDelete) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (confirmDeleteId) {
@@ -237,7 +246,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isModalOpen, confirmDeleteId, showUpload, showAddSubject, selectedSubject]);
+  }, [isModalOpen, confirmDeleteId, showUpload, showAddSubject, selectedSubject, subjectToDelete]);
 
   const visibleSubjects = useMemo(() => {
     return subjects.filter((s) => {
@@ -376,6 +385,25 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     </button>
   );
 
+  const subjectActions = (sub: Subject) => {
+    if (currentUser.role !== 'admin') return null;
+    return <div className={compactGrid ? 'subject-card-actions-compact' : 'subject-card-actions'}>
+      {onEditSubject && subjectEditButton(sub)}
+      {onDeleteSubject && <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
+        aria-label={lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
+        onClick={event => {
+          event.stopPropagation();
+          setShowAddSubject(false);
+          setSubjectError('');
+          setSubjectDeleteError('');
+          setSubjectPassphrase('');
+          setSubjectToDelete(sub.id);
+        }}>
+        <Trash2 size={15} color="var(--danger)" />
+      </button>}
+    </div>;
+  };
+
   const handleSaveSubject = async (event: React.FormEvent) => {
     event.preventDefault();
     if (subjectBusy || (!newSubAr.trim() && !newSubEn.trim()) || (editingSubject && !onEditSubject)) return;
@@ -414,15 +442,22 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   };
 
   const deleteSubject = async (id: string) => {
-    if (subjectBusy || !onDeleteSubject) return;
+    if (subjectBusy || !onDeleteSubject || linkedFiles > 0) return;
     setSubjectBusy(true);
-    setSubjectError('');
+    setSubjectDeleteError('');
     try {
       await onDeleteSubject(id, subjectPassphrase);
       setSubjectPassphrase('');
       setSubjectToDelete(undefined);
-    } catch {
-      setSubjectError(lang === 'ar' ? 'تعذر حذف المادة. تأكدي أنها فارغة وأن تحديث قاعدة البيانات مطبّق.' : 'Could not delete the subject. Check that it is empty and the database update is installed.');
+    } catch (error) {
+      const status = error instanceof SubjectWriteError ? error.status : undefined;
+      if (status === 401) {
+        setSubjectDeleteError(lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.');
+      } else if (status === 409) {
+        setSubjectDeleteError(lang === 'ar' ? 'ما زالت هناك ملفات مرتبطة بالمادة. انقلها أولًا ثم حاول مجددًا.' : 'The subject still has files. Move them before trying again.');
+      } else {
+        setSubjectDeleteError(lang === 'ar' ? 'تعذّر حذف المادة. حاول مجددًا.' : 'Could not delete the subject. Try again.');
+      }
     } finally {
       setSubjectBusy(false);
     }
@@ -1153,6 +1188,38 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
       {subjectError && <div className="card" role="alert">{subjectError}</div>}
 
+      {pendingSubjectDeletion && <dialog ref={deleteSubjectDialog} className="modal-box subject-delete-dialog"
+        aria-labelledby="subject-delete-title" onCancel={event => {
+          event.preventDefault();
+          if (!subjectBusy) setSubjectToDelete(undefined);
+        }}>
+        <form onSubmit={event => {
+          event.preventDefault();
+          void deleteSubject(pendingSubjectDeletion.id);
+        }}>
+          <h2 id="subject-delete-title">{lang === 'ar' ? 'حذف المادة' : 'Delete subject'} · {lang === 'ar' ? pendingSubjectDeletion.nameAr : pendingSubjectDeletion.nameEn}</h2>
+          <p>{linkedFiles ? (lang === 'ar'
+            ? `عدد الملفات المرتبطة بهذه المادة هو ${new Intl.NumberFormat('ar-IQ').format(linkedFiles)}. انقلها إلى مادة أخرى قبل الحذف.`
+            : `This subject has ${linkedFiles} linked files. Move them to another subject before deleting it.`)
+            : (lang === 'ar' ? 'هذه المادة فارغة. أكّد الحذف إذا كنت تريد إزالتها.' : 'This subject is empty. Confirm to delete it.')}</p>
+          {!linkedFiles && renderSubjectPassphrase()}
+          {subjectDeleteError && <p role="alert">{subjectDeleteError}</p>}
+          <div className="subject-delete-actions">
+            <button type="button" autoFocus className="btn" disabled={subjectBusy} onClick={() => setSubjectToDelete(undefined)}>
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
+            {linkedFiles ? <button type="button" className="btn btn-primary" onClick={() => {
+              setSubjectToDelete(undefined);
+              setSelectedSubject(pendingSubjectDeletion);
+            }}>{lang === 'ar' ? 'فتح المادة' : 'Open subject'}</button>
+              : <button type="submit" className="btn" style={{ color: 'var(--danger)' }}
+                disabled={subjectBusy || (isCloudConfigured && !subjectPassphrase)}>
+                {subjectBusy ? '…' : (lang === 'ar' ? 'تأكيد الحذف' : 'Confirm deletion')}
+              </button>}
+          </div>
+        </form>
+      </dialog>}
+
       {/* Subjects Grid */}
       <div className={`grid-cards${compactGrid ? ' grid-cards-compact' : ''}`}>
         {visibleSubjects.length === 0 && (
@@ -1173,7 +1240,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 <h3 title={lang === 'ar' ? sub.nameAr : sub.nameEn}>
                   {lang === 'ar' ? sub.nameAr : sub.nameEn}
                 </h3>
-                {currentUser.role === 'admin' && onEditSubject && subjectEditButton(sub)}
+                {subjectActions(sub)}
               </div>
             );
           }
@@ -1208,43 +1275,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 </span>
                 <small className="material-size">{lang === 'ar' ? 'مجموع أحجام الملفات' : 'Total file size'} <bdi>{formatSize(sizesBySubject.get(sub.id) ?? 0)}</bdi></small>
               </div>
-              {currentUser.role === 'admin' && onEditSubject && onDeleteSubject && (
-                <div className="subject-card-actions" onClick={(event) => event.stopPropagation()}>
-                  {subjectToDelete === sub.id && count === 0 ? (
-                    <>
-                      <small>{lang === 'ar' ? 'أكدي حذف المادة الفارغة' : 'Confirm deleting this empty subject'}</small>
-                      {renderSubjectPassphrase()}
-                      <button type="button" className="btn" disabled={subjectBusy} onClick={() => setSubjectToDelete(undefined)}>
-                        {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-                      </button>
-                      <button type="button" className="btn" style={{ color: 'var(--danger)' }} disabled={subjectBusy || (isCloudConfigured && !subjectPassphrase)}
-                        onClick={() => void deleteSubject(sub.id)}>
-                        {lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {subjectEditButton(sub)}
-                      <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
-                        aria-label={lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
-                        onClick={() => {
-                          setSubjectError('');
-                          if (count === 0) {
-                            setSubjectPassphrase('');
-                            setSubjectToDelete(sub.id);
-                          }
-                          else {
-                            setSubjectToDelete(undefined);
-                            setSubjectError(lang === 'ar' ? 'احذفي المحاضرات أو انقليها قبل حذف المادة' : 'Move or remove the lectures before deleting this subject.');
-                            scrollCoursesToTop();
-                          }
-                        }}>
-                        <Trash2 size={15} color="var(--danger)" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              {subjectActions(sub)}
             </div>
           );
         })}

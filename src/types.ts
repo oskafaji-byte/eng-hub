@@ -14,7 +14,8 @@ export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
   'preparation',
 ];
 export type MaterialFileType = 'pdf' | 'image' | 'link' | 'doc';
-export type AnnouncementPriority = 'urgent' | 'exam' | 'schedule' | 'rooms' | 'general';
+export const ANNOUNCEMENT_PRIORITIES = ['general', 'urgent', 'exam', 'schedule', 'rooms', 'preparation'] as const;
+export type AnnouncementPriority = (typeof ANNOUNCEMENT_PRIORITIES)[number];
 
 export interface PlatformSettings {
   collegeNameAr: string;

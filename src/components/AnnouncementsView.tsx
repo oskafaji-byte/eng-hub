@@ -4,6 +4,7 @@ import {
   Bell,
   BellOff,
   BellRing,
+  BookOpen,
   CalendarClock,
   Armchair,
   Check,
@@ -22,7 +23,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile } from '../types';
-import { canManageAnnouncements, canPublishAnnouncements } from '../types';
+import { ANNOUNCEMENT_PRIORITIES, canManageAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 
@@ -102,6 +103,12 @@ const PRIORITY_STYLES: Record<
     color: '#0f766e',
     border: '#0d9488',
     icon: <Armchair size={15} />,
+  },
+  preparation: {
+    bg: 'var(--surface-2)',
+    color: 'var(--text)',
+    border: 'var(--border)',
+    icon: <BookOpen size={15} />,
   },
   general: {
     bg: 'rgba(99, 102, 241, 0.13)',
@@ -379,7 +386,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
 
         <div className="stage-tabs" style={{ marginBottom: 0 }}>
-          {(['all', 'urgent', 'exam', 'schedule', 'rooms', 'general'] as const).map((p) => (
+          {(['all', ...ANNOUNCEMENT_PRIORITIES] as const).map((p) => (
             <button
               key={p}
               type="button"
@@ -410,11 +417,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             value={priority}
             onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
           >
-            <option value="general">{dict.priorities.general}</option>
-            <option value="urgent">{dict.priorities.urgent}</option>
-            <option value="exam">{dict.priorities.exam}</option>
-            <option value="schedule">{dict.priorities.schedule}</option>
-            <option value="rooms">{dict.priorities.rooms}</option>
+            {ANNOUNCEMENT_PRIORITIES.map(value => <option key={value} value={value}>{dict.priorities[value]}</option>)}
           </select>
           <select
             className="select announcement-compose-select"
@@ -514,11 +517,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     value={editPriority}
                     onChange={(e) => setEditPriority(e.target.value as AnnouncementPriority)}
                   >
-                    <option value="general">{dict.priorities.general}</option>
-                    <option value="urgent">{dict.priorities.urgent}</option>
-                    <option value="exam">{dict.priorities.exam}</option>
-                    <option value="schedule">{dict.priorities.schedule}</option>
-                    <option value="rooms">{dict.priorities.rooms}</option>
+                    {ANNOUNCEMENT_PRIORITIES.map(value => <option key={value} value={value}>{dict.priorities[value]}</option>)}
                   </select>
                   <select
                     className="select"
