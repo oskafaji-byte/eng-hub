@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, RefreshCw, Timer } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Pencil, RefreshCw, Timer, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { saveStudyPackFile } from '../lib/studyPack';
 import { studyPilotDrafts, studyPilotMaterialId, type StudyGuideContent } from '../lib/studyPilot';
@@ -10,6 +10,7 @@ import {
 import { isAnnouncementActive, type Announcement, type Lang, type Material, type PlatformSettings, type Subject, type UserProfile } from '../types';
 import { t } from '../i18n';
 import { StudyExercise, StudyExerciseEditor } from './StudyExercise';
+import { StudyHelp } from './StudyHelp';
 import './study.css';
 
 type StudyViewProps = {
@@ -44,8 +45,11 @@ export function StudyView(props: StudyViewProps) {
   return <section className="study-view">
     <header className="study-header card">
       <div>
-        <h2><GraduationCap size={26} /> {label('مسار الدراسة', 'Study plan')}</h2>
-        <p>{label('حضّر لحصصك، تابع التغييرات، واحفظ ملفات أسبوعك.', 'Prepare for class, see changes, and save your files for the week.')}</p>
+        <div className="study-heading">
+          <h2><GraduationCap size={26} /> {label('مسار الدراسة', 'Study plan')}</h2>
+          <StudyHelp lang={lang} mayEdit={mayEdit} />
+        </div>
+        <p>{label('اختر حصة، افتح ملفها، وراجع تمارينها قبل الدرس.', 'Choose a class, open its file, and review its exercises before class.')}</p>
       </div>
       {user.role === 'admin' && <label>
         {label('المرحلة', 'Stage')}{' '}
@@ -234,7 +238,7 @@ function StudyStage({
   }
 
   async function removeGuide(guide: StudyGuide) {
-    if (!supabase || !window.confirm(label('حذف هذا التمرين ونتائجه؟', 'Remove this exercise and its results?'))) return;
+    if (!supabase || !window.confirm(label('حذف هذا التمرين من الحصة؟', 'Delete this exercise from the class?'))) return;
     setActionError('');
     const result = await supabase.from('study_guides').delete().eq('id', guide.id).select('id').single();
     if (result.error) { setActionError(label('تعذّر حذف التمرين.', 'Could not remove the exercise.')); return; }
@@ -268,9 +272,60 @@ function StudyStage({
       <span role="status">{refreshing ? label('جارٍ التحديث…', 'Updating…')
         : !loaded ? label('تعذّر تحديث الجدول. تُعرض البيانات المحفوظة إن توفرت.', 'Could not refresh. Saved information is shown when available.') : ''}</span>
     </div>
+    <section ref={preparation} tabIndex={-1} className="study-panel study-preparation card">
+      <div className="study-review-heading">
+        <h3><CalendarDays size={18} /> {label('المراجعة الشخصية', 'Personal review')}</h3>
+        <small><LockKeyhole size={14} /> {label('إجاباتك محفوظة على هذا المتصفح', 'Your answers stay in this browser')}</small>
+      </div>
+      {lessonOptions.length > 0 && <label>{label('اختر الحصة', 'Choose a class')}
+        <select className="select" value={lesson?.id ?? ''} onChange={event => chooseLesson(event.currentTarget.value)}>
+          {lessonOptions.map(item => <option key={item.id} value={item.id}>
+            {'date' in item ? `${date.format(new Date(String(item.date)))} · ` : ''}{lessonTitle(item)}
+          </option>)}
+        </select>
+      </label>}
+      {lesson ? <>
+        <h4>{lessonTitle(lesson)}</h4>
+        {material && <button type="button" className="btn" onClick={() => onOpen(material)}>
+          <BookOpen size={16} /> {label('ملف الحصة', 'Class file')} · {material.title}
+        </button>}
+        {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
+          : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
+        {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
+          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} onOpen={onOpen} />)}
+        {mayEdit && guideAccess && <details className="study-management">
+          <summary>{label('إدارة التمارين', 'Manage exercises')}</summary>
+          {lessonGuides.length > 0 && <ul>
+            {lessonGuides.map(guide => <li key={guide.id}>
+              <strong>{guide.title}</strong>
+              <div className="study-actions">
+                <button className="btn" type="button" onClick={() => setEditing({ guide })}>
+                  <Pencil size={15} /> {label('تعديل', 'Edit')}
+                </button>
+                <button className="btn" type="button" onClick={() => void removeGuide(guide)}>
+                  <Trash2 size={15} /> {label('حذف', 'Delete')}
+                </button>
+              </div>
+            </li>)}
+          </ul>}
+          {actionError && <p role="alert">{actionError}</p>}
+          {editing ? <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
+            key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
+            onOpen={onOpen} onClose={() => setEditing(null)}
+            onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} /> : <div className="study-actions">
+            <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
+              {label('إضافة تمرين', 'Add exercise')}
+            </button>
+            {pilotDrafts.map(starter => <button key={starter.title} type="button" className="btn" onClick={() => setEditing({ starter })}>
+              {label('فتح مسودة', 'Open draft')} · {starter.title}
+            </button>)}
+          </div>}
+        </details>}
+      </> : <p>{label('لا توجد حصة جاهزة للعرض.', 'There is no class to prepare for yet.')}</p>}
+    </section>
     <div className="study-grid">
       <section className="study-panel card">
-        <h3><Bell size={18} /> {label('شنو تغيّر من آخر زيارة؟', 'What changed since your last visit?')}</h3>
+        <h3><Bell size={18} /> {label('آخر التغييرات', 'Recent changes')}</h3>
         {!loaded || !cloudReady ? <p>{label('يتحدّث سجل التغييرات بعد المزامنة.', 'Changes appear after syncing.')}</p>
           : changes.length === 0 ? <p>{label('ماكو تغييرات جديدة.', 'No new changes.')}</p>
           : <>
@@ -294,7 +349,7 @@ function StudyStage({
           </>}
       </section>
       <section className="study-panel card">
-        <h3><Timer size={18} /> {label('عندي وقت للمراجعة', 'I have time to study')}</h3>
+        <h3><Timer size={18} /> {label('مراجعة سريعة', 'Quick review')}</h3>
         <div className="study-actions" aria-label={label('مدة المراجعة', 'Study time')}>
           {[5, 15, 30].map(minutes => <button type="button" className="btn" key={minutes} aria-pressed={budget === minutes}
             onClick={() => setPreferences(previous => ({ ...previous, budget: minutes }))}>{number.format(minutes)} {label('دقيقة', 'min')}</button>)}
@@ -310,7 +365,7 @@ function StudyStage({
         </> : <p>{label('لا توجد حصة قادمة في الأيام السبعة المقبلة.', 'No upcoming class in the next seven days.')}</p>}
       </section>
       <section className="study-panel card">
-        <h3><Download size={18} /> {label('حقيبة الأسبوع بدون إنترنت', 'Offline week pack')}</h3>
+        <h3><Download size={18} /> {label('ملفات دون إنترنت', 'Offline files')}</h3>
         <p>{label('ملفات الحصص في الأيام السبعة المقبلة', 'Class files for the next seven days')} · {number.format(fileCount)}</p>
         {knownSize > 0 && <p>{number.format(knownSize / 1024)} MB {unknownSize && label('وحجم بعض الملفات غير معروف', 'plus files with unknown sizes')}</p>}
         {fileCount > 0 && <details open={packExpanded} onToggle={event => {
@@ -321,43 +376,11 @@ function StudyStage({
           <ul>{[...files.values()].map(file => <li key={file.id}>{file.title}</li>)}</ul>
         </details>}
         <button type="button" className="btn btn-primary" onClick={() => void saveWeek()} disabled={packing || !fileCount}>
-          <Download size={16} /> {packing ? label('جارٍ الحفظ…', 'Saving…') : label('حفظ أو تحديث الحقيبة', 'Save or update pack')}
+          <Download size={16} /> {packing ? label('جارٍ الحفظ…', 'Saving…') : label('حفظ الملفات', 'Save files')}
         </button>
         {pack && <p role="status">{label('ملفات جاهزة دون إنترنت', 'Files available offline')} · {pack.saved} / {pack.total}
           {packing ? ` · ${pack.checked} / ${pack.total}` : pack.saved < pack.total && ` · ${label('يمكن إعادة المحاولة للملفات المتبقية.', 'Retry to download the remaining files.')}`}</p>}
       </section>
     </div>
-    <section ref={preparation} tabIndex={-1} className="study-panel study-preparation card">
-      <h3><CalendarDays size={18} /> {label('تهيّأ للحصة', 'Prepare for class')}</h3>
-      {lessonOptions.length > 0 && <label>{label('اختر الحصة', 'Choose a class')}
-        <select className="select" value={lesson?.id ?? ''} onChange={event => chooseLesson(event.currentTarget.value)}>
-          {lessonOptions.map(item => <option key={item.id} value={item.id}>
-            {'date' in item ? `${date.format(new Date(String(item.date)))} · ` : ''}{lessonTitle(item)}
-          </option>)}
-        </select>
-      </label>}
-      {lesson ? <>
-        <h4>{lessonTitle(lesson)}</h4>
-        {material && <button type="button" className="btn" onClick={() => onOpen(material)}><BookOpen size={16} /> {material.title}</button>}
-        {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
-          : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
-        {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
-          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} mayEdit={mayEdit}
-          onOpen={onOpen} onEdit={() => setEditing({ guide })} onRemove={() => void removeGuide(guide)} />)}
-        {mayEdit && guideAccess && !editing && <div className="study-actions">
-          <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
-            {label('إضافة تمرين لهذا الدرس', 'Add an exercise for this class')}
-          </button>
-          {pilotDrafts.map(starter => <button key={starter.title} type="button" className="btn" onClick={() => setEditing({ starter })}>
-            {label('مراجعة مسودة', 'Review draft')} · {starter.title}
-          </button>)}
-        </div>}
-        {mayEdit && guideAccess && editing && <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
-          key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
-          onOpen={onOpen}
-          onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} />}
-      </> : <p>{label('لا توجد حصة جاهزة للعرض.', 'There is no class to prepare for yet.')}</p>}
-      {actionError && <p role="alert">{actionError}</p>}
-    </section>
   </>;
 }

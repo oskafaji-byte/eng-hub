@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { BookOpen, Check, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
@@ -8,67 +8,26 @@ import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
-type Result = { retry: boolean; answer: number; attempts: number };
 type QuestionField = 'first' | 'retry';
 const illustratedQuestion = 'سؤال مصوّر';
 
-export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen, onEdit, onRemove }: {
+export function StudyExercise({ guide, source, storageKey, lang, onOpen }: {
   guide: StudyGuide;
   source: Material | undefined;
   storageKey: string;
   lang: Lang;
-  mayEdit: boolean;
   onOpen: (material: Material, page: number) => void;
-  onEdit: () => void;
-  onRemove: () => void;
 }) {
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
   const key = `${storageKey}:exercise:${guide.id}:${guide.revision}`;
   const [practice, setPractice] = useState<Practice>(() => readStudyData(key, { first: null, retry: null }));
-  const [results, setResults] = useState<Result[] | null>(null);
-  const [resultsError, setResultsError] = useState(false);
-  const [resultsBusy, setResultsBusy] = useState(false);
   const readableSource = source?.fileUrl === guide.source_url && source.fileType === 'pdf';
   const retry = practice.first !== null && practice.first !== guide.question.answer;
+  const completed = practice.first !== null && (!retry || practice.retry !== null);
 
-  useEffect(() => {
-    if (!supabase || practice.first === null || mayEdit) return;
-    const browser = readStudyData<string | null>(`${storageKey}:device`, null) ?? crypto.randomUUID();
-    if (!saveStudyData(`${storageKey}:device`, browser)) return;
-    const client = supabase;
-    const first = practice.first;
-    const submit = async () => {
-      if (!navigator.onLine) return;
-      const options = { target_guide: guide.id, target_revision: guide.revision, device: browser };
-      const { error } = await client.rpc('enghub_record_study_attempt', { ...options, choice: first, is_retry: false });
-      if (!error && practice.retry !== null) {
-        await client.rpc('enghub_record_study_attempt', { ...options, choice: practice.retry, is_retry: true });
-      }
-    };
-    void submit();
-    window.addEventListener('online', submit);
-    return () => window.removeEventListener('online', submit);
-  }, [guide.id, guide.revision, mayEdit, practice, storageKey]);
-
-  function answer(choice: number, isRetry: boolean) {
-    const next = { ...practice, [isRetry ? 'retry' : 'first']: choice };
+  function updatePractice(next: Practice) {
     setPractice(next);
     saveStudyData(key, next);
-  }
-
-  async function loadResults() {
-    if (!supabase) return;
-    setResultsBusy(true);
-    setResultsError(false);
-    try {
-      const result = await supabase.rpc('enghub_study_results', { target_guide: guide.id });
-      if (result.error) throw result.error;
-      setResults(result.data as Result[]);
-    } catch {
-      setResultsError(true);
-    } finally {
-      setResultsBusy(false);
-    }
   }
 
   const sourceLink = readableSource && source
@@ -84,7 +43,7 @@ export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen
       {image && <img className="study-question-image" src={image} alt={label('صورة السؤال من المصدر', 'Image of the question from the source')} />}
       {item.choices.map((option, index) => (
         <button key={index} type="button" className="btn" disabled={chosen !== null}
-          aria-pressed={chosen === index} onClick={() => answer(index, isRetry)}>
+          aria-pressed={chosen === index} onClick={() => updatePractice({ ...practice, [isRetry ? 'retry' : 'first']: index })}>
           {chosen === index && <Check size={15} />} {option}
         </button>
       ))}
@@ -95,7 +54,7 @@ export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen
     <h4>{guide.title}</h4>
     {question(guide.question, practice.first, false)}
     {practice.first !== null && <div className="study-feedback" role="status">
-      <strong>{retry ? label('راجع الفكرة وجرّب السؤال التالي', 'Review the concept and try the next question')
+      <strong>{retry ? label('راجع الشرح وجرّب السؤال الثاني', 'Read the explanation and try the second question')
         : label('إجابة صحيحة', 'Correct answer')}</strong>
       <p>{guide.feedback}</p>
       {sourceLink}
@@ -106,20 +65,10 @@ export function StudyExercise({ guide, source, storageKey, lang, mayEdit, onOpen
         ? label('أحسنت، صحّحت الخطأ.', 'You corrected the mistake.')
         : `${label('الإجابة الصحيحة', 'Correct answer')} · ${guide.retry.choices[guide.retry.answer]}`}</p>}
     </>}
-    {mayEdit && <div className="study-actions">
-      {practice.first === null && sourceLink}
-      <button type="button" className="btn" onClick={onEdit}><Pencil size={15} /> {label('تعديل', 'Edit')}</button>
-      <button type="button" className="btn" onClick={onRemove}><Trash2 size={15} /> {label('حذف', 'Remove')}</button>
-      <button type="button" className="btn" disabled={resultsBusy} onClick={() => void loadResults()}>{label('نتائج الشعبة', 'Class results')}</button>
-    </div>}
-    {resultsError && <p role="alert">{label('تعذّر تحميل النتائج.', 'Could not load results.')}</p>}
-    {results && <div className="study-results" aria-live="polite">
-      {results.length === 0 ? label('تظهر النتائج المجمّعة بعد خمس مشاركات على الأقل في السؤال.', 'Aggregated results appear after at least five responses to a question.')
-        : results.map(result => <p key={`${result.retry}-${result.answer}`}>
-            {result.retry ? label('المحاولة الثانية', 'Follow-up') : label('السؤال الأول', 'First question')}
-            {' · '}{(result.retry ? guide.retry : guide.question).choices[result.answer]} · {result.attempts}
-          </p>)}
-    </div>}
+    {completed && <button type="button" className="btn study-reset"
+      onClick={() => updatePractice({ first: null, retry: null })}>
+      <RotateCcw size={15} /> {label('إعادة التمرين', 'Start over')}
+    </button>}
   </article>;
 }
 
@@ -250,27 +199,27 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
   return <form className="study-editor" onSubmit={save}>
     <h4>{draft ? label('تعديل التمرين', 'Edit exercise') : label('إضافة تمرين', 'Add exercise')}</h4>
     <fieldset className="study-form-fields" disabled={busy}>
-      <label>{label('عنوان المفهوم', 'Concept title')}<input name="title" required maxLength={120} defaultValue={content?.title} /></label>
-      <label>{label('ملف المراجعة', 'Reference PDF')}<select name="material" required value={sourceId}
+      <label>{label('عنوان التمرين', 'Exercise title')}<input name="title" required maxLength={120} defaultValue={content?.title} /></label>
+      <label>{label('ملف الشرح', 'Reference file')}<select name="material" required value={sourceId}
         onChange={event => setSourceId(event.currentTarget.value)}>
         <option value="" disabled>{label('اختر ملف PDF', 'Choose a PDF')}</option>
         {pdfs.map(pdf => <option key={pdf.id} value={pdf.id}>{pdf.title}</option>)}
       </select></label>
-      <label>{label('رقم صفحة الملف', 'PDF page number')}<input name="page" type="number" min={1} max={10000} required
+      <label>{label('رقم الصفحة في الملف', 'Page number in the file')}<input name="page" type="number" min={1} max={10000} required
         value={Number.isNaN(sourcePage) ? '' : sourcePage} onChange={event => setSourcePage(event.currentTarget.valueAsNumber)} /></label>
       {source && Number.isInteger(sourcePage) && sourcePage > 0 && sourcePage <= 10000 && <div>
         <button type="button" className="btn" onClick={() => onOpen(source, sourcePage)}>
-          <BookOpen size={16} /> {label('راجع صفحة المرجع', 'Preview the reference page')}
+          <BookOpen size={16} /> {label('معاينة الصفحة', 'Preview page')}
         </button>
       </div>}
       {fields('first', label('السؤال الأول', 'First question'), content?.question)}
-      <label>{label('شرح الفكرة بعد الإجابة', 'Explanation after answering')}<textarea name="feedback" required maxLength={800} defaultValue={content?.feedback} /></label>
-      {fields('retry', label('سؤال بديل لمن أخطأ', 'Follow-up after an incorrect answer'), content?.retry)}
+      <label>{label('الشرح الذي يظهر بعد الإجابة', 'Explanation shown after answering')}<textarea name="feedback" required maxLength={800} defaultValue={content?.feedback} /></label>
+      {fields('retry', label('السؤال الثاني عند الخطأ', 'Second question after a mistake'), content?.retry)}
     </fieldset>
     {error && <p role="alert">{error}</p>}
     <div className="study-actions">
       <button type="submit" className="btn btn-primary" disabled={busy || processingImage || pdfs.length === 0}><Plus size={16} />
-        {busy ? label('جارٍ النشر…', 'Publishing…') : label('نشر التمرين', 'Publish exercise')}
+        {busy ? label('جارٍ الحفظ…', 'Saving…') : draft ? label('حفظ التعديلات', 'Save changes') : label('نشر التمرين', 'Publish exercise')}
       </button>
       <button type="button" className="btn" onClick={onClose} disabled={busy}>{label('إلغاء', 'Cancel')}</button>
     </div>
