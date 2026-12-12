@@ -21,6 +21,21 @@
   margin: 0 0 .45rem;
 }
 .study-header h2 svg, .study-panel h3 svg { flex: none; color: var(--primary); }
+.study-panel h3 .study-change-bell--unread { color: var(--danger); }
+.study-change-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study-change-bell--unread { animation: study-change-bell-pulse 2s ease-in-out infinite; }
+  @keyframes study-change-bell-pulse {
+    50% { opacity: .45; }
+  }
+}
 .study-heading, .study-review-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; }
 .study-heading h2, .study-review-heading h3 { margin: 0; }
 .study-review-heading small { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); }

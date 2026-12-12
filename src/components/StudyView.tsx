@@ -104,13 +104,19 @@ function StudyStage({
     if (!supabase) { setRefreshing(false); return; }
     const client = supabase;
     let active = true;
+    let hasSynced = false;
     let request: AbortController | undefined;
-    const refresh = async () => {
+    const refresh = async (background = false) => {
+      if (background && (request || !navigator.onLine)) return;
       request?.abort();
+      if (!navigator.onLine) {
+        request = undefined;
+        setRefreshing(false);
+        return;
+      }
       const controller = new AbortController();
       request = controller;
-      if (!navigator.onLine) { setRefreshing(false); return; }
-      setRefreshing(true);
+      if (!background) setRefreshing(true);
       try {
         const lessons: StudyLesson[] = [];
         for (let offset = 0; ; offset += 500) {
@@ -120,6 +126,13 @@ function StudyStage({
           if (result.error) throw result.error;
           lessons.push(...result.data as StudyLesson[]);
           if (result.data.length < 500) break;
+        }
+        if (!active || controller.signal.aborted) return;
+        if (background && hasSynced) {
+          setWeek(previous => JSON.stringify(previous.lessons) === JSON.stringify(lessons)
+            ? previous
+            : { ...previous, lessons });
+          return;
         }
         const guides: StudyGuide[] = [];
         let guideFailure = false;
@@ -132,23 +145,30 @@ function StudyStage({
           if (result.data.length < 500) break;
         }
         if (!active || controller.signal.aborted) return;
+        hasSynced = true;
         setWeek(previous => ({ lessons, guides: guideFailure ? previous.guides : guides }));
         setGuideAccess(!guideFailure);
         setLoaded(true);
       } catch {
-        if (active && !controller.signal.aborted) setLoaded(false);
+        if (active && !controller.signal.aborted && !hasSynced) setLoaded(false);
       } finally {
-        if (active && !controller.signal.aborted) setRefreshing(false);
+        if (request === controller) request = undefined;
+        if (!background && active && !controller.signal.aborted) setRefreshing(false);
       }
     };
-    void refresh();
-    window.addEventListener('online', refresh);
-    window.addEventListener('focus', refresh);
+    const refreshNow = () => { void refresh(); };
+    refreshNow();
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    }, 30_000);
+    window.addEventListener('online', refreshNow);
+    window.addEventListener('focus', refreshNow);
     return () => {
       active = false;
       request?.abort();
-      window.removeEventListener('online', refresh);
-      window.removeEventListener('focus', refresh);
+      window.clearInterval(poll);
+      window.removeEventListener('online', refreshNow);
+      window.removeEventListener('focus', refreshNow);
     };
   }, [refreshCount, stage, storageKey]);
 
@@ -166,6 +186,7 @@ function StudyStage({
   const relevantAnnouncements = announcements.filter(item => (item.stage === null || item.stage === stage) && isAnnouncementActive(item, +now));
   const latest = studyUpdates(week.lessons, stageMaterials, relevantAnnouncements);
   const changes = seen && loaded && cloudReady ? changesSince(seen, latest) : [];
+  const hasNewChanges = changes.length > 0;
   const recent = upcomingStudyLessons(week.lessons, settings.timetableDays, now);
   const nextLesson = recent[0];
   const lesson = week.lessons.find(item => item.id === preferences.lesson) ?? nextLesson;
@@ -325,7 +346,8 @@ function StudyStage({
     </section>
     <div className="study-grid">
       <section className="study-panel card">
-        <h3><Bell size={18} /> {label('آخر التغييرات', 'Recent changes')}</h3>
+        <h3><Bell size={18} aria-hidden="true" className={hasNewChanges ? 'study-change-bell--unread' : undefined} /> {label('آخر التغييرات', 'Recent changes')}</h3>
+        <span className="study-change-status" role="status">{hasNewChanges ? label('تغييرات جديدة', 'New changes') : ''}</span>
         {!loaded || !cloudReady ? <p>{label('يتحدّث سجل التغييرات بعد المزامنة.', 'Changes appear after syncing.')}</p>
           : changes.length === 0 ? <p>{label('ماكو تغييرات جديدة.', 'No new changes.')}</p>
           : <>
