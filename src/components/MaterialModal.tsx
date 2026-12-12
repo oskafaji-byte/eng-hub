@@ -810,6 +810,9 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             </button>}
           </div>
           <small className="tutor-note">{lang === 'ar' ? 'يُحفظ سجل هذه المحاضرة في هذا المتصفح.' : 'This lecture’s discussion is saved in this browser.'}</small>
+          <p className="tutor-note">{lang === 'ar'
+            ? 'المسائل الحسابية تُحل خطوة بخطوة، وأسئلة الشرح تُجاب من هذه المحاضرة.'
+            : 'Calculations are shown step by step. Explanations are based on this lecture.'}</p>
           {(tutorHistory.length > 0 || tutorLoading) && <div className="tutor-log" ref={tutorLog} role="log" tabIndex={0}
             aria-label={lang === 'ar' ? 'سجل المناقشة' : 'Discussion history'}>
             {tutorHistory.map(turn => <article key={turn.id} className="tutor-turn">
@@ -832,8 +835,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               disabled={tutorLoading}
               placeholder={
                 lang === 'ar'
-                  ? 'مثال: اشرح الفكرة الرئيسية بأسلوب مبسط أو ترجم المصطلحات...'
-                  : 'e.g., Explain the main concept simply or solve an example...'
+                  ? 'مثال: حل مسألة الصفحة ٤ أو اشرح القانون كما ورد في المحاضرة'
+                  : 'e.g., Solve the problem on page 4 or explain the law as presented in the lecture'
               }
               value={tutorQuestion}
               onChange={(e) => setTutorQuestion(e.target.value)}

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { BookOpen, Check, ImagePlus, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
+import { askMaterialAiTutor } from '../lib/ai';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
 import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
@@ -10,6 +11,55 @@ type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
 type QuestionField = 'first' | 'retry';
 const illustratedQuestion = 'سؤال مصوّر';
+
+function ExerciseSolution({ question, source, page, lang }: {
+  question: StudyQuestion;
+  source: Material;
+  page: number;
+  lang: Lang;
+}) {
+  const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [visible, setVisible] = useState(false);
+
+  async function showSolution() {
+    if (busy) return;
+    if (answer) {
+      setVisible(current => !current);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const prompt = question.prompt === illustratedQuestion && question.image ? '' : question.prompt;
+      const options = question.choices.map((choice, index) => `${index + 1}. ${choice}`).join('\n');
+      const text = [prompt, `Answer choices:\n${options}`].filter(Boolean).join('\n\n');
+      setAnswer(await askMaterialAiTutor(source, { text, image: question.image, sourcePage: page }, lang));
+      setVisible(true);
+    } catch (failure) {
+      const message = failure instanceof Error ? failure.message : '';
+      setError(message === 'NO_API_KEY'
+        ? label('الذكاء الاصطناعي غير مفعّل على المنصة.', 'AI is not configured on the platform.')
+        : message && !/^(Gemini API|Empty response)/.test(message) ? message
+          : label('تعذّر إعداد الحل. حاول مرة أخرى.', 'Could not prepare a solution. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="study-solution">
+    <button className="btn" type="button" onClick={showSolution} disabled={busy} aria-expanded={visible}>
+      <Sparkles size={15} /> {visible ? label('إخفاء الحل', 'Hide solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
+    </button>
+    <div role="status">
+      {busy && <p>{label('جارٍ إعداد الحل…', 'Preparing a solution…')}</p>}
+      {visible && <p className="study-feedback study-solution-answer" dir="auto">{answer}</p>}
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
 
 export function StudyExercise({ guide, source, storageKey, lang, onOpen }: {
   guide: StudyGuide;
@@ -47,6 +97,7 @@ export function StudyExercise({ guide, source, storageKey, lang, onOpen }: {
           {chosen === index && <Check size={15} />} {option}
         </button>
       ))}
+      {readableSource && source && <ExerciseSolution question={item} source={source} page={guide.source_page} lang={lang} />}
     </fieldset>;
   }
 
