@@ -22,7 +22,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { Announcement, Lang, Material } from './types';
+import { Announcement, Lang, Material, MaterialDeletionResult } from './types';
 import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
@@ -41,6 +41,7 @@ import {
   cloudDeleteAnnouncement,
   cloudResendAnnouncement,
   cloudDeleteMaterial,
+  LargeFilePassphraseError,
   cloudSaveSettings,
   cloudSaveMaterialOrder,
   cloudTogglePinComment,
@@ -184,6 +185,7 @@ export function App() {
 
   const dict = t(lang);
   const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
+  const pendingMaterialDeletes = useRef(new Set<string>());
 
   const trackOperation = useCallback(
     async <T,>(labelAr: string, labelEn: string, task: Promise<T>, fromNavigationStart = false): Promise<T> => {
@@ -523,6 +525,35 @@ export function App() {
   const formatDuration = (ms: number | null) => {
     if (ms === null) return '...';
     return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`;
+  };
+
+  const deleteMaterial = async (id: string): Promise<MaterialDeletionResult> => {
+    const target = state.materials.find(material => material.id === id);
+    if (!target || state.currentUser?.role !== 'admin' || pendingMaterialDeletes.current.has(id)) return { deleted: false };
+    pendingMaterialDeletes.current.add(id);
+    try {
+      const deleted = await trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(id, target.fileUrl, lang));
+      if (!deleted) return { deleted: false };
+      await removeMaterialFromOfflineCache(target.fileUrl);
+      setState(previous => ({
+        ...previous,
+        materials: previous.materials.filter(material => material.id !== id),
+        offlineMaterialIds: previous.offlineMaterialIds.filter(materialId => materialId !== id),
+      }));
+      if (openMaterialId === id) {
+        setOpenMaterialId(current => current === id ? null : current);
+        setOpenInEditMode(false);
+        setOpenPdfPage(undefined);
+      }
+      return { deleted: true };
+    } catch (error) {
+      const message = error instanceof LargeFilePassphraseError
+        ? (lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.')
+        : (lang === 'ar' ? 'تعذّر حذف الملف. جرّب مرة ثانية.' : 'Could not delete the file. Try again.');
+      return { deleted: false, error: message };
+    } finally {
+      pendingMaterialDeletes.current.delete(id);
+    }
   };
 
   const logout = async () => {
@@ -997,15 +1028,7 @@ export function App() {
                   setOpenInEditMode(true);
                   setOpenMaterialId(mat.id);
                 }}
-                onDeleteMaterial={(materialId) => {
-                  const target = state.materials.find((m) => m.id === materialId);
-                  setState((p) => ({
-                    ...p,
-                    materials: p.materials.filter((m) => m.id !== materialId),
-                    offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
-                  }));
-                  void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
-                }}
+                onDeleteMaterial={deleteMaterial}
               />
             )}
 
@@ -1029,15 +1052,7 @@ export function App() {
                   setOpenInEditMode(true);
                   setOpenMaterialId(mat.id);
                 }}
-                onDeleteMaterial={(materialId) => {
-                  const target = state.materials.find((m) => m.id === materialId);
-                  setState((p) => ({
-                    ...p,
-                    materials: p.materials.filter((m) => m.id !== materialId),
-                    offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
-                  }));
-                  void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
-                }}
+                onDeleteMaterial={deleteMaterial}
               />
             )}
 
@@ -1333,16 +1348,7 @@ export function App() {
             }));
             void trackOperation('تعديل ملف', 'Update Material', cloudUpdateMaterial(materialId, patch));
           }}
-          onDeleteMaterial={(materialId) => {
-            const target = state.materials.find((m) => m.id === materialId);
-            setState((p) => ({
-              ...p,
-              materials: p.materials.filter((m) => m.id !== materialId),
-              offlineMaterialIds: p.offlineMaterialIds.filter((id) => id !== materialId),
-            }));
-            setOpenMaterialId(null);
-            void trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(materialId, target?.fileUrl));
-          }}
+          onDeleteMaterial={deleteMaterial}
         />
       )}
     </div>

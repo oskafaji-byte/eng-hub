@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, Subject, UserProfile } from '../types';
+import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, MaterialDeletionResult, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
@@ -82,7 +82,7 @@ interface MaterialModalProps {
   onSaveAiSummary: (materialId: string, summary: string, persist?: boolean) => void;
   onDeleteAiSummary: (materialId: string) => Promise<void>;
   onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
-  onDeleteMaterial: (id: string) => void;
+  onDeleteMaterial: (id: string) => Promise<MaterialDeletionResult>;
 }
 
 export const MaterialModal: React.FC<MaterialModalProps> = ({
@@ -124,6 +124,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const tutorLog = useRef<HTMLDivElement>(null);
   const [isEditing, setIsEditing] = useState(initialEditMode);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingMaterial, setDeletingMaterial] = useState(false);
+  const [materialDeleteError, setMaterialDeleteError] = useState('');
   const [editTitle, setEditTitle] = useState(material.title);
   const [editSubjectId, setEditSubjectId] = useState(material.subjectId);
   const [editCategory, setEditCategory] = useState<MaterialCategory>(material.category);
@@ -200,6 +202,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (deletingMaterial) return;
         if (confirmDelete) setConfirmDelete(false);
         else if (isEditing) setIsEditing(false);
         else onClose();
@@ -207,7 +210,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmDelete, isEditing, onClose]);
+  }, [confirmDelete, deletingMaterial, isEditing, onClose]);
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,6 +379,19 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     }
   };
 
+  const handleDeleteMaterial = async () => {
+    if (deletingMaterial) return;
+    setDeletingMaterial(true);
+    setMaterialDeleteError('');
+    try {
+      const result = await onDeleteMaterial(material.id);
+      setMaterialDeleteError(result.error ?? '');
+      if (!result.error) setConfirmDelete(false);
+    } finally {
+      setDeletingMaterial(false);
+    }
+  };
+
   const handleCopyAi = async () => {
     if (!material.aiSummary) return;
     try {
@@ -476,7 +492,10 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                   type="button"
                   className="btn"
                   style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
-                  onClick={() => setConfirmDelete(true)}
+                  onClick={() => {
+                    setMaterialDeleteError('');
+                    setConfirmDelete(true);
+                  }}
                 >
                   <Trash2 size={15} />
                   {lang === 'ar' ? 'حذف' : 'Delete'}
@@ -487,11 +506,15 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                     type="button"
                     className="btn"
                     style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
-                    onClick={() => onDeleteMaterial(material.id)}
+                    disabled={deletingMaterial}
+                    onClick={() => void handleDeleteMaterial()}
                   >
-                    {lang === 'ar' ? 'تأكيد الحذف' : 'Confirm Delete'}
+                    {deletingMaterial ? '…' : (lang === 'ar' ? 'تأكيد الحذف' : 'Confirm Delete')}
                   </button>
-                  <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+                  <button type="button" className="btn" disabled={deletingMaterial} onClick={() => {
+                    setConfirmDelete(false);
+                    setMaterialDeleteError('');
+                  }}>
                     {lang === 'ar' ? 'إلغاء' : 'Cancel'}
                   </button>
                 </div>
@@ -499,6 +522,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             </>
           )}
         </div>
+
+        {materialDeleteError && <div className="card" role="alert">{materialDeleteError}</div>}
 
         {isEditing && (
           <form

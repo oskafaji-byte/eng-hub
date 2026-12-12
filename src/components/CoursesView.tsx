@@ -21,6 +21,7 @@ import {
   Lang,
   Material,
   MaterialCategory,
+  MaterialDeletionResult,
   MaterialFileType,
   MaterialOrder,
   MaterialSort,
@@ -51,7 +52,7 @@ interface CoursesViewProps {
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
   onOpenMaterial: (mat: Material) => void;
   onEditMaterial?: (mat: Material) => void;
-  onDeleteMaterial?: (id: string) => void;
+  onDeleteMaterial?: (id: string) => Promise<MaterialDeletionResult>;
 }
 
 export const CoursesView: React.FC<CoursesViewProps> = ({
@@ -152,6 +153,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     return 'all';
   });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingMaterialId, setDeletingMaterialId] = useState<string | null>(null);
+  const [materialDeleteError, setMaterialDeleteError] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showAddSubject, setShowAddSubject] = useState(false);
@@ -209,7 +212,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (confirmDeleteId) {
-          setConfirmDeleteId(null);
+          if (!deletingMaterialId) setConfirmDeleteId(null);
           return;
         }
         if (showUpload) {
@@ -246,7 +249,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isModalOpen, confirmDeleteId, showUpload, showAddSubject, selectedSubject, subjectToDelete]);
+  }, [isModalOpen, confirmDeleteId, deletingMaterialId, showUpload, showAddSubject, selectedSubject, subjectToDelete]);
 
   const visibleSubjects = useMemo(() => {
     return subjects.filter((s) => {
@@ -460,6 +463,19 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       }
     } finally {
       setSubjectBusy(false);
+    }
+  };
+
+  const deleteLecture = async (id: string) => {
+    if (deletingMaterialId || !onDeleteMaterial) return;
+    setDeletingMaterialId(id);
+    setMaterialDeleteError('');
+    try {
+      const result = await onDeleteMaterial(id);
+      setMaterialDeleteError(result.error ?? '');
+      if (!result.error) setConfirmDeleteId(null);
+    } finally {
+      setDeletingMaterialId(null);
     }
   };
 
@@ -840,6 +856,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         </div>
 
         {canUpload && showUpload && renderUploadForm(selectedSubject.id)}
+        {materialDeleteError && <div className="card" role="alert">{materialDeleteError}</div>}
 
         {canSort && draft && (
           <div className="material-order-toolbar">
@@ -958,18 +975,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
-                          onClick={() => {
-                            onDeleteMaterial?.(mat.id);
-                            setConfirmDeleteId(null);
-                          }}
+                          disabled={Boolean(deletingMaterialId)}
+                          onClick={() => void deleteLecture(mat.id)}
                         >
-                          {lang === 'ar' ? 'تأكيد' : 'Confirm'}
+                          {deletingMaterialId === mat.id ? '…' : (lang === 'ar' ? 'تأكيد' : 'Confirm')}
                         </button>
                         <button
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px', fontSize: '0.75rem' }}
-                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={Boolean(deletingMaterialId)}
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            setMaterialDeleteError('');
+                          }}
                         >
                           {lang === 'ar' ? 'إلغاء' : 'Cancel'}
                         </button>
@@ -990,7 +1009,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                           className="btn btn-ghost btn-icon"
                           style={{ width: 30, height: 30, color: 'var(--danger)' }}
                           title={lang === 'ar' ? 'حذف' : 'Delete'}
-                          onClick={() => setConfirmDeleteId(mat.id)}
+                          disabled={Boolean(deletingMaterialId)}
+                          onClick={() => {
+                            setMaterialDeleteError('');
+                            setConfirmDeleteId(mat.id);
+                          }}
                         >
                           <Trash2 size={14} />
                         </button>

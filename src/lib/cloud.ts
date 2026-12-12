@@ -3,6 +3,7 @@ import {
   Announcement,
   Comment,
   InviteCode,
+  Lang,
   Material,
   MaterialOrder,
   PlatformSettings,
@@ -395,16 +396,20 @@ const directUploadPath = '/api/r2-upload';
 export const directUploadThreshold = 45 * 1024 * 1024;
 let uploadPassphrase: string | null = null;
 
-async function directR2Request(method: 'POST' | 'DELETE', data: object, suppliedPassphrase?: string): Promise<Response> {
-  const passphrase = method === 'POST' ? suppliedPassphrase : uploadPassphrase ?? window.prompt('??? ????? ??? ??????? ??????? / Large file upload passphrase');
-  if (!passphrase) throw new Error('Large file operation cancelled.');
+export class LargeFilePassphraseError extends Error {}
+
+async function directR2Request(method: 'POST' | 'DELETE', data: object, passphrase?: string): Promise<Response> {
+  if (!passphrase) throw new LargeFilePassphraseError('Large file upload passphrase required.');
   const response = await fetch(directUploadPath, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(30000),
   });
-  if (response.status === 401) uploadPassphrase = null;
+  if (response.status === 401) {
+    uploadPassphrase = null;
+    throw new LargeFilePassphraseError('Invalid large file upload passphrase.');
+  }
   if (!response.ok) {
     const details = await response.json().catch(() => null);
     throw new Error(details?.error ?? `R2 authorization service unavailable (HTTP ${response.status}).`);
@@ -515,20 +520,25 @@ export async function cloudUpdateMaterial(
   await supabase.from('materials').update(payload).eq('id', id);
 }
 
-export async function cloudDeleteMaterial(id: string, fileUrl?: string): Promise<void> {
-  if (!supabase) return;
-  const directKey = fileUrl ? new URL(fileUrl, window.location.origin).pathname.split('/').pop() : undefined;
+export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: Lang = 'ar'): Promise<boolean> {
+  if (!supabase) return true;
+  const directKey = fileUrl && URL.canParse(fileUrl, window.location.origin)
+    ? new URL(fileUrl, window.location.origin).pathname.split('/').pop()
+    : undefined;
   if (directKey?.startsWith('direct-upload-')) {
-    await directR2Request('DELETE', { key: directKey });
-    const { error } = await supabase.from('materials').delete().eq('id', id);
-    if (error) throw error;
-    return;
+    const passphrase = uploadPassphrase ?? window.prompt(lang === 'ar'
+      ? 'أدخل رمز رفع الملفات الكبيرة لتأكيد حذف الملف.'
+      : 'Enter the large-file upload passphrase to confirm deletion.');
+    if (!passphrase) return false;
+    await directR2Request('DELETE', { key: directKey }, passphrase);
   }
-  await supabase.from('materials').delete().eq('id', id);
+  const { data, error } = await supabase.from('materials').delete().eq('id', id).select('id').maybeSingle();
+  if (error || !data) throw error ?? new Error('Material deletion was not confirmed.');
+  if (directKey?.startsWith('direct-upload-')) return true;
   if (fileUrl && fileUrl.includes('/storage/v1/object/public/materials/')) {
     const fileName = fileUrl.split('/storage/v1/object/public/materials/')[1]?.split('?')[0];
     if (fileName) {
-      await supabase.storage.from('materials').remove([decodeURIComponent(fileName)]);
+      await supabase.storage.from('materials').remove([decodeURIComponent(fileName)]).catch(() => {});
     }
   }
   const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
@@ -539,4 +549,5 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string): Promise
       await fetch(`${r2Endpoint}?key=${encodeURIComponent(key)}`, { method: 'DELETE' }).catch(() => {});
     }
   }
+  return true;
 }
