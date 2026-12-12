@@ -43,6 +43,7 @@ export interface InviteCode {
 
 export interface UserProfile {
   id: string;
+  username?: string;
   fullName: string;
   role: UserRole;
   stage: number;

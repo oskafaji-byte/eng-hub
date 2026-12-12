@@ -592,7 +592,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     const effectiveCat = activeCategories.includes(upCategory) ? upCategory : activeCategories[0] ?? 'lecture';
 
     return (
-      <form className="card" onSubmit={handleUploadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <form className="card" onSubmit={handleUploadSubmit} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {!fixedSubjectId && (
           <div>
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 4 }}>
@@ -852,7 +852,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         {materialDeleteError && <div className="card" role="alert">{materialDeleteError}</div>}
 
         {canSort && draft && (
-          <div className="material-order-toolbar">
+          <form className="material-order-toolbar" autoComplete="off" onSubmit={event => {
+            event.preventDefault();
+            void saveOrder();
+          }}>
               {isCloudConfigured && (
                 <input
                   className="input"
@@ -865,10 +868,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 />
               )}
               <button
-                type="button"
+                type="submit"
                 className="btn btn-primary"
                 disabled={savingOrder || (isCloudConfigured && !orderPassphrase)}
-                onClick={() => void saveOrder()}
               >
                 {lang === 'ar' ? 'حفظ الترتيب' : 'Save order'}
               </button>
@@ -881,7 +883,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               </button>
 
             {orderError && <span role="alert">{orderError}</span>}
-          </div>
+          </form>
         )}
 
         <div className={`grid-cards lecture-grid${compactGrid ? ' lecture-grid-compact' : ''}`}>
@@ -1143,7 +1145,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       {canUpload && showUpload && renderUploadForm()}
 
       {showAddSubject && (
-        <form className="card" onSubmit={(event) => void handleSaveSubject(event)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <form className="card" autoComplete="off" onSubmit={(event) => void handleSaveSubject(event)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {editingSubject && <strong>{lang === 'ar' ? 'تعديل المادة' : 'Edit subject'}</strong>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <input
@@ -1209,7 +1211,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           event.preventDefault();
           if (!subjectBusy) setSubjectToDelete(undefined);
         }}>
-        <form onSubmit={event => {
+        <form autoComplete="off" onSubmit={event => {
           event.preventDefault();
           void deleteSubject(pendingSubjectDeletion.id);
         }}>

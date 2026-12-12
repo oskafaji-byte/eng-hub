@@ -1,5 +1,6 @@
 import { createClient, type User } from '@supabase/supabase-js';
 import type { StaffPermission, UserProfile } from '../types';
+import { usernameEmail } from './accountIdentity';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -29,8 +30,14 @@ export function getCloudAccount(user: User | undefined): UserProfile | null {
   if (typeof name !== 'string' || !name.trim()) return null;
 
   const allowed: StaffPermission[] = ['publish_announcements', 'manage_announcements'];
+  const accountUsername = user.app_metadata.enghub_username;
+  const emailLocalPart = user.email?.split('@', 1)[0];
+  const username = typeof accountUsername === 'string' && accountUsername.trim()
+    ? accountUsername.trim()
+    : emailLocalPart && usernameEmail(emailLocalPart) === user.email ? emailLocalPart : user.email;
   return {
     id: user.id, fullName: name.trim(), role, stage, cloudAccount: true,
+    username,
     temporaryPassword: user.app_metadata.enghub_temporary_password === true,
     permissions: Array.isArray(permissions) ? allowed.filter((permission) => permissions.includes(permission)) : [],
   };

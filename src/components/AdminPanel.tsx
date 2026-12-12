@@ -321,9 +321,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             : 'Set VITE_GEMINI_API_KEY in hosting env vars for all students, or paste a key locally here for testing:'}
         </p>
         {!hasEnvAiKey && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <form autoComplete="off" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} onSubmit={event => {
+            event.preventDefault();
+            setLocalGeminiApiKey(geminiKey);
+            setAiSaved(true);
+            setTimeout(() => setAiSaved(false), 2500);
+          }}>
             <input
               type="password"
+              name="gemini-key"
+              autoComplete="off"
+              aria-label={lang === 'ar' ? 'مفتاح Gemini' : 'Gemini key'}
               className="input"
               style={{ flex: 1, minWidth: 220, fontFamily: 'monospace' }}
               placeholder="AIzaSy..."
@@ -331,18 +339,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onChange={(e) => setGeminiKey(e.target.value)}
             />
             <button
-              type="button"
+              type="submit"
               className="btn btn-primary"
-              onClick={() => {
-                setLocalGeminiApiKey(geminiKey);
-                setAiSaved(true);
-                setTimeout(() => setAiSaved(false), 2500);
-              }}
             >
               <Check size={16} />
               {lang === 'ar' ? 'حفظ المفتاح محلياً' : 'Save Key Locally'}
             </button>
-          </div>
+          </form>
         )}
         {aiSaved && (
           <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.88rem' }}>{dict.savedSuccess}</span>

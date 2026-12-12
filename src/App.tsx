@@ -588,7 +588,7 @@ export function App() {
   if (state.currentUser.temporaryPassword) {
     return (
       <main className="card" style={{ maxWidth: 460, margin: '8vh auto', padding: 20 }}>
-        <ChangePassword lang={lang} temporary />
+        <ChangePassword lang={lang} username={state.currentUser.username} temporary />
         <button className="btn" onClick={logout}>{dict.logout}</button>
       </main>
     );
@@ -688,7 +688,7 @@ export function App() {
         ))}
 
         <div className="sidebar-account">
-          {state.currentUser.cloudAccount && !ordinaryUser && <ChangePassword lang={lang} />}
+          {state.currentUser.cloudAccount && !ordinaryUser && <ChangePassword lang={lang} username={currentUser.username} />}
           <div
             style={{
               fontSize: '0.82rem',

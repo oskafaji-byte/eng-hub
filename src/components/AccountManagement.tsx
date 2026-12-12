@@ -107,7 +107,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
         <fieldset disabled={busy} style={{ display: 'grid', gap: 8, border: 0, padding: 0 }}>
           <label>{ar ? 'الاسم' : 'Name'} <input className="input" required maxLength={120} name="name" defaultValue={target?.name} /></label>
           <label>{ar ? 'اسم المستخدم (حروف إنجليزية أو أرقام)' : 'Username (English letters or digits)'}
-            <input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" name="username" autoComplete="off" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
+            <input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" name="username" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
           </label>
           <label>{ar ? 'الدور' : 'Role'} <select className="input" name="role" defaultValue={target?.role}>
             <option value="chapter_representative">{roleLabels.chapter_representative}</option>
@@ -136,7 +136,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
   );
 }
 
-export function ChangePassword({ lang, temporary = false }: { lang: Lang; temporary?: boolean }) {
+export function ChangePassword({ lang, username, temporary = false }: { lang: Lang; username?: string; temporary?: boolean }) {
   const ar = lang === 'ar';
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -175,6 +175,7 @@ export function ChangePassword({ lang, temporary = false }: { lang: Lang; tempor
 
   const form = (
       <form onSubmit={change}>
+        <input type="text" hidden name="username" autoComplete="username" value={username ?? ''} readOnly />
         <label>{ar ? 'كلمة المرور الجديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'} <input className="input" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
         <label>{ar ? 'تأكيد كلمة المرور' : 'Confirm password'} <input className="input" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
         <button className="btn" disabled={busy}>{ar ? 'حفظ كلمة المرور' : 'Save password'}</button>

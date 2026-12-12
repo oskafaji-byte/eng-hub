@@ -98,14 +98,14 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
             <Languages size={16} /> {ar ? 'EN' : 'عربي'}
           </button>
         </div>
-        <form key={role} onSubmit={signIn} style={{ display: 'grid', gap: 10 }}>
+        <form key={role} onSubmit={signIn} autoComplete={role === 'student' || !supabase ? 'off' : undefined} style={{ display: 'grid', gap: 10 }}>
           {role !== 'student' && (role !== 'admin' || supabase) && (
             <label>{ar ? 'اسم المستخدم' : 'Username'}
               <input className="input" name="username" autoComplete="username" autoCapitalize="none" required disabled={busy} />
             </label>
           )}
           <label>{role === 'student' ? dict.inviteCode : dict.representativePassword}
-            <input className="input" type={role === 'student' ? 'text' : 'password'} name="password" autoComplete={role === 'student' ? 'off' : 'current-password'} required disabled={busy} />
+            <input className="input" type={role === 'student' ? 'text' : 'password'} name="password" autoComplete={role === 'student' || !supabase ? 'off' : 'current-password'} required disabled={busy} />
           </label>
           {error && <div role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
           <button type="submit" className="btn btn-primary" disabled={busy}>
