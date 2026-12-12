@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Bell, BellOff, BookOpen, Check, ChevronDown, ChevronUp, Flag, LockKeyhole, MessageCircle, Pencil, Pin, Plus, Reply, Search, Send, Smile } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Bell, BellOff, BookOpen, Check, ChevronDown, ChevronUp, Flag, ImagePlus, Link2, LockKeyhole, MessageCircle, Pencil, Pin, Plus, Reply, Search, Send, Smile, X } from 'lucide-react';
 import type { Lang, Material, UserProfile } from '../types';
 import { discussionDate, discussionError, discussionPreference, discussionRequest, saveDiscussionPreference,
   type DiscussionAccess, type DiscussionPost, type DiscussionQuestion, type DiscussionThread } from '../lib/discussions';
@@ -7,6 +7,8 @@ import { prepareQuestionImage } from '../lib/studyQuestionImage';
 import './discussion.css';
 
 type Reference = { id: string; title: string };
+const imageOnlyMessage = 'صورة مرفقة';
+const lectureOnlyMessage = 'محاضرة مرفقة';
 type Props = { viewer: UserProfile; lang: Lang } & (
   { material: Material; pageCount?: number; channel?: never }
   | { material?: never; pageCount?: never; channel: {
@@ -40,6 +42,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const [quoted, setQuoted] = useState<Pick<DiscussionPost, 'id' | 'author' | 'body'> | null>(null);
   const [reactionPicker, setReactionPicker] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [entries, setEntries] = useState<DiscussionQuestion[]>([]);
   const [thread, setThread] = useState<DiscussionThread | null>(null);
@@ -51,6 +54,8 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const replyComposer = useRef<HTMLDivElement>(null);
+  const conversationList = useRef<HTMLUListElement>(null);
+  const followLatest = useRef(true);
   const deviceKey = `enghub-discussion:${viewer.id}:${materialId ?? `channel:${stage}`}`;
   const [seen, setSeen] = useState(() => discussionPreference(`${deviceKey}:seen`));
   const [mutedAlerts, setMutedAlerts] = useState(() => discussionPreference(`${deviceKey}:mute`) === '1');
@@ -126,6 +131,11 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [lang, latest, destination, mode, offset, open, query, selected, version, pollVersion, viewer.id, viewer.cloudAccount]);
 
+  useEffect(() => {
+    const list = conversationList.current;
+    if (list && offset === 0 && !query && followLatest.current) list.scrollTop = list.scrollHeight;
+  }, [entries, offset, query, selected]);
+
   if (!access) return null;
   const writable = access.mode === 'active' && !access.muted;
   const canReply = writable && !thread?.locked;
@@ -145,6 +155,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     setPictures({});
     setError('');
     setStatus('');
+    followLatest.current = true;
   }
 
   async function run(action: () => Promise<void>) {
@@ -170,7 +181,14 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
         setQuoted(null);
       } else {
         const id = await discussionRequest<string>(destination, viewer, 'create', payload);
-        choose(id);
+        if (channel) {
+          followLatest.current = true;
+          setQuery('');
+          setSearchOpen(false);
+          setOffset(0);
+        } else {
+          choose(id);
+        }
       }
       setVersion(v => v + 1);
       setStatus(label('تم النشر.', 'Posted.'));
@@ -199,6 +217,12 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     { emoji: '✅', label: label('مفيد', 'Helpful') }, { emoji: '💡', label: label('فكرة', 'Good idea') },
     { emoji: '❓', label: label('أحتاج توضيحًا', 'Needs clarification') },
   ];
+  const visibleEntries = entries.slice(0, 20);
+  if (channel) visibleEntries.sort((first, second) => Date.parse(first.created_at ?? first.updated_at) - Date.parse(second.created_at ?? second.updated_at));
+  const authorName = (author: string, role: DiscussionPost['role']) =>
+    role === 'student' ? `${label('طالب', 'Student')} ${author}` : author;
+  const messagePreview = (body: string) => body === imageOnlyMessage ? label(imageOnlyMessage, 'Attached image')
+    : body === lectureOnlyMessage ? label(lectureOnlyMessage, 'Linked lecture') : body;
 
   return <section className="discussion" aria-label={channel ? label('محادثات القناة', 'Channel conversations') : label('نقاش المحاضرة', 'Lecture discussion')}>
     {!channel && <button className="discussion-heading" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -213,12 +237,17 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
         <p>{label('اسأل عن فكرة أو صفحة في هذه المحاضرة. اختر «ردّ على هذه الرسالة» للاقتباس، أو الابتسامة للتفاعل، أو «تعديل الرد» لتصحيح ردّك. تقدر تبلغ عن الإساءة أو تكتم تنبيه المحاضرة.', 'Ask about a concept or page in this lecture. Use “Reply to this message” to quote it, the smile button to react, or “Edit reply” to correct your own response. You can report abuse or mute lecture alerts.')}</p>
       </details>}
       <div className="discussion-tools">
-        {selected ? <button className="btn" type="button" disabled={busy} onClick={() => choose(null)}>{label('كل الأسئلة', 'All questions')}</button>
+        {selected ? <button className="btn" type="button" disabled={busy} onClick={() => choose(null)}>
+          {channel ? label('الرجوع للدردشة', 'Back to chat') : label('كل الأسئلة', 'All questions')}</button>
+          : channel ? <button className="btn" type="button" aria-expanded={searchOpen} onClick={() => {
+            setSearchOpen(!searchOpen);
+            if (searchOpen) { setQuery(''); setOffset(0); followLatest.current = true; }
+          }}><Search size={16} />{label('بحث', 'Search')}</button>
           : <label className="discussion-search"><Search size={17} /><input type="search" value={query}
             aria-label={label('ابحث في هذا النقاش', 'Search this discussion')} placeholder={label('ابحث في الأسئلة والأجوبة', 'Search questions and answers')}
             maxLength={130} onChange={event => { setQuery(event.target.value); setOffset(0); }} /></label>}
-        {!selected && writable && <button className="btn btn-primary" type="button" onClick={() => setCreating(!creating)} aria-expanded={creating}>
-          <Plus size={17} /> {channel ? label('ابدأ محادثة', 'Start a conversation') : label('اسأل زملاءك', 'Ask classmates')}
+        {!channel && !selected && writable && <button className="btn btn-primary" type="button" onClick={() => setCreating(!creating)} aria-expanded={creating}>
+          <Plus size={17} /> {label('اسأل زملاءك', 'Ask classmates')}
         </button>}
         {access.notifications && <button className="btn btn-icon" type="button" aria-pressed={mutedAlerts}
           aria-label={label('كتم تنبيه هذا النقاش', 'Mute this discussion’s alert')} onClick={() => {
@@ -226,29 +255,44 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
             saveDiscussionPreference(`${deviceKey}:mute`, mutedAlerts ? '0' : '1');
           }}>{mutedAlerts ? <BellOff size={17} /> : <Bell size={17} />}</button>}
       </div>
+      {channel && !selected && searchOpen && <label className="discussion-search discussion-channel-search"><Search size={17} />
+        <input type="search" value={query} aria-label={label('ابحث في رسائل القناة', 'Search channel messages')}
+          placeholder={label('ابحث في الرسائل', 'Search messages')} maxLength={130} autoFocus
+          onChange={event => { setQuery(event.target.value); setOffset(0); }} />
+      </label>}
       {postingNotice}
       {creating && !selected && writable && <DiscussionComposer key="question" lang={lang} access={access} busy={busy}
         question pdfPages={material?.fileType === 'pdf' ? pageCount ?? 10000 : undefined} references={channel?.references} onSend={write} />}
-      {!selected && <ul className="discussion-list">
-        {entries.slice(0, 20).map(item => <li key={item.id}>
-          <button type="button" onClick={() => choose(item.id)} className="discussion-item">
-            <span><strong>{item.pinned && <Pin size={14} />} {item.title}</strong><small>{item.preview}</small></span>
+      {!selected && <ul className={channel ? 'discussion-list discussion-channel-messages' : 'discussion-list'}
+        ref={channel ? conversationList : undefined} onScroll={event => {
+          const list = event.currentTarget;
+          followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+        }}>
+        {visibleEntries.map(item => <li key={item.id}>
+          <button type="button" disabled={busy} onClick={() => choose(item.id)} className="discussion-item">
+            {channel ? <span className="discussion-channel-message">
+              <strong>{item.pinned && <Pin size={14} />}<bdi>{authorName(item.author, item.role)}</bdi></strong>
+              <span dir="auto">{messagePreview(item.preview)}</span>
+            </span> : <span><strong>{item.pinned && <Pin size={14} />} {item.title}</strong><small>{item.preview}</small></span>}
             <span className="discussion-item-meta">
+              {channel && <time dateTime={item.created_at ?? item.updated_at}>
+                {discussionDate(item.created_at ?? item.updated_at, lang)}
+              </time>}
               {item.answered && <span className="discussion-accepted"><Check size={14} /> {label('مجاب', 'Answered')}</span>}
               {item.locked && <span><LockKeyhole size={14} />{label('مغلقة', 'Closed')}</span>}
-              <span><MessageCircle size={14} /> {item.replies}</span>
+              <span><MessageCircle size={14} /> {item.replies}{channel && label(' رد', ' replies')}</span>
             </span>
           </button>
         </li>)}
       </ul>}
       {!loading && !error && !selected && entries.length === 0 && <p className="discussion-empty">
         {query.trim() ? label('ماكو نتائج لهذا البحث.', 'No matching questions.') : channel
-          ? label('ماكو محادثات في هذه القناة بعد.', 'No conversations in this channel yet.')
+          ? label('ماكو رسائل في هذه القناة بعد.', 'No messages in this channel yet.')
           : label('ماكو أسئلة لهذه المحاضرة بعد.', 'No questions for this lecture yet.')}
       </p>}
       {selected && thread && <>
         <header className="discussion-thread-heading">
-          <h4>{thread.title}</h4>
+          <h4>{channel ? label('الرسالة وردودها', 'Message and replies') : thread.title}</h4>
           <div className="discussion-tools">
             {pageLink(thread.page)}
             {channel && thread.reference && <button type="button" className="btn"
@@ -261,7 +305,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
         <ol className="discussion-messages">
           {thread.posts.slice(0, 30).map(post => <li key={post.id} className={post.accepted ? 'discussion-message discussion-message--accepted' : 'discussion-message'}>
             <div className="discussion-message-meta">
-              <strong>{post.role === 'student' ? label('طالب', 'Student') + ' ' + post.author : post.author}</strong>
+              <strong>{authorName(post.author, post.role)}</strong>
               {post.role === 'teacher' && <span>{label('مدرّس', 'Teacher')}</span>}
               {post.role === 'chapter_representative' && <span>{label('ممثل المرحلة', 'Stage representative')}</span>}
               {post.role === 'admin' && <span>{label('الإدارة', 'Admin')}</span>}
@@ -284,7 +328,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
               <label>{label('نص الرد', 'Reply text')}<textarea className="input" name="body" rows={3} required maxLength={4000} defaultValue={post.body} autoFocus /></label>
               <div className="discussion-tools"><button className="btn btn-primary" type="submit" disabled={busy || !canReply}>{label('حفظ التعديل', 'Save edit')}</button>
                 <button className="btn" type="button" onClick={() => setEditingReply(null)}>{label('إلغاء', 'Cancel')}</button></div>
-            </form> : <p className="discussion-body" dir="auto">{post.body}</p>}
+            </form> : (post.body !== imageOnlyMessage || !post.has_image) && <p className="discussion-body" dir="auto">{messagePreview(post.body)}</p>}
             {post.has_image && (pictures[post.id] ? <img className="discussion-image"
               src={`data:image/jpeg;base64,${pictures[post.id]}`} alt={label('صورة مرفقة بالنقاش', 'Image attached to the discussion')} />
               : <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => {
@@ -334,34 +378,46 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
         {canReply && <div ref={replyComposer}>
           {quoted && <div className="discussion-quote discussion-quote--composer"><span><bdi>{quoted.author}</bdi> · {quoted.body.slice(0, 150)}</span>
             <button className="btn btn-ghost" type="button" onClick={() => setQuoted(null)}>{label('إلغاء الاقتباس', 'Cancel quote')}</button></div>}
-          <DiscussionComposer key={selected} lang={lang} access={access} busy={busy} onSend={write} />
+          <DiscussionComposer key={selected} lang={lang} access={access} busy={busy} chat={Boolean(channel)} onSend={write} />
         </div>}
       </>}
       {(offset > 0 || entriesCount > batchSize) && <div className="discussion-tools">
-        <button className="btn" type="button" disabled={offset === 0 || loading} onClick={() => setOffset(offset - batchSize)}>{label('السابق', 'Previous')}</button>
-        <button className="btn" type="button" disabled={entriesCount <= batchSize || loading} onClick={() => setOffset(offset + batchSize)}>{label('التالي', 'Next')}</button>
+        <button className="btn" type="button" disabled={offset === 0 || loading} onClick={() => setOffset(offset - batchSize)}>
+          {channel && !selected ? label('رسائل أحدث', 'Newer messages') : label('السابق', 'Previous')}</button>
+        <button className="btn" type="button" disabled={entriesCount <= batchSize || loading} onClick={() => setOffset(offset + batchSize)}>
+          {channel && !selected ? label('رسائل أقدم', 'Older messages') : label('التالي', 'Next')}</button>
       </div>}
+      {channel && !selected && writable && <DiscussionComposer key="channel-message" lang={lang} access={access} busy={busy}
+        chat newMessage references={channel.references} onSend={write} />}
       {error && <p role="alert" className="discussion-error">{error}</p>}
       <div role="status" className="discussion-status">{busy ? label('جارٍ الإرسال…', 'Sending…') : loading ? label('جارٍ التحميل…', 'Loading…') : status}</div>
     </div>}
   </section>;
 }
-function DiscussionComposer({ access, lang, question, pdfPages, references, busy, onSend }: {
+function DiscussionComposer({ access, lang, question, pdfPages, references, busy, chat, newMessage, onSend }: {
   access: DiscussionAccess;
   lang: Lang;
   question?: boolean;
   pdfPages?: number;
   references?: Reference[];
   busy: boolean;
+  chat?: boolean;
+  newMessage?: boolean;
   onSend: (payload: { title?: string; body: string; page?: number; image?: string; reference?: string }) => Promise<boolean>;
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState('');
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [referenceId, setReferenceId] = useState('');
+  const extrasId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const sending = useRef(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || preparing) return;
+    if (busy || sending.current) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const body = String(fields.get('body') ?? '').trim();
@@ -369,21 +425,85 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
     const page = Number(fields.get('page')) || undefined;
     const reference = String(fields.get('reference') ?? '') || undefined;
     const file = fields.get('image');
-    if (!body || (question && !title)) return;
+    const hasImage = access.attachment_kb > 0 && file instanceof File && file.size > 0;
+    if ((!body && (!chat || (!hasImage && !reference))) || (question && !title)) {
+      setProblem(label('اكتب رسالة أو أضف مرفقًا.', 'Write a message or add an attachment.'));
+      return;
+    }
+    sending.current = true;
     setProblem('');
     setPreparing(true);
     try {
       let image: string | undefined;
-      if (file instanceof File && file.size > 0) {
-        image = (await prepareQuestionImage(file)).split(',')[1];
-        if (atob(image).length > access.attachment_kb * 1024) throw new Error('discussion_image_limit');
+      if (hasImage) {
+        image = (await prepareQuestionImage(file, access.attachment_kb * 1024)).split(',')[1];
       }
-      if (await onSend({ title: question ? title : undefined, body, page, reference, image })) form.reset();
+      const message = body || (image ? imageOnlyMessage : lectureOnlyMessage);
+      const generatedTitle = newMessage ? Array.from(message.replace(/\s+/g, ' ')).slice(0, 120).join('').trim() : undefined;
+      if (await onSend({ title: question ? title : generatedTitle, body: message, page, reference, image })) {
+        form.reset();
+        setExtrasOpen(false);
+        setFileName('');
+        setReferenceId('');
+      }
     } catch {
-      setProblem(label('تعذر تجهيز الصورة. استخدم صورة أصغر بالصيغة JPG أو PNG أو WebP.', 'Could not prepare the image. Use a smaller JPG, PNG, or WebP.'));
+      setProblem(label(`تعذر تجهيز الصورة ضمن حد ${access.attachment_kb} كيلوبايت. جرّب صورة JPG أو PNG أو WebP أصغر.`,
+        `Could not prepare the image within ${access.attachment_kb} KB. Try a smaller JPG, PNG, or WebP image.`));
     } finally {
+      sending.current = false;
       setPreparing(false);
     }
+  }
+
+  if (chat) {
+    const canAttach = access.attachment_kb > 0 || Boolean(references?.length);
+    const linkedLecture = references?.find(reference => reference.id === referenceId);
+    const messageLabel = newMessage ? label('اكتب رسالة', 'Write a message') : label('اكتب الرد', 'Write a reply');
+    return <form className="discussion-chat-composer" onSubmit={event => void submit(event)}>
+      {canAttach && <div id={extrasId} className="discussion-composer-extras" hidden={!extrasOpen}>
+        {!!references?.length && <label><Link2 size={16} />{label('ربط محاضرة', 'Link a lecture')}
+          <select className="select" name="reference" value={referenceId} onChange={event => setReferenceId(event.target.value)} disabled={busy || preparing}>
+            <option value="">{label('اختر المحاضرة', 'Choose a lecture')}</option>
+            {references.map(reference => <option key={reference.id} value={reference.id}>{reference.title}</option>)}
+          </select>
+        </label>}
+        {access.attachment_kb > 0 && <>
+          <button className="btn" type="button" onClick={() => fileInput.current?.click()} disabled={busy || preparing}>
+            <ImagePlus size={17} />{label('إرفاق صورة', 'Attach image')} · {access.attachment_kb} KB
+          </button>
+          <input hidden ref={fileInput} type="file" name="image" accept="image/jpeg,image/png,image/webp"
+            onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} />
+        </>}
+      </div>}
+      {(fileName || linkedLecture) && <div className="discussion-attachments">
+        {fileName && <span><bdi>{fileName}</bdi><button type="button" className="btn btn-icon btn-ghost" disabled={busy || preparing}
+          aria-label={label('إزالة الصورة', 'Remove image')} onClick={() => {
+            if (fileInput.current) fileInput.current.value = '';
+            setFileName('');
+          }}><X size={14} /></button></span>}
+        {linkedLecture && <span><bdi>{linkedLecture.title}</bdi><button type="button" className="btn btn-icon btn-ghost" disabled={busy || preparing}
+          aria-label={label('إزالة رابط المحاضرة', 'Remove lecture link')} onClick={() => setReferenceId('')}><X size={14} /></button></span>}
+      </div>}
+      <div className="discussion-composer-row">
+        {canAttach && <button type="button" className="btn btn-icon" aria-label={label('إضافة مرفق', 'Add attachment')}
+          title={label('إضافة مرفق', 'Add attachment')} aria-controls={extrasId} aria-expanded={extrasOpen}
+          onClick={() => setExtrasOpen(!extrasOpen)} disabled={busy || preparing}><Plus size={21} /></button>}
+        <textarea className="input" name="body" aria-label={messageLabel} placeholder={messageLabel} dir="auto"
+          maxLength={4000} rows={1} readOnly={busy || preparing}
+          onChange={() => { if (problem) setProblem(''); }}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }} />
+        <button type="submit" className="btn btn-primary btn-icon" disabled={busy || preparing}
+          title={label('إرسال', 'Send')} aria-label={preparing ? label('جارٍ التجهيز…', 'Preparing…') : label('إرسال', 'Send')}>
+          <Send size={18} />
+        </button>
+      </div>
+      {problem && <p role="alert" className="discussion-error">{problem}</p>}
+    </form>;
   }
 
   return <form className="discussion-form" onSubmit={event => void submit(event)}>

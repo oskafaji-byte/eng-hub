@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'program-chat-direct-messages-2026-12-12',
+  date: '2026-12-12',
+  features: [{
+    ar: ['كتابة مباشرة في الدردشة', 'اكتب رسالتك أسفل القناة وأرسلها. علامة + تفتح إرفاق صورة أو ربط محاضرة عند الحاجة، والبحث له زر مستقل.'],
+    en: ['Send messages in channels', 'Write and send at the bottom of the channel. Use + to attach an image or link a lecture when needed. Search has its own button.'],
+  }],
+}, {
   id: 'program-chat-and-study-timer-2026-12-12',
   date: '2026-12-12',
   features: [

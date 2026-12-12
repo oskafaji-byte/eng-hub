@@ -34,6 +34,7 @@ export interface DiscussionQuestion {
   author: string;
   role: DiscussionRole;
   updated_at: string;
+  created_at?: string;
   pinned: boolean;
   answered: boolean;
   locked?: boolean;
