@@ -64,6 +64,7 @@ function StudyStage({
   onOpen, onOpenAnnouncements, onSaveOffline,
 }: StudyViewProps & { stage: number; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  const dict = t(lang);
   const storageKey = `enghub-study:${user.id}:${stage}`;
   const historyKey = `${storageKey}:updates`;
   const preferencesKey = `${storageKey}:view`;
@@ -280,12 +281,12 @@ function StudyStage({
                   <small>{item.type === 'lesson'
                     ? (removed ? label('حُذفت حصة من الجدول', 'Class removed') : previous ? label('تغيّرت حصة', 'Class changed') : label('حصة جديدة', 'New class'))
                     : item.type === 'file' ? (previous ? label('تحديث ملف', 'File updated') : label('ملف جديد', 'New file'))
-                    : (previous ? label('تحديث إعلان', 'Announcement updated') : label('إعلان جديد', 'New announcement'))}</small>
+                    : (previous ? label('تحديث تبليغ', 'Notice updated') : dict.newAnnouncementToast)}</small>
                   <strong>{item.title}</strong>
                   {previous?.details && item.type === 'lesson' && <span>{label('سابقًا', 'Before')} · {updateDetails(previous)}</span>}
                   {item.details && <span>{updateDetails(item)}</span>}
                   {file && <button type="button" className="btn" onClick={() => onOpen(file)}>{label('افتح الملف', 'Open file')}</button>}
-                  {item.type === 'announcement' && <button type="button" className="btn" onClick={onOpenAnnouncements}>{label('الإعلانات', 'Announcements')}</button>}
+                  {item.type === 'announcement' && <button type="button" className="btn" onClick={onOpenAnnouncements}>{dict.announcements}</button>}
                 </li>;
               })}
             </ul>
