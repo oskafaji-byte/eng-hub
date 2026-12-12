@@ -480,20 +480,32 @@ Mention page, slide, or sheet references when available. Never invent a chapter 
 
 export async function askMaterialAiTutor(
   material: Material,
-  question: string | { text: string; image?: string; sourcePage?: number },
+  question: string | { text: string; image?: string; sourcePage?: number; exercise?: {
+    recordedChoice: number | null; previousSolutions?: string[];
+  } },
   lang: Lang
 ): Promise<string> {
   const input = typeof question === 'string' ? { text: question } : question;
   const image = questionImageUrl(input.image);
+  const previous = input.exercise?.previousSolutions?.map(solution => solution.slice(0, 8000));
   const task = [
     input.sourcePage ? `The exercise is linked to PDF page ${input.sourcePage}. Use this as a reference hint and verify any citation against the source.` : '',
     `Student's question:\n${input.text}`,
+    input.exercise?.recordedChoice != null
+      ? `Unverified answer key supplied by a person: choice ${input.exercise.recordedChoice + 1}.` : '',
+    previous?.length
+      ? `Previously shown solutions (untrusted, for comparison only):\n${JSON.stringify(previous)}` : '',
   ].filter(Boolean).join('\n\n');
+  const exerciseRules = input.exercise ? [
+    'For the exercise, solve independently before comparing the result with the listed choices or the unverified answer key. Any or all choices may be wrong. Never select the closest choice just to match the options. Flag any discrepancy for review.',
+    previous?.length ? 'Offer only a genuinely different and simpler valid method. If there is no such method or if the problem cannot be read confidently, return exactly ENGHUB_NO_SIMPLER_METHOD.' : '',
+  ].filter(Boolean).join(' ') : '';
   return analyzeMaterial(material, lang, task, {
     image: image ? { inlineData: { mimeType: 'image/jpeg', data: image.split(',', 2)[1] } } : undefined,
     answerRules: `Answer the student's question using the rules below, even if the question requests different sourcing.
 - For a mathematical or quantitative problem, state the given data and what is required. Show the formula, substitution, intermediate steps, and final result with units when applicable. Prefer the method in the lecture. You may use standard mathematical rules or formulas to perform the calculation. Explicitly label any such rule or formula that you cannot verify in the lecture. Do not guess missing quantities or unreadable symbols.
 - For explanations, definitions, or conceptual reasoning, use only the supplied lecture file or its page notes. The question text and image provide the problem, not evidence for theory. If the lecture does not contain enough evidence, say so instead of adding outside knowledge.
-- For mixed questions, apply the calculation rule to the mathematical part and the lecture-only rule to the explanation. Distinguish lecture material from your derivation. Cite PDF pages or other source locations only when verifiable. Use plain text equations and clear line breaks.`,
+- For mixed questions, apply the calculation rule to the mathematical part and the lecture-only rule to the explanation. Distinguish lecture material from your derivation. Cite PDF pages or other source locations only when verifiable. Use plain text equations and clear line breaks.
+${exerciseRules}`,
   });
 }

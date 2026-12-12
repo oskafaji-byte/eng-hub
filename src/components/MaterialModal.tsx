@@ -6,17 +6,15 @@ import {
   Check,
   Copy,
   ExternalLink,
-  MessageSquare,
   Pencil,
-  Pin,
   RefreshCw,
-  Send,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, Comment, Lang, Material, MaterialCategory, MaterialDeletionResult, Subject, UserProfile } from '../types';
+import { ALL_MATERIAL_CATEGORIES, Lang, Material, MaterialCategory, MaterialDeletionResult, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
+import { MaterialDiscussion } from './MaterialDiscussion';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
@@ -69,7 +67,6 @@ interface MaterialModalProps {
   lang: Lang;
   material: Material;
   subjects: Subject[];
-  comments: Comment[];
   isOfflineSaved: boolean;
   currentUser: UserProfile;
   activeCategories?: MaterialCategory[];
@@ -77,8 +74,6 @@ interface MaterialModalProps {
   initialPage?: number;
   onClose: () => void;
   onToggleOffline: (id: string) => Promise<boolean> | void;
-  onAddComment: (materialId: string, body: string) => void;
-  onTogglePinComment: (commentId: string) => void;
   onSaveAiSummary: (materialId: string, summary: string, persist?: boolean) => void;
   onDeleteAiSummary: (materialId: string) => Promise<void>;
   onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
@@ -89,7 +84,6 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   lang,
   material,
   subjects,
-  comments,
   isOfflineSaved,
   currentUser,
   activeCategories = ALL_MATERIAL_CATEGORIES,
@@ -97,15 +91,12 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   initialPage,
   onClose,
   onToggleOffline,
-  onAddComment,
-  onTogglePinComment,
   onSaveAiSummary,
   onDeleteAiSummary,
   onUpdateMaterial,
   onDeleteMaterial,
 }) => {
   const dict = t(lang);
-  const [commentText, setCommentText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const jobKey = `enghub-ai-summary:${currentUser.id}:${material.id}`;
   const [backgroundJob, setBackgroundJob] = useState<{ key: string; id: string } | null>(null);
@@ -226,13 +217,6 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         .filter(Boolean),
     });
     setIsEditing(false);
-  };
-
-  const handleSendComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    onAddComment(material.id, commentText.trim());
-    setCommentText('');
   };
 
   useEffect(() => {
@@ -851,70 +835,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             ? 'تعذّر تحديث السجل المحفوظ في المتصفح.' : 'Could not update the discussion saved in this browser.'}</p>}
         </div>
 
-        {/* Contextual Q&A */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 10 }}>
-            <MessageSquare size={18} />
-            <span>
-              {dict.qaTitle} ({comments.length})
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-            {comments.map((c) => (
-              <div
-                key={c.id}
-                style={{
-                  padding: 12,
-                  borderRadius: 10,
-                  border: c.isPinnedAnswer ? '1px solid var(--success)' : '1px solid var(--border)',
-                  background: c.isPinnedAnswer ? 'rgba(16, 185, 129, 0.08)' : 'var(--surface-2)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <strong>{c.authorName}</strong>
-                    {c.authorRole === 'admin' && (
-                      <span className="badge" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-                        {dict.roleAdmin}
-                      </span>
-                    )}
-                    {c.isPinnedAnswer && (
-                      <span className="badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--success)' }}>
-                        <Pin size={12} /> {dict.pinned}
-                      </span>
-                    )}
-                  </div>
-                  {currentUser.role === 'admin' && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      style={{ padding: '4px 8px', fontSize: '0.78rem' }}
-                      onClick={() => onTogglePinComment(c.id)}
-                    >
-                      <Pin size={13} />
-                      {dict.pinAnswer}
-                    </button>
-                  )}
-                </div>
-                <div style={{ fontSize: '0.92rem' }}>{c.body}</div>
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleSendComment} style={{ display: 'flex', gap: 8 }}>
-            <input
-              className="input"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder={dict.writeComment}
-            />
-            <button type="submit" className="btn btn-primary">
-              <Send size={16} />
-              {dict.send}
-            </button>
-          </form>
-        </div>
+        <MaterialDiscussion material={material} viewer={currentUser} lang={lang} pageCount={currentPdfInfo?.pages} />
       </div>
     </div>
   );

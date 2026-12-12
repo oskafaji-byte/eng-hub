@@ -33,7 +33,6 @@ import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
 import { canManageAnnouncements, canPublishAnnouncements, isAnnouncementActive } from './types';
 import {
   cloudAddAnnouncement,
-  cloudAddComment,
   cloudAddMaterial,
   cloudEditSubject,
   SubjectWriteError,
@@ -44,7 +43,6 @@ import {
   LargeFilePassphraseError,
   cloudSaveSettings,
   cloudSaveMaterialOrder,
-  cloudTogglePinComment,
   cloudUpdateAnnouncement,
   cloudUpdateMaterial,
   cloudUpdateMaterialAiSummary,
@@ -345,7 +343,6 @@ export function App() {
         inviteCodes: snapshot.inviteCodes,
         subjects: snapshot.subjects,
         materials: snapshot.materials,
-        comments: snapshot.comments,
         announcements: snapshot.announcements,
       }));
     });
@@ -370,7 +367,6 @@ export function App() {
         inviteCodes: snapshot.inviteCodes,
         subjects: snapshot.subjects,
         materials: snapshot.materials,
-        comments: snapshot.comments,
         announcements: snapshot.announcements,
       }));
       if (newOnes.length > 0) {
@@ -1188,6 +1184,8 @@ export function App() {
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}
+                materials={state.materials}
+                subjects={state.subjects}
                 onCreateInvite={async (label) => {
                   const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
                   const invite = {
@@ -1262,7 +1260,6 @@ export function App() {
           lang={lang}
           material={openMaterial}
           subjects={state.subjects}
-          comments={state.comments.filter((c) => c.materialId === openMaterial.id)}
           isOfflineSaved={state.offlineMaterialIds.includes(openMaterial.id)}
           currentUser={state.currentUser}
           activeCategories={state.settings.activeCategories}
@@ -1297,32 +1294,6 @@ export function App() {
                 : [...p.offlineMaterialIds, id],
             }));
             return true;
-          }}
-          onAddComment={(materialId, body) => {
-            const nextComment = {
-              id: crypto.randomUUID(),
-              materialId,
-              authorName: currentUser.fullName || roleLabels[currentUser.role],
-              authorRole: state.currentUser!.role,
-              body,
-              isPinnedAnswer: false,
-              createdAt: new Date().toISOString(),
-            };
-            setState((p) => ({
-              ...p,
-              comments: [...p.comments, nextComment],
-            }));
-            void cloudAddComment(nextComment);
-          }}
-          onTogglePinComment={(commentId) => {
-            const target = state.comments.find((c) => c.id === commentId);
-            setState((p) => ({
-              ...p,
-              comments: p.comments.map((c) => (c.id === commentId ? { ...c, isPinnedAnswer: !c.isPinnedAnswer } : c)),
-            }));
-            if (target) {
-              void cloudTogglePinComment(commentId, !target.isPinnedAnswer);
-            }
           }}
           onSaveAiSummary={(materialId, summary, persist = true) => {
             setState((p) => ({

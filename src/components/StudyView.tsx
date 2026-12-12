@@ -36,7 +36,8 @@ export function StudyView(props: StudyViewProps) {
     return Number.isInteger(saved) && saved >= 1 && saved <= 6 ? saved : user.stage;
   });
   const staff = user.cloudAccount && !user.temporaryPassword;
-  const mayEdit = Boolean(staff && (user.role === 'admin' || user.role === 'teacher' && user.stage === stage));
+  const mayEdit = Boolean(staff && (user.role === 'admin' || user.role === 'chapter_representative'
+    && user.stage === stage && user.permissions?.includes('edit_study_exercises')));
 
   useEffect(() => {
     saveStudyData(stageKey, stage);
@@ -93,6 +94,7 @@ function StudyStage({
   const { budget, packExpanded } = preferences;
   const [now, setNow] = useState(() => new Date());
   const preparation = useRef<HTMLElement>(null);
+  const management = useRef<HTMLDetailsElement>(null);
   const openedFromTimetable = useRef(false);
 
   useEffect(() => {
@@ -313,8 +315,16 @@ function StudyStage({
         {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
           : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
         {lessonGuides.map(guide => <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
-          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} onOpen={onOpen} />)}
-        {mayEdit && guideAccess && <details className="study-management">
+          source={byId.get(guide.material_id)} storageKey={storageKey} lang={lang} onOpen={onOpen}
+          onEdit={mayEdit && guideAccess ? () => {
+            setEditing({ guide });
+            if (management.current) {
+              management.current.open = true;
+              management.current.querySelector('summary')?.focus();
+              management.current.scrollIntoView({ block: 'nearest' });
+            }
+          } : undefined} />)}
+        {mayEdit && guideAccess && <details className="study-management" ref={management}>
           <summary>{label('إدارة التمارين', 'Manage exercises')}</summary>
           {lessonGuides.length > 0 && <ul>
             {lessonGuides.map(guide => <li key={guide.id}>

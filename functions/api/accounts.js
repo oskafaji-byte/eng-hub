@@ -2,7 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { defaultResetPassword, usernameEmail } from '../../src/lib/accountIdentity.js';
 
 const roles = ['chapter_representative', 'teacher'];
-const permissions = ['publish_announcements', 'manage_announcements'];
+const representativePermissions = ['edit_study_exercises', 'verify_discussion_answers'];
+const permissions = ['publish_announcements', 'manage_announcements', ...representativePermissions];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function account(user) {
@@ -87,7 +88,8 @@ export async function onRequest({ request, env }) {
     app_metadata: {
       enghub_name: name.trim(), enghub_role: role, enghub_stage: stage,
       enghub_username: username.trim().toLowerCase(),
-      enghub_permissions: [...new Set(grants)],
+      enghub_permissions: [...new Set(grants)].filter(grant =>
+        role === 'chapter_representative' || !representativePermissions.includes(grant)),
       ...(password !== undefined ? { enghub_temporary_password: false } : {}),
     },
   };

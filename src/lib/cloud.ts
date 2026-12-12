@@ -1,7 +1,6 @@
 import {
   ALL_MATERIAL_CATEGORIES,
   Announcement,
-  Comment,
   InviteCode,
   Lang,
   Material,
@@ -17,7 +16,6 @@ export interface CloudSnapshot {
   inviteCodes: InviteCode[];
   subjects: Subject[];
   materials: Material[];
-  comments: Comment[];
   announcements: Announcement[];
 }
 
@@ -29,14 +27,12 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
     invitesRes,
     subjectsRes,
     materialsRes,
-    commentsRes,
     announcementsRes,
   ] = await Promise.all([
     supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
     supabase.from('invite_codes').select('*').order('created_at', { ascending: false }),
     supabase.from('subjects').select('*').order('stage', { ascending: true }),
     supabase.from('materials').select('*').order('created_at', { ascending: false }),
-    supabase.from('comments').select('*').order('created_at', { ascending: true }),
     supabase.from('announcements').select('*').order('created_at', { ascending: false }),
   ]);
 
@@ -45,7 +41,6 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
     invitesRes.error ||
     subjectsRes.error ||
     materialsRes.error ||
-    commentsRes.error ||
     announcementsRes.error
   ) {
     console.error('Supabase fetch error:', {
@@ -53,7 +48,6 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
       invites: invitesRes.error,
       subjects: subjectsRes.error,
       materials: materialsRes.error,
-      comments: commentsRes.error,
       announcements: announcementsRes.error,
     });
     return null;
@@ -106,15 +100,6 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
       fileSizeKb: r.file_size_kb ?? 0,
       tags: r.tags ?? [],
       aiSummary: r.ai_summary ?? undefined,
-      createdAt: r.created_at,
-    })),
-    comments: (commentsRes.data ?? []).map((r) => ({
-      id: r.id,
-      materialId: r.material_id,
-      authorName: r.author_name,
-      authorRole: r.author_role,
-      body: r.body,
-      isPinnedAnswer: r.is_pinned_answer,
       createdAt: r.created_at,
     })),
     announcements: (announcementsRes.data ?? []).map((r) => ({
@@ -267,24 +252,6 @@ export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<
   if (!response.ok) throw new Error('Could not delete summary');
 }
 
-export async function cloudAddComment(com: Comment): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('comments').insert({
-    id: com.id,
-    material_id: com.materialId,
-    author_name: com.authorName,
-    author_role: com.authorRole,
-    body: com.body,
-    is_pinned_answer: com.isPinnedAnswer,
-    created_at: com.createdAt,
-  });
-}
-
-export async function cloudTogglePinComment(commentId: string, isPinnedAnswer: boolean): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('comments').update({ is_pinned_answer: isPinnedAnswer }).eq('id', commentId);
-}
-
 export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.from('announcements').insert({
@@ -378,7 +345,6 @@ export function subscribeToLiveChanges(
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'announcements' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => onAnyChange())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => onAnyChange())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => onAnyChange())
     .subscribe();
 

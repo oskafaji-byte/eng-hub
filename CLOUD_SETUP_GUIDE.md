@@ -147,6 +147,35 @@ Summary and tutor requests attach the actual PDF or supported image bytes, using
 
 For Eng-Hub changes requested by the project owner, run the relevant checks and publish the scoped changes automatically through GitHub and Cloudflare Pages unless the owner asks to keep them local. Wait for the Cloudflare preview check before merging. Verify the production deployment and report its status. Apply any required database migration in the release order described above.
 
+### Lecture discussions and exercise review
+
+Apply `supabase/migrations/20261212163000_material_discussions.sql` after the
+existing study migrations and coordinate it with the frontend release. The
+migration imports the existing lecture comments into the new archive and
+closes the old public comment policies. New discussion RPCs enforce mode,
+lecture and stage access, posting limits, and administrator controls.
+
+In administration, open **Manage lecture discussions** and select the desired
+mode, allowed stages, and lectures. The initial mode is disabled and images
+are off. Invited students can use their existing browser identity. Existing
+invited devices without an assignment use the discussion default stage.
+Assign a dedicated stage to an invitation before it is redeemed to give the
+device that stage. The lecture and device stages must both match. Posts show a
+student pseudonym rather than exposing the invitation identity.
+
+The administrator can delegate exercise editing and discussion answer review
+to a representative in their assigned stage from **Manage accounts**.
+Automatic retention is available when the migration can register the
+`pg_cron` job. Active or read-only discussion content is archived when
+disabled. The separate permanent deletion action requires the disabled mode
+and confirmation in administration.
+
+Exercise answer keys are optional. The AI solution checks independently
+against the listed choices and any entered key. Solutions are stored in the
+viewer's browser per question version and language. Reopening uses the saved
+answer. The explicit simplified-method action asks for a genuinely different
+approach and keeps the existing solution available.
+
 
 ### PDF analysis above Gemini's input limit
 

@@ -33,6 +33,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
   };
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selected, setSelected] = useState('');
+  const [selectedRole, setSelectedRole] = useState<StaffRole>('chapter_representative');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const target = accounts.find((account) => account.id === selected);
@@ -66,6 +67,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
       });
       setAccounts((previous) => [...previous.filter((account) => account.id !== saved.id), saved]);
       setSelected(saved.id);
+      setSelectedRole(saved.role);
       form.querySelector<HTMLInputElement>('[name=password]')!.value = '';
       setStatus(ar ? 'تم حفظ الحساب.' : 'Account saved.');
     } catch {
@@ -97,6 +99,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
         {ar ? 'الحساب' : 'Account'}
         <select className="input" value={selected} disabled={busy} onChange={(event) => {
           setSelected(event.target.value);
+          setSelectedRole(accounts.find(account => account.id === event.target.value)?.role ?? 'chapter_representative');
           setStatus('');
         }}>
           <option value="">{ar ? 'حساب جديد' : 'New account'}</option>
@@ -109,7 +112,8 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           <label>{ar ? 'اسم المستخدم (حروف إنجليزية أو أرقام)' : 'Username (English letters or digits)'}
             <input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" name="username" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
           </label>
-          <label>{ar ? 'الدور' : 'Role'} <select className="input" name="role" defaultValue={target?.role}>
+          <label>{ar ? 'الدور' : 'Role'} <select className="input" name="role" value={selectedRole}
+            onChange={event => setSelectedRole(event.target.value as StaffRole)}>
             <option value="chapter_representative">{roleLabels.chapter_representative}</option>
             <option value="teacher">{roleLabels.teacher}</option>
           </select></label>
@@ -121,6 +125,10 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           </label>
           <label><input type="checkbox" name="permission" value="publish_announcements" defaultChecked={target?.permissions.includes('publish_announcements')} /> {ar ? 'نشر الإعلانات' : 'Publish announcements'}</label>
           <label><input type="checkbox" name="permission" value="manage_announcements" defaultChecked={target?.permissions.includes('manage_announcements')} /> {ar ? 'تعديل وحذف الإعلانات' : 'Edit and delete announcements'}</label>
+          {selectedRole === 'chapter_representative' && <>
+            <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تفويض الممثل بتعديل تمارين مرحلته' : 'Delegate editing stage exercises to the representative'}</label>
+            <label><input type="checkbox" name="permission" value="verify_discussion_answers" defaultChecked={target?.permissions.includes('verify_discussion_answers')} /> {ar ? 'تفويض الممثل بمراجعة أجوبة نقاشات مرحلته' : 'Delegate verifying stage discussion answers to the representative'}</label>
+          </>}
           <button type="submit" className="btn btn-primary">{ar ? 'حفظ الحساب' : 'Save account'}</button>
         </fieldset>
       </form>

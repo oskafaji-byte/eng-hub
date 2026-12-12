@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, ImagePlus, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, Check, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
 import { askMaterialAiTutor } from '../lib/ai';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
@@ -9,34 +9,54 @@ import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
+type SavedSolutions = { answers: string[]; exhausted: boolean };
 type QuestionField = 'first' | 'retry';
 const illustratedQuestion = 'سؤال مصوّر';
 
-function ExerciseSolution({ question, source, page, lang }: {
+function ExerciseSolution({ question, source, page, lang, cacheKey }: {
   question: StudyQuestion;
   source: Material;
   page: number;
   lang: Lang;
+  cacheKey: string;
 }) {
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
-  const [answer, setAnswer] = useState('');
+  const [saved, setSaved] = useState<SavedSolutions>(() => readStudyData(cacheKey, { answers: [], exhausted: false }));
+  const solutions = saved.answers;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
   const [visible, setVisible] = useState(false);
+  const [selected, setSelected] = useState(0);
 
-  async function showSolution() {
-    if (busy) return;
-    if (answer) {
+  async function showSolution(alternative = false) {
+    if (busy || (alternative && saved.exhausted)) return;
+    if (solutions.length && !alternative) {
       setVisible(current => !current);
       return;
     }
     setBusy(true);
     setError('');
+    setNote('');
     try {
       const prompt = question.prompt === illustratedQuestion && question.image ? '' : question.prompt;
       const options = question.choices.map((choice, index) => `${index + 1}. ${choice}`).join('\n');
       const text = [prompt, `Answer choices:\n${options}`].filter(Boolean).join('\n\n');
-      setAnswer(await askMaterialAiTutor(source, { text, image: question.image, sourcePage: page }, lang));
+      const answer = await askMaterialAiTutor(source, { text, image: question.image, sourcePage: page,
+        exercise: { recordedChoice: question.answer, previousSolutions: alternative ? solutions : undefined },
+      }, lang);
+      const normalized = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      if (answer.includes('ENGHUB_NO_SIMPLER_METHOD') || solutions.some(item => normalized(item) === normalized(answer))) {
+        const next = { answers: solutions, exhausted: true };
+        setSaved(next);
+        saveStudyData(cacheKey, next);
+        return;
+      }
+      const next = [...solutions, answer];
+      const entry = { answers: next, exhausted: false };
+      setSaved(entry);
+      setSelected(next.length - 1);
+      if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ الحل في هذا المتصفح.', 'This browser could not save the solution.'));
       setVisible(true);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : '';
@@ -50,23 +70,35 @@ function ExerciseSolution({ question, source, page, lang }: {
   }
 
   return <div className="study-solution">
-    <button className="btn" type="button" onClick={showSolution} disabled={busy} aria-expanded={visible}>
-      <Sparkles size={15} /> {visible ? label('إخفاء الحل', 'Hide solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
+    <button className="btn" type="button" onClick={() => void showSolution()} disabled={busy} aria-expanded={visible}>
+      <Sparkles size={15} /> {visible ? label('إخفاء الحل', 'Hide solution')
+        : solutions.length ? label('عرض الحل المحفوظ', 'Show saved solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
     </button>
+    {visible && <div className="study-actions">
+      {solutions.length > 1 && <label>{label('طريقة الحل', 'Solution method')} <select className="select" value={selected}
+        onChange={event => setSelected(Number(event.target.value))}>
+        {solutions.map((_, index) => <option key={index} value={index}>{label('الطريقة', 'Method')} {index + 1}</option>)}
+      </select></label>}
+      {solutions.length < 3 && !saved.exhausted && <button className="btn" type="button" disabled={busy}
+        onClick={() => void showSolution(true)}>{label('ابحث عن طريقة أبسط', 'Look for a simpler method')}</button>}
+    </div>}
     <div role="status">
       {busy && <p>{label('جارٍ إعداد الحل…', 'Preparing a solution…')}</p>}
-      {visible && <p className="study-feedback study-solution-answer" dir="auto">{answer}</p>}
+      {note && <p>{note}</p>}
+      {visible && saved.exhausted && <p>{label('بقي الحل المحفوظ متاحًا. المساعد لم يجد طريقة أبسط ومختلفة.', 'Your saved solution is still available. The tutor did not find a simpler, different method.')}</p>}
+      {visible && <p className="study-feedback study-solution-answer" dir="auto">{solutions[selected]}</p>}
     </div>
     {error && <p role="alert">{error}</p>}
   </div>;
 }
 
-export function StudyExercise({ guide, source, storageKey, lang, onOpen }: {
+export function StudyExercise({ guide, source, storageKey, lang, onOpen, onEdit }: {
   guide: StudyGuide;
   source: Material | undefined;
   storageKey: string;
   lang: Lang;
   onOpen: (material: Material, page: number) => void;
+  onEdit?: () => void;
 }) {
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
   const key = `${storageKey}:exercise:${guide.id}:${guide.revision}`;
@@ -97,24 +129,28 @@ export function StudyExercise({ guide, source, storageKey, lang, onOpen }: {
           {chosen === index && <Check size={15} />} {option}
         </button>
       ))}
-      {readableSource && source && <ExerciseSolution question={item} source={source} page={guide.source_page} lang={lang} />}
+      {readableSource && source && <ExerciseSolution key={lang} cacheKey={`${key}:solution:${isRetry ? 'retry' : 'first'}:${lang}`}
+        question={item} source={source} page={guide.source_page} lang={lang} />}
     </fieldset>;
   }
 
   return <article className="study-exercise">
-    <h4>{guide.title}</h4>
+    <header className="study-actions study-exercise-heading"><h4>{guide.title}</h4>
+      {onEdit && <button type="button" className="btn" onClick={onEdit}><Pencil size={15} />{label('تعديل السؤال والجواب', 'Edit questions and answers')}</button>}
+    </header>
     {question(guide.question, practice.first, false)}
     {practice.first !== null && <div className="study-feedback" role="status">
-      <strong>{retry ? label('راجع الشرح وجرّب السؤال الثاني', 'Read the explanation and try the second question')
-        : label('إجابة صحيحة', 'Correct answer')}</strong>
+      <strong>{guide.question.answer === null ? label('إجابتك مسجّلة. هذا السؤال بدون مفتاح إجابة.', 'Answer recorded. This question has no answer key.')
+        : retry ? label('اختيارك يختلف عن المفتاح المدخَل. جرّب السؤال الثاني.', 'Your choice differs from the entered key. Try the second question.')
+          : label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')}</strong>
       <p>{guide.feedback}</p>
       {sourceLink}
     </div>}
     {retry && <>
       {question(guide.retry, practice.retry, true)}
-      {practice.retry !== null && <p role="status">{practice.retry === guide.retry.answer
-        ? label('أحسنت، صحّحت الخطأ.', 'You corrected the mistake.')
-        : `${label('الإجابة الصحيحة', 'Correct answer')} · ${guide.retry.choices[guide.retry.answer]}`}</p>}
+      {practice.retry !== null && <p role="status">{guide.retry.answer === null ? label('هذا السؤال بدون مفتاح إجابة.', 'This question has no answer key.')
+        : practice.retry === guide.retry.answer ? label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')
+          : `${label('المفتاح المدخَل', 'Entered answer key')} · ${guide.retry.choices[guide.retry.answer]}`}</p>}
     </>}
     {completed && <button type="button" className="btn study-reset"
       onClick={() => updatePractice({ first: null, retry: null })}>
@@ -176,7 +212,7 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
     const question = (name: QuestionField): StudyQuestion => ({
       prompt: text(name) || (images[name] ? illustratedQuestion : ''),
       choices: [0, 1, 2].map(index => text(`${name}-choice-${index}`)),
-      answer: Number(text(`${name}-answer`)),
+      answer: text(`${name}-answer`) === '' ? null : Number(text(`${name}-answer`)),
       ...(images[name] ? { image: images[name] } : {}),
     });
     const values = {
@@ -242,7 +278,8 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, lang, onOp
       {label('الاختيار', 'Choice')} {index + 1}
       <input name={`${name}-choice-${index}`} required maxLength={240} defaultValue={initial?.choices[index]} />
     </label>)}
-    <label>{label('الاختيار الصحيح', 'Correct choice')}<select name={`${name}-answer`} defaultValue={initial?.answer ?? 0}>
+    <label>{label('مفتاح الإجابة المدخَل', 'Entered answer key')}<select name={`${name}-answer`} defaultValue={initial?.answer ?? ''}>
+      <option value="">{label('بدون مفتاح إجابة', 'No answer key')}</option>
       {[0, 1, 2].map(index => <option key={index} value={index}>{index + 1}</option>)}
     </select></label>
   </fieldset>;

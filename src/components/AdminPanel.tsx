@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
-import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, MaterialCategory, PlatformSettings } from '../types';
+import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, Subject } from '../types';
 import { t } from '../i18n';
 import { AccountManagement } from './AccountManagement';
+import { DiscussionAdmin } from './DiscussionAdmin';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 
 interface AdminPanelProps {
@@ -10,6 +11,8 @@ interface AdminPanelProps {
   canManageAccounts: boolean;
   settings: PlatformSettings;
   inviteCodes: InviteCode[];
+  materials: Material[];
+  subjects: Subject[];
   onSaveSettings: (next: PlatformSettings) => void;
   onCreateInvite: (label: string) => void;
   onToggleInvite: (id: string) => void;
@@ -20,6 +23,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   canManageAccounts,
   settings,
   inviteCodes,
+  materials,
+  subjects,
   onSaveSettings,
   onCreateInvite,
   onToggleInvite,
@@ -86,6 +91,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {canManageAccounts && <DiscussionAdmin lang={lang} materials={materials} subjects={subjects} invites={inviteCodes} />}
       {/* Department & Stages Settings */}
       <div className="card admin-settings" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

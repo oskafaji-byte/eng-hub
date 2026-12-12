@@ -12,7 +12,7 @@ export type StudyLesson = {
   exam_date: string | null;
 };
 
-export type StudyQuestion = { prompt: string; choices: string[]; answer: number; image?: string };
+export type StudyQuestion = { prompt: string; choices: string[]; answer: number | null; image?: string };
 export type StudyGuide = {
   id: string;
   lesson_id: string;
