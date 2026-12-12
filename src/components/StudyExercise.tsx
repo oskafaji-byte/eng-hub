@@ -45,7 +45,7 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
-  async function showSolution(action: 'show' | 'alternative' | 'extract' = 'show') {
+  async function showSolution(action: 'show' | 'alternative' | 'extract' | 'redo' = 'show') {
     const alternative = action === 'alternative';
     if (busy || (alternative && saved.exhausted)) return;
     if (solutions.length && action === 'show') {
@@ -80,23 +80,25 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       }
       const answer = result.solution;
       const normalized = (value: string) => value.normalize('NFKC').replace(/\s+/g, ' ').trim();
-      if (result.status === 'no_simpler_method' || solutions.some(item => normalized(item) === normalized(answer))) {
+      if (result.status === 'no_simpler_method' || (alternative && solutions.some(item => normalized(item) === normalized(answer)))) {
         const next = { ...saved, exhausted: true };
         setSaved(next);
         saveStudyData(cacheKey, next);
         return;
       }
-      const next = [...solutions, answer];
+      const index = action === 'redo' ? selected : solutions.length;
+      const next = [...solutions];
+      next[index] = answer;
       const elapsed = Math.floor((performance.now() - start) / 1000);
       const entry = {
         answers: next,
         exhausted: false,
-        times: [...solutions.map((_, index) => saved.times?.[index] ?? null), elapsed],
-        finalAnswers: [...solutions.map((_, index) => saved.finalAnswers?.[index] ?? null), result.finalAnswer],
-        comparisons: [...solutions.map((_, index) => saved.comparisons?.[index] ?? null), result.comparison],
+        times: next.map((_, i) => i === index ? elapsed : saved.times?.[i] ?? null),
+        finalAnswers: next.map((_, i) => i === index ? result.finalAnswer : saved.finalAnswers?.[i] ?? null),
+        comparisons: next.map((_, i) => i === index ? result.comparison : saved.comparisons?.[i] ?? null),
       };
       setSaved(entry);
-      setSelected(next.length - 1);
+      setSelected(index);
       if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ الحل في هذا المتصفح.', 'This browser could not save the solution.'));
       setVisible(true);
     } catch (failure) {
@@ -135,6 +137,9 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       </select></label>}
       {solutions.length < 3 && !saved.exhausted && <button className="btn" type="button" disabled={busy}
         onClick={() => void showSolution('alternative')}>{label('ابحث عن طريقة أبسط', 'Look for a simpler method')}</button>}
+      <button className="btn" type="button" disabled={busy} onClick={() => void showSolution('redo')}>
+        <RotateCcw size={15} />{label('إعادة الحل من السؤال', 'Solve the question again')}
+      </button>
     </div>}
     <div role="status">
       {busy && <p>{label('جارٍ إعداد الحل…', 'Preparing a solution…')}</p>}

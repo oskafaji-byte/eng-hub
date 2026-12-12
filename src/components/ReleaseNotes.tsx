@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'solve-equations-from-images-2026-12-12',
+  date: '2026-12-12',
+  features: [{
+    ar: ['حل المعادلات من الصورة', 'إذا كانت الصورة تعرض معادلات وحدها، يحاول المساعد إيجاد قيم المجهول أو الدالة. استخدم «إعادة الحل من السؤال» لتحديث جواب قديم.'],
+    en: ['Solve equations from images', 'If an image shows equations without an explicit task, the tutor solves for the unknown values or functions. Use “Solve the question again” to update a saved answer.'],
+  }],
+}, {
   id: 'clear-answers-and-faster-chat-2026-12-12',
   date: '2026-12-12',
   features: [
