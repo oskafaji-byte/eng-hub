@@ -126,7 +126,7 @@
   border-radius: .65rem;
   background: var(--primary-soft);
 }
-.study-final-answer > p { margin: .3rem 0 0; unicode-bidi: plaintext; }
+.study-final-answer > p { margin: 0; overflow-wrap: anywhere; }
 .study-solution-time { display: block; margin-block-start: .3rem; font-variant-numeric: tabular-nums; }
 .study-exercise-heading { justify-content: space-between; }
 .study-form-fields .study-retry-toggle { display: flex; align-items: center; gap: .5rem; }

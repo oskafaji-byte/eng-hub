@@ -146,10 +146,11 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       {note && <p>{note}</p>}
       {visible && saved.exhausted && <p>{label('بقي الحل المحفوظ متاحًا. المساعد لم يجد طريقة أبسط ومختلفة.', 'Your saved solution is still available. The tutor did not find a simpler, different method.')}</p>}
       {visible && solutions[selected] && <p className="study-feedback study-solution-answer" dir="auto">{solutions[selected]}</p>}
-      {comparison && <p className="study-solution-comparison">{comparison}</p>}
       {finalAnswer && <div className="study-final-answer">
-        <strong>{label('النتيجة النهائية', 'Final answer')}</strong>
-        <p className="study-solution-answer" dir="auto">{finalAnswer}</p>
+        <p><strong>{label('النتيجة النهائية', 'Final answer')}</strong>{' · '}
+          <bdi>{finalAnswer.split(/\r?\n/).map(line => line.trim()).filter(Boolean).join(' · ')}</bdi>
+          {comparison && <small className="study-solution-comparison">{' · '}{comparison}</small>}
+        </p>
       </div>}
     </div>
     {visible && !finalAnswer && <button className="btn" type="button" disabled={busy}
