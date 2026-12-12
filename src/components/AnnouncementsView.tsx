@@ -26,6 +26,7 @@ import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile
 import { ANNOUNCEMENT_PRIORITIES, canManageAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
+import { readCourseStage } from '../lib/courseStage';
 
 interface AnnouncementsViewProps {
   lang: Lang;
@@ -142,7 +143,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<AnnouncementPriority>('general');
-  const [stage, setStage] = useState<string>('all');
+  const [stageOverride, setStageOverride] = useState<string>();
+  const stage = stageOverride === 'all' || (stageOverride && settings.activeStages.includes(Number(stageOverride)))
+    ? stageOverride
+    : String(readCourseStage(settings));
   const [isPinned, setIsPinned] = useState(false);
   const [expiry, setExpiry] = useState<string | null>(null);
 
@@ -220,6 +224,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       if (!saved) return;
       setTitle('');
       setBody('');
+      setStageOverride(undefined);
       setIsPinned(false);
       setExpiry(null);
       setShowForm(false);
@@ -423,7 +428,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             className="select announcement-compose-select"
             aria-label={lang === 'ar' ? 'المرحلة' : 'Stage'}
             value={stage}
-            onChange={(e) => setStage(e.target.value)}
+            onChange={(e) => setStageOverride(e.target.value)}
           >
             <option value="all">{dict.allStages}</option>
             {settings.activeStages.map((s) => (

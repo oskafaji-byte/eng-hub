@@ -33,6 +33,7 @@ import {
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
+import { COURSE_STAGE_STORAGE_KEY, readCourseStage } from '../lib/courseStage';
 import { materialFileAccept } from '../lib/materialAttachment';
 import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder, SubjectWriteError } from '../lib/cloud';
 
@@ -103,15 +104,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [savingOrder, setSavingOrder] = useState(false);
   const [dropTarget, setDropTarget] = useState<string>();
   const [cloudOrder, setCloudOrder] = useState<{ subjectId: string; order: MaterialOrder }>();
-  const [selectedStage, setSelectedStage] = useState<number>(() => {
-    try {
-      const saved = Number(sessionStorage.getItem('enghub_selected_stage'));
-      if (saved >= 1 && saved <= 6) return saved;
-    } catch {
-      // Ignore
-    }
-    return settings.defaultStage;
-  });
+  const [selectedStage, setSelectedStage] = useState(() => readCourseStage(settings));
   const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>(() => {
     try {
       const saved = sessionStorage.getItem('enghub_semester_filter');
@@ -192,7 +185,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   useEffect(() => {
     if (onlyOffline) return;
     try {
-      sessionStorage.setItem('enghub_selected_stage', String(selectedStage));
+      sessionStorage.setItem(COURSE_STAGE_STORAGE_KEY, String(selectedStage));
       sessionStorage.setItem('enghub_semester_filter', String(semesterFilter));
       sessionStorage.setItem('enghub_category_filter', categoryFilter);
       if (selectedSubjectId) sessionStorage.setItem('enghub_selected_subject_id', selectedSubjectId);
