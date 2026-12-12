@@ -1,5 +1,7 @@
 ﻿const encoder = new TextEncoder();
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const decoder = new TextDecoder();
+const maximumBodyBytes = 4096;
 const textFields = { code: 64, nameAr: 240, nameEn: 240 };
 
 function result(error, status) {
@@ -9,19 +11,42 @@ function result(error, status) {
   });
 }
 
+async function readSubjectRequest(request) {
+  if (Number(request.headers.get('Content-Length')) > maximumBodyBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const bytes = new Uint8Array(maximumBodyBytes);
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return JSON.parse(decoder.decode(bytes.subarray(0, size)));
+      if (size + value.byteLength > bytes.byteLength) return null;
+      bytes.set(value, size);
+      size += value.byteLength;
+    }
+  } catch {
+    return null;
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+async function hasUploadPassphrase(header, passphrase) {
+  if (!passphrase) return false;
+  const [expected, received] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(`Bearer ${passphrase}`)),
+    crypto.subtle.digest('SHA-256', encoder.encode(header)),
+  ]);
+  return crypto.subtle.timingSafeEqual(expected, received);
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return result('Method not allowed.', 405);
-  if (!env.R2_UPLOAD_PASSPHRASE) return result('Subject administration is unavailable.', 503);
-
-  const [expected, received] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(`Bearer ${env.R2_UPLOAD_PASSPHRASE}`)),
-    crypto.subtle.digest('SHA-256', encoder.encode(request.headers.get('Authorization') ?? '')),
-  ]);
-  if (!crypto.subtle.timingSafeEqual(expected, received)) return result('Incorrect administration passphrase.', 401);
-
-  const length = Number(request.headers.get('Content-Length'));
-  if (!Number.isInteger(length) || length < 1 || length > 4096) return result('Invalid request size.', 400);
-  const { action, id, details } = (await request.json().catch(() => null)) ?? {};
+  const authorization = request.headers.get('Authorization') ?? '';
+  if (!authorization) return result('Authorization required.', 401);
+  const { action, id, details } = (await readSubjectRequest(request)) ?? {};
   if (!['add', 'edit', 'delete'].includes(action) || typeof id !== 'string' || !uuid.test(id)) {
     return result('Invalid subject action.', 400);
   }
@@ -39,6 +64,27 @@ export async function onRequest({ request, env }) {
   const endpoint = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!endpoint || !key) return result('Subject database connection is not configured.', 503);
+  if (!await hasUploadPassphrase(authorization, env.R2_UPLOAD_PASSPHRASE)) {
+    if (action !== 'edit') {
+      return env.R2_UPLOAD_PASSPHRASE ? result('Incorrect administration passphrase.', 401)
+        : result('Subject administration is unavailable.', 503);
+    }
+    if (!/^Bearer \S+$/i.test(authorization)) return result('Administrator sign-in required.', 401);
+    try {
+      const session = await fetch(`${endpoint.replace(/\/+$/, '')}/auth/v1/user`, {
+        headers: { apikey: key, Authorization: authorization },
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (session.status === 401 || session.status === 403) return result('Administrator sign-in required.', 401);
+      if (!session.ok) return result('Sign-in verification is unavailable.', 502);
+      const user = await session.json();
+      if (user?.app_metadata?.enghub_role !== 'admin' || user.app_metadata.enghub_temporary_password === true) {
+        return result('Administrator access required.', 403);
+      }
+    } catch {
+      return result('Sign-in verification is unavailable.', 502);
+    }
+  }
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
 

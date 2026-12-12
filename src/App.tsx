@@ -35,6 +35,7 @@ import {
   cloudAddAnnouncement,
   cloudAddComment,
   cloudAddMaterial,
+  cloudEditSubject,
   cloudWriteSubject,
   cloudDeleteAnnouncement,
   cloudResendAnnouncement,
@@ -949,9 +950,9 @@ export function App() {
                     ),
                   }));
                 }}
-                onEditSubject={async (id, details, passphrase) => {
+                onEditSubject={async (id, details) => {
                   if (state.currentUser?.role !== 'admin') return;
-                  await cloudWriteSubject('edit', id, passphrase, details);
+                  await cloudEditSubject(id, details);
                   setState((previous) => ({
                     ...previous,
                     subjects: previous.subjects.map((subject) =>

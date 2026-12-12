@@ -45,7 +45,7 @@ interface CoursesViewProps {
   onlyOffline?: boolean;
   isModalOpen?: boolean;
   onSaveMaterialOrder?: (subjectId: string, order: MaterialOrder, passphrase: string) => Promise<void>;
-  onEditSubject?: (id: string, details: SubjectDetails, passphrase: string) => Promise<void>;
+  onEditSubject?: (id: string, details: SubjectDetails) => Promise<void>;
   onDeleteSubject?: (id: string, passphrase: string) => Promise<void>;
   onAddSubject: (sub: Omit<Subject, 'id'>, passphrase: string) => Promise<void> | void;
   onAddMaterial: (mat: Omit<Material, 'id' | 'createdAt'>) => void;
@@ -389,14 +389,18 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setSubjectBusy(true);
     setSubjectError('');
     try {
-      if (editingSubject) await onEditSubject?.(editingSubject.id, details, subjectPassphrase);
+      if (editingSubject) await onEditSubject?.(editingSubject.id, details);
       else await onAddSubject({ ...details, color: '#2563eb' }, subjectPassphrase);
       setShowAddSubject(false);
       setSubjectPassphrase('');
     } catch (error) {
       const status = error instanceof SubjectWriteError ? error.status : undefined;
       if (status === 401) {
-        setSubjectError(lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.');
+        setSubjectError(editingSubject
+          ? (lang === 'ar' ? 'انتهت جلسة الإدارة. سجّل الخروج ثم ادخل مجددًا.' : 'Your admin session ended. Sign out and sign in again.')
+          : (lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.'));
+      } else if (status === 403) {
+        setSubjectError(lang === 'ar' ? 'تعديل المادة متاح لحساب المدير.' : 'Only an administrator can edit this subject.');
       } else if (status === 400) {
         setSubjectError(lang === 'ar' ? 'تحقق من الاسم والرمز والمرحلة والفصل.' : 'Check the name, course code, stage, and semester.');
       } else if (status === 404) {
@@ -1135,12 +1139,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <option value={2}>{dict.semester2}</option>
             </select>
           </div>
-          {renderSubjectPassphrase()}
+          {!editingSubject && renderSubjectPassphrase()}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="btn" disabled={subjectBusy} onClick={() => setShowAddSubject(false)}>
               {lang === 'ar' ? 'إلغاء' : 'Cancel'}
             </button>
-            <button type="submit" className="btn btn-primary" disabled={subjectBusy || (isCloudConfigured && !subjectPassphrase)}>
+            <button type="submit" className="btn btn-primary" disabled={subjectBusy || (isCloudConfigured && !editingSubject && !subjectPassphrase)}>
               {editingSubject ? (lang === 'ar' ? 'حفظ التعديلات' : 'Save changes') : dict.addSubject}
             </button>
           </div>

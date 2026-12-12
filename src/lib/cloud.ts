@@ -200,20 +200,32 @@ export class SubjectWriteError extends Error {
   }
 }
 
-export async function cloudWriteSubject(
+async function writeSubject(
   action: 'add' | 'edit' | 'delete',
   id: string,
-  passphrase: string,
+  credential: string,
   details?: SubjectDetails
 ): Promise<void> {
   if (!supabase) return;
   const response = await fetch('/api/subjects', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
     body: JSON.stringify({ action, id, details }),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new SubjectWriteError(response.status);
+}
+
+export function cloudWriteSubject(action: 'add' | 'delete', id: string, passphrase: string, details?: SubjectDetails) {
+  return writeSubject(action, id, passphrase, details);
+}
+
+export async function cloudEditSubject(id: string, details: SubjectDetails): Promise<void> {
+  if (!supabase) return;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new SubjectWriteError(401);
+  await writeSubject('edit', id, token, details);
 }
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {
