@@ -24,6 +24,7 @@ export const translations = {
       assignment: 'واجبات',
       exam: 'أسئلة سنوات',
       link: 'روابط وفيديو',
+      preparation: 'تحاضير',
     },
     priorities: {
       urgent: 'عاجل',
@@ -119,6 +120,7 @@ export const translations = {
       assignment: 'Assignments',
       exam: 'Past Exams',
       link: 'Links & Video',
+      preparation: 'Class Prep',
     },
     priorities: {
       urgent: 'Urgent',

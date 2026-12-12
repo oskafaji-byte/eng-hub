@@ -553,6 +553,28 @@ button, input, select, textarea {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+.subject-card-compact > .btn-icon { flex: 0 0 32px; width: 32px; height: 32px; margin-inline-start: .35rem; }
+
+.tutor-header, .tutor-form { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.tutor-header { justify-content: space-between; }
+.tutor-header h3 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .95rem; }
+.tutor-header h3 svg { flex: none; color: var(--primary); }
+.tutor-note { display: block; margin: .25rem 0 .65rem; color: var(--text-muted); }
+.tutor-form { margin-block-start: .65rem; }
+.tutor-form .input { flex: 1 1 13rem; min-width: 0; background: var(--surface); }
+.tutor-log { display: grid; gap: .75rem; max-block-size: 26rem; overflow: auto; padding: .25rem; }
+.tutor-turn { display: grid; gap: .45rem; min-width: 0; }
+.tutor-message {
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .6rem .75rem;
+  background: var(--surface);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.tutor-message > strong { display: block; margin-block-end: .25rem; }
+.tutor-message p { margin: 0; }
+.tutor-message-question { justify-self: end; max-inline-size: 90%; background: var(--primary-soft); }
 
 .lecture-grid.lecture-grid-compact {
   grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));

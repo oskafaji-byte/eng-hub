@@ -1241,6 +1241,7 @@ export function App() {
       {/* Material Viewer + Q&A + AI Summary Modal */}
       {openMaterial && (
         <MaterialModal
+          key={JSON.stringify([currentUser.id, openMaterial.id])}
           lang={lang}
           material={openMaterial}
           subjects={state.subjects}

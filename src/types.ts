@@ -3,7 +3,7 @@ export type StaffRole = 'chapter_representative' | 'teacher';
 export type UserRole = 'admin' | 'contributor' | 'student' | StaffRole;
 export type StaffPermission = 'publish_announcements' | 'manage_announcements';
 export type RegistrationMode = 'invite' | 'open';
-export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link';
+export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link' | 'preparation';
 export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
   'lecture',
   'lab',
@@ -11,6 +11,7 @@ export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
   'assignment',
   'exam',
   'link',
+  'preparation',
 ];
 export type MaterialFileType = 'pdf' | 'image' | 'link' | 'doc';
 export type AnnouncementPriority = 'urgent' | 'exam' | 'schedule' | 'rooms' | 'general';

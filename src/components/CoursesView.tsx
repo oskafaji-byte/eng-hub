@@ -33,7 +33,7 @@ import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { isCloudConfigured } from '../lib/supabase';
 import { materialFileAccept } from '../lib/materialAttachment';
-import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder } from '../lib/cloud';
+import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder, SubjectWriteError } from '../lib/cloud';
 
 interface CoursesViewProps {
   lang: Lang;
@@ -365,9 +365,20 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setShowAddSubject(true);
   };
 
+  const subjectEditButton = (sub: Subject) => (
+    <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
+      aria-label={lang === 'ar' ? 'تعديل المادة' : 'Edit subject'}
+      onClick={event => {
+        event.stopPropagation();
+        openSubjectForm(sub);
+      }}>
+      <Pencil size={15} />
+    </button>
+  );
+
   const handleSaveSubject = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (subjectBusy || (!newSubAr.trim() && !newSubEn.trim())) return;
+    if (subjectBusy || (!newSubAr.trim() && !newSubEn.trim()) || (editingSubject && !onEditSubject)) return;
     const details = {
       stage: editingSubject ? newSubStage : selectedStage,
       semester: newSubSem,
@@ -382,8 +393,17 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       else await onAddSubject({ ...details, color: '#2563eb' }, subjectPassphrase);
       setShowAddSubject(false);
       setSubjectPassphrase('');
-    } catch {
-      setSubjectError(lang === 'ar' ? 'تعذر حفظ المادة. تحققي من الرمز والإعدادات.' : 'Could not save the subject. Check the passphrase and settings.');
+    } catch (error) {
+      const status = error instanceof SubjectWriteError ? error.status : undefined;
+      if (status === 401) {
+        setSubjectError(lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.');
+      } else if (status === 400) {
+        setSubjectError(lang === 'ar' ? 'تحقق من الاسم والرمز والمرحلة والفصل.' : 'Check the name, course code, stage, and semester.');
+      } else if (status === 404) {
+        setSubjectError(lang === 'ar' ? 'المادة غير موجودة. حدّث الصفحة وحاول مجددًا.' : 'Subject not found. Reload the page and try again.');
+      } else {
+        setSubjectError(lang === 'ar' ? 'تعذّر الاتصال بخدمة حفظ المواد. حاول مجددًا.' : 'Could not reach the subject-saving service. Try again.');
+      }
     } finally {
       setSubjectBusy(false);
     }
@@ -1149,6 +1169,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 <h3 title={lang === 'ar' ? sub.nameAr : sub.nameEn}>
                   {lang === 'ar' ? sub.nameAr : sub.nameEn}
                 </h3>
+                {currentUser.role === 'admin' && onEditSubject && subjectEditButton(sub)}
               </div>
             );
           }
@@ -1199,11 +1220,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                     </>
                   ) : (
                     <>
-                      <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
-                        aria-label={lang === 'ar' ? 'تعديل المادة' : 'Edit subject'}
-                        onClick={() => openSubjectForm(sub)}>
-                        <Pencil size={15} />
-                      </button>
+                      {subjectEditButton(sub)}
                       <button type="button" className="btn btn-ghost btn-icon" disabled={subjectBusy}
                         aria-label={lang === 'ar' ? 'حذف المادة' : 'Delete subject'}
                         onClick={() => {

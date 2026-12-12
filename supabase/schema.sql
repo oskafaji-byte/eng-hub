@@ -11,7 +11,7 @@ create table if not exists public.platform_settings (
   department_name_ar text not null default 'قسم الهندسة (قابل للتعديل)',
   department_name_en text not null default 'Engineering Department',
   active_stages int[] not null default '{1,2,3,4,5,6}',
-  active_categories text[] not null default '{lecture,lab,summary,assignment,exam,link}',
+  active_categories text[] not null default '{lecture,lab,summary,assignment,exam,link,preparation}',
   default_stage int not null default 2 check (default_stage between 1 and 6),
   registration_mode text not null default 'invite' check (registration_mode in ('invite', 'open')),
   updated_at timestamptz not null default now()
@@ -55,7 +55,7 @@ create table if not exists public.subjects (
 create table if not exists public.materials (
   id uuid primary key default gen_random_uuid(),
   subject_id uuid not null references public.subjects(id) on delete cascade,
-  category text not null check (category in ('lecture', 'lab', 'summary', 'assignment', 'exam', 'link')),
+  category text not null check (category in ('lecture', 'lab', 'summary', 'assignment', 'exam', 'link', 'preparation')),
   title text not null,
   description text,
   file_url text not null,

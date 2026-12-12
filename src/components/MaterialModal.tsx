@@ -21,6 +21,7 @@ import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
 import { readPdfMetadata } from '../lib/pdfMetadata';
+import { readTutorHistory, saveTutorHistory, tutorHistoryEvent, tutorHistoryKey } from '../lib/tutorHistory';
 
 function renderInlineBold(line: string): React.ReactNode {
   const cleaned = line.replace(/`([^`]+)`/g, '$1');
@@ -115,8 +116,12 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [deletingAiSummary, setDeletingAiSummary] = useState(false);
   const [copiedAi, setCopiedAi] = useState(false);
   const [tutorQuestion, setTutorQuestion] = useState('');
-  const [tutorAnswer, setTutorAnswer] = useState('');
+  const historyKey = tutorHistoryKey(currentUser.id, material.id);
+  const [tutorHistory, setTutorHistory] = useState(() => readTutorHistory(historyKey));
+  const [tutorError, setTutorError] = useState('');
+  const [historyStorageError, setHistoryStorageError] = useState(false);
   const [tutorLoading, setTutorLoading] = useState(false);
+  const tutorLog = useRef<HTMLDivElement>(null);
   const [isEditing, setIsEditing] = useState(initialEditMode);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editTitle, setEditTitle] = useState(material.title);
@@ -301,27 +306,60 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     }
   };
 
+  useEffect(() => {
+    const refreshHistory = () => setTutorHistory(readTutorHistory(historyKey));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === historyKey || event.key === null) refreshHistory();
+    };
+    const onHistory = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === historyKey) refreshHistory();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(tutorHistoryEvent, onHistory);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(tutorHistoryEvent, onHistory);
+    };
+  }, [historyKey]);
+
+  useEffect(() => {
+    if (tutorLog.current) tutorLog.current.scrollTop = tutorLog.current.scrollHeight;
+  }, [tutorHistory, tutorLoading]);
+
   const handleAskTutor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tutorQuestion.trim()) return;
+    const question = tutorQuestion.trim();
+    if (!question || tutorLoading) return;
     setTutorLoading(true);
-    setTutorAnswer('');
-    setAiError('');
+    setTutorError('');
     try {
-      const answer = await askMaterialAiTutor(material, tutorQuestion.trim(), lang);
-      setTutorAnswer(answer);
+      const answer = await askMaterialAiTutor(material, question, lang);
+      const previous = historyStorageError ? tutorHistory : readTutorHistory(historyKey);
+      const result = saveTutorHistory(historyKey, [...previous, {
+        id: crypto.randomUUID(), question, answer, answeredAt: Date.now(),
+      }]);
+      setTutorHistory(result.recent);
+      setHistoryStorageError(!result.saved);
+      setTutorQuestion('');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setAiError(
+      setTutorError(
         msg === 'NO_API_KEY'
           ? lang === 'ar'
             ? 'يرجى إضافة مفتاح Gemini AI في إدارة المنصة أولاً.'
             : 'Please add a Gemini AI key in Admin Settings first.'
-          : msg
+          : msg || (lang === 'ar' ? 'تعذّر الحصول على إجابة.' : 'Could not get an answer.')
       );
     } finally {
       setTutorLoading(false);
     }
+  };
+
+  const clearTutorHistory = () => {
+    if (tutorLoading || !window.confirm(lang === 'ar' ? 'مسح سجل مناقشة هذه المحاضرة من المتصفح؟' : 'Clear this lecture’s discussion from this browser?')) return;
+    const result = saveTutorHistory(historyKey, []);
+    if (result.saved) setTutorHistory([]);
+    setHistoryStorageError(!result.saved);
   };
 
   const handleDeleteAiSummary = async () => {
@@ -740,14 +778,33 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             marginBottom: 18,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.92rem', marginBottom: 8 }}>
-            <Bot size={17} color="var(--primary)" />
-            <span>{lang === 'ar' ? 'اسأل الذكاء الاصطناعي عن هذه المحاضرة' : 'Ask AI Tutor About This Lecture'}</span>
+          <div className="tutor-header">
+            <h3><Bot size={17} /> {lang === 'ar' ? 'مناقشة المحاضرة مع الذكاء الاصطناعي' : 'Discuss this lecture with AI'}</h3>
+            {tutorHistory.length > 0 && <button type="button" className="btn btn-ghost" onClick={clearTutorHistory} disabled={tutorLoading}>
+              <Trash2 size={14} /> {lang === 'ar' ? 'مسح السجل' : 'Clear history'}
+            </button>}
           </div>
-          <form onSubmit={handleAskTutor} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <small className="tutor-note">{lang === 'ar' ? 'يُحفظ سجل هذه المحاضرة في هذا المتصفح.' : 'This lecture’s discussion is saved in this browser.'}</small>
+          {(tutorHistory.length > 0 || tutorLoading) && <div className="tutor-log" ref={tutorLog} role="log" tabIndex={0}
+            aria-label={lang === 'ar' ? 'سجل المناقشة' : 'Discussion history'}>
+            {tutorHistory.map(turn => <article key={turn.id} className="tutor-turn">
+              <div className="tutor-message tutor-message-question">
+                <strong>{lang === 'ar' ? 'أنت' : 'You'}</strong>
+                <p dir="auto">{turn.question}</p>
+              </div>
+              <div className="tutor-message">
+                <strong>{lang === 'ar' ? 'الذكاء الاصطناعي' : 'AI tutor'}</strong>
+                <div dir="auto">{renderFormattedAiText(turn.answer)}</div>
+              </div>
+            </article>)}
+            {tutorLoading && <p className="tutor-note" role="status">{lang === 'ar' ? 'جارٍ إعداد الإجابة…' : 'Preparing an answer…'}</p>}
+          </div>}
+          <form onSubmit={handleAskTutor} className="tutor-form">
             <input
               className="input"
-              style={{ flex: 1, minWidth: 200, background: 'var(--surface)' }}
+              aria-label={lang === 'ar' ? 'سؤالك عن المحاضرة' : 'Your question about the lecture'}
+              maxLength={2000}
+              disabled={tutorLoading}
               placeholder={
                 lang === 'ar'
                   ? 'مثال: اشرح الفكرة الرئيسية بأسلوب مبسط أو ترجم المصطلحات...'
@@ -756,27 +813,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               value={tutorQuestion}
               onChange={(e) => setTutorQuestion(e.target.value)}
             />
-            <button type="submit" className="btn btn-primary" disabled={tutorLoading}>
+            <button type="submit" className="btn btn-primary" disabled={tutorLoading || !tutorQuestion.trim()}>
               <Sparkles size={15} />
               {tutorLoading ? '...' : (lang === 'ar' ? 'اسأل AI' : 'Ask AI')}
             </button>
           </form>
-          {tutorAnswer && (
-            <div
-              style={{
-                marginTop: 10,
-                padding: 12,
-                borderRadius: 10,
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
-                whiteSpace: 'pre-line',
-                fontSize: '0.9rem',
-                lineHeight: 1.7,
-              }}
-            >
-              {renderFormattedAiText(tutorAnswer)}
-            </div>
-          )}
+          {tutorError && <p className="tutor-note" role="alert">{tutorError}</p>}
+          {historyStorageError && <p className="tutor-note" role="alert">{lang === 'ar'
+            ? 'تعذّر تحديث السجل المحفوظ في المتصفح.' : 'Could not update the discussion saved in this browser.'}</p>}
         </div>
 
         {/* Contextual Q&A */}

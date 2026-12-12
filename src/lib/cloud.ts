@@ -1,4 +1,5 @@
 import {
+  ALL_MATERIAL_CATEGORIES,
   Announcement,
   Comment,
   InviteCode,
@@ -65,7 +66,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
         departmentNameAr: s.department_name_ar,
         departmentNameEn: s.department_name_en,
         activeStages: s.active_stages,
-        activeCategories: s.active_categories ?? ['lecture', 'lab', 'summary', 'assignment', 'exam', 'link'],
+        activeCategories: s.active_categories ?? ALL_MATERIAL_CATEGORIES,
         defaultStage: s.default_stage,
         registrationMode: s.registration_mode,
         timetableDays: Array.isArray(s.timetable_days) && s.timetable_days.length > 0 ? s.timetable_days : [0, 1, 2, 3, 4],
@@ -193,6 +194,12 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
   if (error) throw error;
 }
 
+export class SubjectWriteError extends Error {
+  constructor(readonly status: number) {
+    super(`Subject operation failed (HTTP ${status}).`);
+  }
+}
+
 export async function cloudWriteSubject(
   action: 'add' | 'edit' | 'delete',
   id: string,
@@ -206,7 +213,7 @@ export async function cloudWriteSubject(
     body: JSON.stringify({ action, id, details }),
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw new Error(`Subject operation failed (HTTP ${response.status}).`);
+  if (!response.ok) throw new SubjectWriteError(response.status);
 }
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {

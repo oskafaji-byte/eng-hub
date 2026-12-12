@@ -1,4 +1,5 @@
 import {
+  ALL_MATERIAL_CATEGORIES,
   Announcement,
   Comment,
   InviteCode,
@@ -30,7 +31,7 @@ const DEFAULT_STATE: AppState = {
     departmentNameAr: 'قسم الهندسة (قابل للتعديل من الإعدادات)',
     departmentNameEn: 'Engineering Department (Editable)',
     activeStages: [1, 2, 3, 4, 5, 6],
-    activeCategories: ['lecture', 'lab', 'summary', 'assignment', 'exam', 'link'],
+    activeCategories: ALL_MATERIAL_CATEGORIES,
     defaultStage: 2,
     registrationMode: 'invite',
     timetableDays: [0, 1, 2, 3, 4],
