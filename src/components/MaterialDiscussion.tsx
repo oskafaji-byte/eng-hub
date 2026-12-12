@@ -7,6 +7,7 @@ import { prepareQuestionImage } from '../lib/studyQuestionImage';
 import './discussion.css';
 
 type Reference = { id: string; title: string };
+type PendingMessage = { thread: string | null; body: string; sent: boolean };
 const imageOnlyMessage = 'صورة مرفقة';
 const lectureOnlyMessage = 'محاضرة مرفقة';
 type Props = { viewer: UserProfile; lang: Lang } & (
@@ -48,14 +49,17 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const [thread, setThread] = useState<DiscussionThread | null>(null);
   const [pictures, setPictures] = useState<Record<string, string>>({});
   const [version, setVersion] = useState(0);
-  const [pollVersion, setPollVersion] = useState(0);
+  const [pending, setPending] = useState<PendingMessage | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [fetchError, setFetchError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const replyComposer = useRef<HTMLDivElement>(null);
   const conversationList = useRef<HTMLUListElement>(null);
   const followLatest = useRef(true);
+  const lastQuery = useRef('');
+  const loadedView = useRef('');
   const deviceKey = `enghub-discussion:${viewer.id}:${materialId ?? `channel:${stage}`}`;
   const [seen, setSeen] = useState(() => discussionPreference(`${deviceKey}:seen`));
   const [mutedAlerts, setMutedAlerts] = useState(() => discussionPreference(`${deviceKey}:mute`) === '1');
@@ -71,7 +75,6 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
         const next = await discussionRequest<DiscussionAccess | null>(destination, viewer, 'status', {}, request.signal);
         if (request.signal.aborted) return;
         setAccess(next);
-        if (next && open) setPollVersion(last => last + 1);
         if (!next) {
           setOpen(Boolean(channel));
           setThread(null);
@@ -90,7 +93,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [destination, open, stage, viewer.id, viewer.cloudAccount, version]);
+  }, [destination, stage, viewer.id, viewer.cloudAccount]);
 
   const mode = access?.mode;
   const latest = access?.latest;
@@ -102,39 +105,57 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
 
   useEffect(() => {
     if (!open || !mode) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError('');
-      const refresh = async () => {
-        try {
-          if (selected) {
-            const next = await discussionRequest<DiscussionThread>(destination, viewer, 'thread', {
-              thread: selected, offset,
-            }, controller.signal);
-            if (!controller.signal.aborted) setThread(next);
-          } else {
-            const next = await discussionRequest<DiscussionQuestion[]>(destination, viewer, 'list', { query, offset }, controller.signal);
-            if (!controller.signal.aborted) setEntries(next);
-          }
-        } catch (failure) {
-          if (!controller.signal.aborted) {
-            setError(discussionError(failure, lang));
-            if (failure instanceof Error && failure.message === 'discussion_unavailable') setThread(null);
-          }
-        } finally {
-          if (!controller.signal.aborted) setLoading(false);
+    const view = JSON.stringify([destination, selected, offset, query, viewer.id]);
+    const delay = !selected && query && lastQuery.current !== query ? 220 : 0;
+    let request: AbortController | undefined;
+    async function refresh() {
+      if (document.visibilityState !== 'visible' || request) return;
+      lastQuery.current = query;
+      const controller = new AbortController();
+      request = controller;
+      const firstLoad = loadedView.current !== view;
+      if (firstLoad) setLoading(true);
+      try {
+        if (selected) {
+          const next = await discussionRequest<DiscussionThread>(destination, viewer, 'thread', { thread: selected, offset }, controller.signal);
+          if (controller.signal.aborted) return;
+          setThread(next);
+        } else {
+          const next = await discussionRequest<DiscussionQuestion[]>(destination, viewer, 'list', { query, offset }, controller.signal);
+          if (controller.signal.aborted) return;
+          setEntries(next);
         }
-      };
-      void refresh();
-    }, 200);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [lang, latest, destination, mode, offset, open, query, selected, version, pollVersion, viewer.id, viewer.cloudAccount]);
+        loadedView.current = view;
+        setFetchError('');
+        setPending(current => current?.sent && current.thread === selected ? null : current);
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        if (failure instanceof Error && failure.message === 'discussion_unavailable') {
+          setThread(null);
+          setEntries([]);
+          if (!selected) setAccess(null);
+        }
+        if (firstLoad) setFetchError(discussionError(failure, lang));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+        request = undefined;
+      }
+    }
+    const initial = window.setTimeout(refresh, delay);
+    const interval = window.setInterval(refresh, channel ? 4000 : 8000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+      request?.abort();
+    };
+  }, [lang, destination, mode, offset, open, query, selected, version, stage, viewer.id, viewer.cloudAccount]);
 
   useEffect(() => {
     const list = conversationList.current;
     if (list && offset === 0 && !query && followLatest.current) list.scrollTop = list.scrollHeight;
-  }, [entries, offset, query, selected]);
+  }, [entries, offset, pending, query, selected]);
 
   if (!access) return null;
   const writable = access.mode === 'active' && !access.muted;
@@ -153,7 +174,9 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     setQuoted(null);
     setReactionPicker(null);
     setPictures({});
+    setPending(null);
     setError('');
+    setFetchError('');
     setStatus('');
     followLatest.current = true;
   }
@@ -175,7 +198,13 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   }
 
   async function write(payload: { title?: string; body: string; page?: number; image?: string; reference?: string }) {
-    return run(async () => {
+    if (busy) return false;
+    const preview = { thread: selected, body: payload.body, sent: false };
+    if (channel) {
+      followLatest.current = true;
+      setPending(preview);
+    }
+    const success = await run(async () => {
       if (selected) {
         await discussionRequest(destination, viewer, 'reply', { ...payload, thread: selected, reply_to: quoted?.id });
         setQuoted(null);
@@ -190,9 +219,12 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
           choose(id);
         }
       }
+      if (channel) setPending({ ...preview, sent: true });
       setVersion(v => v + 1);
       setStatus(label('تم النشر.', 'Posted.'));
     });
+    if (!success && channel) setPending(null);
+    return success;
   }
 
   function changePost(operation: 'accept' | 'pin' | 'react', post?: string, emoji?: string) {
@@ -223,6 +255,11 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     role === 'student' ? `${label('طالب', 'Student')} ${author}` : author;
   const messagePreview = (body: string) => body === imageOnlyMessage ? label(imageOnlyMessage, 'Attached image')
     : body === lectureOnlyMessage ? label(lectureOnlyMessage, 'Linked lecture') : body;
+  const pendingBubble = pending && pending.thread === selected && <li className="discussion-message discussion-pending">
+    <div className="discussion-message-meta"><strong>{label('أنت', 'You')}</strong>
+      <small>{pending.sent ? label('تم الإرسال', 'Sent') : label('جارٍ الإرسال…', 'Sending…')}</small></div>
+    <p className="discussion-body" dir="auto">{messagePreview(pending.body)}</p>
+  </li>;
 
   return <section className="discussion" aria-label={channel ? label('محادثات القناة', 'Channel conversations') : label('نقاش المحاضرة', 'Lecture discussion')}>
     {!channel && <button className="discussion-heading" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -284,8 +321,9 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
             </span>
           </button>
         </li>)}
+        {pendingBubble}
       </ul>}
-      {!loading && !error && !selected && entries.length === 0 && <p className="discussion-empty">
+      {!loading && !error && !fetchError && !selected && entries.length === 0 && !pending && <p className="discussion-empty">
         {query.trim() ? label('ماكو نتائج لهذا البحث.', 'No matching questions.') : channel
           ? label('ماكو رسائل في هذه القناة بعد.', 'No messages in this channel yet.')
           : label('ماكو أسئلة لهذه المحاضرة بعد.', 'No questions for this lecture yet.')}
@@ -374,6 +412,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
               <button className="btn" type="submit" disabled={busy}>{label('إرسال البلاغ', 'Send report')}</button>
             </form>}
           </li>)}
+          {pendingBubble}
         </ol>
         {canReply && <div ref={replyComposer}>
           {quoted && <div className="discussion-quote discussion-quote--composer"><span><bdi>{quoted.author}</bdi> · {quoted.body.slice(0, 150)}</span>
@@ -389,7 +428,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
       </div>}
       {channel && !selected && writable && <DiscussionComposer key="channel-message" lang={lang} access={access} busy={busy}
         chat newMessage references={channel.references} onSend={write} />}
-      {error && <p role="alert" className="discussion-error">{error}</p>}
+      {(error || fetchError) && <p role="alert" className="discussion-error">{error || fetchError}</p>}
       <div role="status" className="discussion-status">{busy ? label('جارٍ الإرسال…', 'Sending…') : loading ? label('جارٍ التحميل…', 'Loading…') : status}</div>
     </div>}
   </section>;

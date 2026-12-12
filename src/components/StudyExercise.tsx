@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
-import { solveStudyExercise } from '../lib/ai';
+import { solveStudyExercise, summarizeSavedExerciseAnswer } from '../lib/ai';
 import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
 import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
@@ -9,7 +9,13 @@ import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
 type Practice = { first: number | null; retry: number | null };
-type SavedSolutions = { answers: string[]; exhausted: boolean; times?: (number | null)[] };
+type SavedSolutions = {
+  answers: string[];
+  exhausted: boolean;
+  times?: (number | null)[];
+  finalAnswers?: (string | null)[];
+  comparisons?: (string | null)[];
+};
 type QuestionField = 'first' | 'retry';
 const illustratedQuestion = 'سؤال مصوّر';
 
@@ -39,9 +45,10 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
-  async function showSolution(alternative = false) {
+  async function showSolution(action: 'show' | 'alternative' | 'extract' = 'show') {
+    const alternative = action === 'alternative';
     if (busy || (alternative && saved.exhausted)) return;
-    if (solutions.length && !alternative) {
+    if (solutions.length && action === 'show') {
       setVisible(current => !current);
       return;
     }
@@ -53,6 +60,17 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
     setElapsedSeconds(0);
     setLastDuration(null);
     try {
+      if (action === 'extract') {
+        const answer = await summarizeSavedExerciseAnswer(solutions[selected], lang);
+        if (!answer) {
+          setNote(label('الحل المحفوظ ما يحتوي نتيجة واضحة يمكن استخراجها.', 'The saved steps do not contain a clear final answer to extract.'));
+          return;
+        }
+        const entry = { ...saved, finalAnswers: solutions.map((_, index) => index === selected ? answer : saved.finalAnswers?.[index] ?? null) };
+        setSaved(entry);
+        if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ النتيجة في هذا المتصفح.', 'This browser could not save the final answer.'));
+        return;
+      }
       const prompt = question.prompt === illustratedQuestion && question.image ? '' : question.prompt;
       const result = await solveStudyExercise({ question: prompt, image: question.image, source, page, topic, lang,
         choices: question.choices, answerKey: question.answer, previousSolutions: alternative ? solutions : undefined });
@@ -61,7 +79,7 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
         return;
       }
       const answer = result.solution;
-      const normalized = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const normalized = (value: string) => value.normalize('NFKC').replace(/\s+/g, ' ').trim();
       if (result.status === 'no_simpler_method' || solutions.some(item => normalized(item) === normalized(answer))) {
         const next = { ...saved, exhausted: true };
         setSaved(next);
@@ -70,7 +88,13 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       }
       const next = [...solutions, answer];
       const elapsed = Math.floor((performance.now() - start) / 1000);
-      const entry = { answers: next, exhausted: false, times: [...solutions.map((_, index) => saved.times?.[index] ?? null), elapsed] };
+      const entry = {
+        answers: next,
+        exhausted: false,
+        times: [...solutions.map((_, index) => saved.times?.[index] ?? null), elapsed],
+        finalAnswers: [...solutions.map((_, index) => saved.finalAnswers?.[index] ?? null), result.finalAnswer],
+        comparisons: [...solutions.map((_, index) => saved.comparisons?.[index] ?? null), result.comparison],
+      };
       setSaved(entry);
       setSelected(next.length - 1);
       if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ الحل في هذا المتصفح.', 'This browser could not save the solution.'));
@@ -96,6 +120,8 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       `${format.format(Math.floor(seconds / 60))} min ${format.format(seconds % 60)} s`);
   };
   const savedDuration = visible ? saved.times?.[selected] : null;
+  const finalAnswer = visible ? saved.finalAnswers?.[selected] : null;
+  const comparison = visible ? saved.comparisons?.[selected] : null;
 
   return <div className="study-solution">
     <button className="btn" type="button" onClick={() => void showSolution()} disabled={busy} aria-expanded={visible}>
@@ -103,19 +129,26 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
         : solutions.length ? label('عرض الحل المحفوظ', 'Show saved solution') : label('حل بالذكاء الاصطناعي', 'Solve with AI')}
     </button>
     {visible && <div className="study-actions">
-      {solutions.length > 1 && <label>{label('طريقة الحل', 'Solution method')} <select className="select" value={selected}
+      {solutions.length > 1 && <label>{label('طريقة الحل', 'Solution method')} <select className="select" value={selected} disabled={busy}
         onChange={event => setSelected(Number(event.target.value))}>
         {solutions.map((_, index) => <option key={index} value={index}>{label('الطريقة', 'Method')} {index + 1}</option>)}
       </select></label>}
       {solutions.length < 3 && !saved.exhausted && <button className="btn" type="button" disabled={busy}
-        onClick={() => void showSolution(true)}>{label('ابحث عن طريقة أبسط', 'Look for a simpler method')}</button>}
+        onClick={() => void showSolution('alternative')}>{label('ابحث عن طريقة أبسط', 'Look for a simpler method')}</button>}
     </div>}
     <div role="status">
       {busy && <p>{label('جارٍ إعداد الحل…', 'Preparing a solution…')}</p>}
       {note && <p>{note}</p>}
       {visible && saved.exhausted && <p>{label('بقي الحل المحفوظ متاحًا. المساعد لم يجد طريقة أبسط ومختلفة.', 'Your saved solution is still available. The tutor did not find a simpler, different method.')}</p>}
-      {visible && <p className="study-feedback study-solution-answer" dir="auto">{solutions[selected]}</p>}
+      {visible && solutions[selected] && <p className="study-feedback study-solution-answer" dir="auto">{solutions[selected]}</p>}
+      {comparison && <p className="study-solution-comparison">{comparison}</p>}
+      {finalAnswer && <div className="study-final-answer">
+        <strong>{label('النتيجة النهائية', 'Final answer')}</strong>
+        <p className="study-solution-answer" dir="auto">{finalAnswer}</p>
+      </div>}
     </div>
+    {visible && !finalAnswer && <button className="btn" type="button" disabled={busy}
+      onClick={() => void showSolution('extract')}>{label('عرض النتيجة النهائية من الحل المحفوظ', 'Extract final answer from saved solution')}</button>}
     {(busy || savedDuration != null || lastDuration != null) && <small className="study-solution-time">
       {busy ? label('الوقت المنقضي', 'Elapsed time') : savedDuration != null ? label('استغرق إعداد الحل', 'Solution time') : label('استغرقت المحاولة', 'Attempt time')}
       {' · '}{time(busy ? elapsedSeconds : savedDuration ?? lastDuration ?? 0)}

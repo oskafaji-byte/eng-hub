@@ -91,6 +91,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           </dl>
           <h3>{label('النشر والرد', 'Posting and replying')}</h3>
           <p>{label('اكتب رسالتك أسفل القناة واضغط إرسال. إذا احتجت تربط محاضرة أو ترفق صورة، افتح علامة «+» بجانب خانة الكتابة. اضغط على رسالة لقراءة ردودها، أو استخدم زر «بحث» للعثور على رسالة قديمة. داخل الردود تقدر تقتبس رسالة وتعدّل ردّك وتتفاعل معها.', 'Type a message at the bottom of the channel and send it. Select “+” beside the composer to link a lecture or attach an image if enabled. Select a message to read its replies, or use Search to find an earlier message. Within a thread, you can quote a message, edit your own reply, and react.')}</p>
+          <p>{label('تظهر رسالتك فور الضغط على إرسال مع حالة الإرسال، وتتحدث الرسائل والردود تلقائيًا ما دامت القناة مفتوحة ومتّصلة بالإنترنت.', 'Your message appears as soon as you send it with its delivery status. Messages and replies update automatically while the channel is open and online.')}</p>
           <p>{label('يظهر الطالب باسم مستعار ثابت على متصفحه مثل «طالب ‎#A12BC3‎». يظهر المدير والممثل بالاسم المسجّل وصفتهما. استخدم الجرس لكتم تنبيه القناة و«إبلاغ» عند وجود إساءة. المحادثة المغلقة تبقى للقراءة.', 'Students appear under a browser pseudonym, such as “Student #A12BC3.” Administrators and representatives appear by their account name and role. Use the bell to mute a channel and “Report” to report abuse. Closed conversations remain readable.')}</p>
         </div>
       </details>

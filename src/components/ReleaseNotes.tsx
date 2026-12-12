@@ -4,6 +4,19 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'clear-answers-and-faster-chat-2026-12-12',
+  date: '2026-12-12',
+  features: [
+    {
+      ar: ['النتيجة النهائية', 'يعرض حل التمرين نتيجته في بطاقة مستقلة بعد الخطوات، ويجمع فيها النتائج إذا كان السؤال فيه أكثر من جزء.'],
+      en: ['Final answer', 'Exercise solutions finish with a separate card that includes the results of every part.'],
+    },
+    {
+      ar: ['دردشة أسرع', 'تظهر رسالتك لحظة الإرسال وتصل الردود الجديدة للقناة المفتوحة أسرع.'],
+      en: ['Faster chat', 'See your message right away and get replies sooner while the channel is open.'],
+    },
+  ],
+}, {
   id: 'program-chat-direct-messages-2026-12-12',
   date: '2026-12-12',
   features: [{

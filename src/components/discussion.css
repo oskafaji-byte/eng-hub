@@ -151,6 +151,7 @@
 .discussion-attachments > span .btn { width: 1.9rem; height: 1.9rem; }
 .discussion-thread-heading h4, .discussion-message h4 { margin: 0 0 .35rem; }
 .discussion-message--accepted { border-inline-start: 3px solid var(--success); }
+.discussion-pending { border-style: dashed; max-inline-size: 46rem; }
 .discussion-message-meta { font-size: .85rem; }
 .discussion-message-meta time { margin-inline-start: auto; }
 .discussion-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
