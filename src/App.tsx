@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Armchair,
   CalendarClock,
   Bell,
   BookmarkCheck,
@@ -1016,9 +1015,9 @@ export function App() {
 
         <main className="content-scroll" dir="rtl">
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {activeTab !== 'study' && !(activeTab === 'chat' && chat)
+            {activeTab !== 'study' && activeTab !== 'planning' && !(activeTab === 'chat' && chat)
               && (activeTab !== 'admin' || currentUser.role === 'admin') && <div className="app-page-guide">
-              <PageGuide lang={lang} page={activeTab === 'planning' ? planningSection : activeTab} />
+              <PageGuide lang={lang} page={activeTab} />
             </div>}
             {isCloudConfigured && <p className="cloud-last-sync">
               {lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices'}{' · '}
@@ -1130,18 +1129,10 @@ export function App() {
             )}
 
             {activeTab === 'planning' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <nav className="academic-nav" aria-label={lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms'}>
-                  <button type="button" className="btn" aria-pressed={planningSection === 'schedule'} onClick={() => setPlanningSection('schedule')}>
-                    <CalendarClock size={17} /> {dict.priorities.schedule}
-                  </button>
-                  <button type="button" className="btn" aria-pressed={planningSection === 'rooms'} onClick={() => setPlanningSection('rooms')}>
-                    <Armchair size={17} /> {dict.priorities.rooms}
-                  </button>
-                </nav>
                 <AcademicPlanning
                   key={planningSection}
                   section={planningSection}
+                  onSectionChange={setPlanningSection}
                   lang={lang}
                   settings={state.settings}
                   user={currentUser}
@@ -1155,7 +1146,6 @@ export function App() {
                     void trackOperation('حفظ الإعدادات', 'Save Settings', cloudSaveSettings(next));
                   }}
                 />
-              </div>
             )}
 
             {activeTab === 'study' && <StudyView key={currentUser.id}

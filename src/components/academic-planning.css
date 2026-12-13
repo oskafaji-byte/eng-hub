@@ -15,10 +15,7 @@
   gap: .45rem;
 }
 .academic-nav {
-  padding: .45rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--surface-2);
+  flex-wrap: nowrap;
 }
 .academic-nav .btn, .academic-days .btn { white-space: nowrap; }
 .academic-nav [aria-pressed="true"], .academic-days [aria-pressed="true"] {
@@ -49,24 +46,35 @@
   padding-block: .35rem;
 }
 .academic-header {
-  padding: clamp(1rem, 3vw, 2rem);
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: .65rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding: .7rem clamp(.7rem, 2vw, 1.2rem);
   border: 1px solid var(--border);
   border-radius: 1.25rem;
   background: linear-gradient(120deg, color-mix(in srgb, var(--planning-accent) 15%, var(--surface-2)), var(--surface-2) 72%);
 }
-.academic-heading { display: flex; gap: .85rem; align-items: center; }
+.academic-header > * { flex: none; }
+.academic-header > .academic-heading { margin-inline-end: auto; }
+.academic-header .btn, .academic-header .select { white-space: nowrap; min-height: 2.3rem; padding-block: .35rem; }
+.academic-header .btn:not(.btn-icon) { padding-inline: .65rem; }
+.academic-header-actions { display: flex; align-items: center; gap: .4rem; }
+.academic-header-actions .select { width: auto; }
+.academic-heading { display: flex; gap: .6rem; align-items: center; white-space: nowrap; }
 .academic-symbol {
   display: grid;
   place-items: center;
-  flex: 0 0 3rem;
-  width: 3rem;
-  height: 3rem;
-  border-radius: .9rem;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .7rem;
   background: var(--planning-accent);
   color: white;
 }
-.academic-heading h2 { margin: 0; font-size: clamp(1.25rem, 2.7vw, 1.9rem); }
-.academic-heading p { margin: .2rem 0 0; color: var(--text-muted); }
+.academic-heading h2 { margin: 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); }
+.academic-heading p { margin: .1rem 0 0; color: var(--text-muted); font-size: .78rem; }
 .academic-toolbar label, .academic-lookup label, .academic-fields label {
   display: grid;
   gap: .33rem;
@@ -300,6 +308,6 @@
   }
 }
 @media (max-width: 580px) {
-  .academic-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .academic-nav .btn { justify-content: center; padding-inline: .35rem; }
+  .academic-header { gap: .45rem; }
+  .academic-header .btn:not(.btn-icon) { padding-inline: .45rem; }
 }

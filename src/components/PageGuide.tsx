@@ -27,7 +27,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   schedule: {
     title: { ar: 'دليل الجدول', en: 'Timetable guide' },
     steps: [
-      { ar: 'اختر المرحلة ونوع الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها.', en: 'Choose a stage and timetable view. Weekly shows the week, Daily shows one day, and Exams lists exam times.' },
+      { ar: 'اختر المرحلة ونوع الجدول من السطر بجانب عنوان الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها. مرّر السطر أفقيًا إذا كانت الشاشة ضيّقة.', en: 'Choose a stage and timetable view in the row beside the heading. Weekly shows the week, Daily shows one day, and Exams lists exam times. Scroll the row sideways on a narrow screen.' },
       { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
       { ar: 'استخدم إعدادات الجدول لتحديد الأيام والمواد الظاهرة أو تغيير اتجاه العرض الأسبوعي.', en: 'Use timetable settings to choose visible days and subjects or change the weekly layout.' },
       { ar: 'من عرض «الامتحانات»، اضغط «أضف إلى التقويم» في بطاقة الامتحان. افتح الملف المحمّل في تطبيق التقويم واستورده، ثم اضبط التذكير حسب رغبتك. إذا تغيّر الموعد، صدّر الملف من جديد وراجع الحدث المحفوظ.', en: 'In Exams, select “Add to calendar” on the exam card. Open the downloaded file in your calendar app, import it, then set a reminder if you want. If the exam changes, export the file again and check the saved event.' },
