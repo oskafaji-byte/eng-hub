@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Bell, CircleHelp, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Bell, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
 import type { Lang, Material, Subject, UserProfile } from '../types';
 import { discussionChannels, discussionPreference, type DiscussionChannels } from '../lib/discussions';
 import { DiscussionAdmin } from './DiscussionAdmin';
 import { MaterialDiscussion } from './MaterialDiscussion';
+import { GuideDialog } from './GuideDialog';
 
 export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
   const [result, setResult] = useState<{ viewer: string; channels: DiscussionChannels | null }>();
@@ -38,12 +39,13 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
   return result?.viewer === viewerId ? result?.channels ?? null : null;
 }
 
-export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpenReference }: {
+export function ProgramChat({ viewer, channels, materials, subjects, lang, syncInfo, onOpenReference }: {
   viewer: UserProfile;
   channels: DiscussionChannels;
   materials: Material[];
   subjects: Subject[];
   lang: Lang;
+  syncInfo?: ReactNode;
   onOpenReference: (id: string) => void;
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
@@ -74,11 +76,21 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
     <header className="program-chat-header card">
       <div className="program-chat-title">
         <span className="discussion-icon"><MessageCircle size={23} /></span>
-        <div><h2>{label('الدردشة العامة', 'Program chat')}</h2>
-          <p>{label('أسئلة الدراسة والنقاش بين الطلاب', 'Study questions and student conversations')}</p></div>
+        <h2>{label('الدردشة العامة', 'Program chat')}</h2>
       </div>
-      <details className="program-chat-help">
-        <summary className="btn"><CircleHelp size={17} />{label('دليل الاستخدام', 'User guide')}</summary>
+      <nav className="program-chat-channels" aria-label={label('قنوات الدردشة', 'Chat channels')}>
+        {stages.map(stage => <button key={stage} type="button" className="btn" aria-pressed={stage === active}
+          onClick={() => {
+            setPreferred(stage);
+            try { localStorage.setItem(key, String(stage)); } catch { /* The choice is kept for this visit. */ }
+          }}>
+          {stage === 0 ? <Globe2 size={18} /> : <GraduationCap size={19} />}
+          {stage === 0 ? label('عام لجميع الطلاب', 'Everyone') : label(`المرحلة ${stage}`, `Stage ${stage}`)}
+          {hasUnseen(stage) && <span className="discussion-unread"><Bell size={14} />{label('جديد', 'New')}</span>}
+        </button>)}
+      </nav>
+      {syncInfo}
+      <GuideDialog lang={lang} title={label('دليل الدردشة العامة', 'Program chat guide')}>
         <div className="program-chat-guide">
           <h3>{label('وين تكتب سؤالك؟', 'Where should you ask?')}</h3>
           <dl>
@@ -94,19 +106,8 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           <p>{label('تظهر رسالتك فور الضغط على إرسال مع حالة الإرسال، وتتحدث الرسائل والردود تلقائيًا ما دامت القناة مفتوحة ومتّصلة بالإنترنت.', 'Your message appears as soon as you send it with its delivery status. Messages and replies update automatically while the channel is open and online.')}</p>
           <p>{label('يظهر الطالب باسم مستعار ثابت على متصفحه مثل «طالب ‎#A12BC3‎». يظهر المدير والممثل بالاسم المسجّل وصفتهما. استخدم الجرس لكتم تنبيه القناة و«إبلاغ» عند وجود إساءة. المحادثة المغلقة تبقى للقراءة.', 'Students appear under a browser pseudonym, such as “Student #A12BC3.” Administrators and representatives appear by their account name and role. Use the bell to mute a channel and “Report” to report abuse. Closed conversations remain readable.')}</p>
         </div>
-      </details>
+      </GuideDialog>
     </header>
-    <nav className="program-chat-channels" aria-label={label('قنوات الدردشة', 'Chat channels')}>
-      {stages.map(stage => <button key={stage} type="button" className="btn" aria-pressed={stage === active}
-        onClick={() => {
-          setPreferred(stage);
-          try { localStorage.setItem(key, String(stage)); } catch { /* The choice is kept for this visit. */ }
-        }}>
-        {stage === 0 ? <Globe2 size={18} /> : <GraduationCap size={19} />}
-        {stage === 0 ? label('عام لجميع الطلاب', 'Everyone') : label(`المرحلة ${stage}`, `Stage ${stage}`)}
-        {hasUnseen(stage) && <span className="discussion-unread"><Bell size={14} />{label('جديد', 'New')}</span>}
-      </button>)}
-    </nav>
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}
       channel={{ stage: active, references, onOpenReference }} />
     {channels.moderator && <>

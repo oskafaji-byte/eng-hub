@@ -181,7 +181,7 @@ export async function cloudUpdateInvite(id: string, fields: { isActive?: boolean
 }
 
 export class SubjectWriteError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly reason?: string) {
     super(`Subject operation failed (HTTP ${status}).`);
   }
 }
@@ -199,7 +199,10 @@ async function writeSubject(
     body: JSON.stringify({ action, id, details }),
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw new SubjectWriteError(response.status);
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new SubjectWriteError(response.status, typeof result?.error === 'string' ? result.error : undefined);
+  }
 }
 
 export function cloudWriteSubject(action: 'add' | 'delete', id: string, passphrase: string, details?: SubjectDetails) {

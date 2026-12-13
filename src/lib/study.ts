@@ -1,10 +1,12 @@
 import type { Announcement, Material, Subject } from '../types';
+import { findTimetableSubject } from './timetableSubjects';
 
 export type StudyLesson = {
   id: string;
   stage: number;
   weekday: number;
   subject: string;
+  subject_id?: string | null;
   room: string;
   kind: 'lecture' | 'lab' | 'tutorial' | 'exam';
   starts_at: string;
@@ -89,14 +91,10 @@ export function upcomingStudyLessons(lessons: StudyLesson[], days?: number[], no
   }).flat();
 }
 
-const subjectNameKey = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
-
 export function materialForStudyLesson(lesson: StudyLesson, subjects: Subject[], materials: Material[]) {
-  const key = subjectNameKey(lesson.subject);
-  const matches = subjects.filter(subject => subject.stage === lesson.stage &&
-    [subject.nameAr, subject.nameEn, subject.code].some(name => subjectNameKey(name) === key));
-  if (matches.length !== 1) return undefined;
-  const candidates = materials.filter(material => material.subjectId === matches[0].id && studyFile(material));
+  const subject = findTimetableSubject(lesson, subjects);
+  if (!subject) return undefined;
+  const candidates = materials.filter(material => material.subjectId === subject.id && studyFile(material));
   const preferred = lesson.kind === 'tutorial' ? 'assignment' : lesson.kind;
   candidates.sort((a, b) => Number(b.category === preferred) - Number(a.category === preferred) ||
     b.createdAt.localeCompare(a.createdAt));

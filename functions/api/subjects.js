@@ -121,7 +121,10 @@ export async function onRequest({ request, env }) {
     });
     if (response.ok) return result(null, 200);
     const error = await response.json().catch(() => null);
-    if (error?.code === '23503' && action === 'delete') return result('The subject still contains lectures.', 409);
+    if (error?.code === '23503' && action === 'delete') {
+      if (error.message?.includes('weekly_classes_subject_id_fkey')) return result('subject_in_timetable', 409);
+      return result('The subject still contains lectures.', 409);
+    }
     if (response.status === 406 && action === 'edit') return result('Subject not found.', 404);
     return result('The database could not save the subject change.', 502);
   } catch {

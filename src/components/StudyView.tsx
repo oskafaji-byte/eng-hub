@@ -11,6 +11,7 @@ import { isAnnouncementActive, type Announcement, type Lang, type Material, type
 import { t } from '../i18n';
 import { StudyExercise, StudyExerciseEditor } from './StudyExercise';
 import { StudyHelp } from './StudyHelp';
+import { findTimetableSubject, timetableSubjectTitle } from '../lib/timetableSubjects';
 import './study.css';
 
 type StudyViewProps = {
@@ -129,7 +130,7 @@ function StudyStage({
         const lessons: StudyLesson[] = [];
         for (let offset = 0; ; offset += 500) {
           const result = await client.from('weekly_classes')
-            .select('id,stage,weekday,subject,room,kind,starts_at,ends_at,exam_date')
+            .select('*')
             .eq('stage', stage).order('id').range(offset, offset + 499).abortSignal(controller.signal);
           if (result.error) throw result.error;
           lessons.push(...result.data as StudyLesson[]);
@@ -192,6 +193,11 @@ function StudyStage({
   }, [preferencesKey, preferences]);
 
   const byId = new Map(materials.map(material => [material.id, material]));
+  const names = new Map(week.lessons.map(lesson => {
+    const subject = findTimetableSubject(lesson, subjects);
+    return [lesson.id, subject ? timetableSubjectTitle(subject, lang) : lesson.subject];
+  }));
+  const subjectName = (lesson: StudyLesson) => names.get(lesson.id) ?? lesson.subject;
   const stageSubjects = new Set(subjects.filter(subject => subject.stage === stage).map(subject => subject.id));
   const stageMaterials = materials.filter(material => stageSubjects.has(material.subjectId));
   const relevantAnnouncements = announcements.filter(item => (item.stage === null || item.stage === stage) && isAnnouncementActive(item, +now));
@@ -305,7 +311,7 @@ function StudyStage({
   }
 
   const material = lesson && materialForStudyLesson(lesson, subjects, materials);
-  const lessonTitle = (item: StudyLesson) => `${item.subject} · ${item.starts_at.slice(0, 5)}${item.room ? ` · ${item.room}` : ''}`;
+  const lessonTitle = (item: StudyLesson) => `${subjectName(item)} · ${item.starts_at.slice(0, 5)}${item.room ? ` · ${item.room}` : ''}`;
   const lessonOptions = lesson && !recent.some(item => item.id === lesson.id) ? [lesson, ...recent] : recent;
   const weekdays = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', { weekday: 'long', timeZone: 'UTC' });
   const syncDate = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
@@ -358,7 +364,7 @@ function StudyStage({
         <div className="study-question-grid">
           {lessonGuides.map((guide, index) => editor && editing?.guide?.id === guide.id ? editor
             : <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide} number={index + 1}
-              source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
+              source={byId.get(guide.material_id)} storageKey={storageKey} topic={subjectName(lesson)} lang={lang} onOpen={onOpen}
               marked={reviewFlags.get(guide.id)?.marked ?? false}
               onMark={() => updateReview(guide, { marked: !reviewFlags.get(guide.id)?.marked })}
               onAnswer={missed => updateReview(guide, { missed })}
@@ -382,7 +388,7 @@ function StudyStage({
       {reviewQuestions.length === 0 ? <p className="study-muted">{label('تظهر هنا الأسئلة اللي تحددها للمراجعة أو تختلف إجابتك فيها عن المفتاح.', 'Questions you mark for review or answer differently from the key appear here.')}</p>
         : <ul className="study-change-list study-review-list">
           {reviewQuestions.map(({ guide, flags, classEntry }) => <li key={guide.id}>
-            <div><strong dir="auto">{guide.title}</strong><small dir="auto">{classEntry.subject}{' · '}
+            <div><strong dir="auto">{guide.title}</strong><small dir="auto">{subjectName(classEntry)}{' · '}
               {flags.marked ? label('محدّد للمراجعة', 'Marked for review') : label('الإجابة تختلف عن المفتاح', 'Answer differs from the key')}</small></div>
             <div className="study-review-list-actions">
               <button type="button" className="btn" onClick={() => {
@@ -416,7 +422,7 @@ function StudyStage({
                     ? (removed ? label('حُذفت حصة من الجدول', 'Class removed') : previous ? label('تغيّرت حصة', 'Class changed') : label('حصة جديدة', 'New class'))
                     : item.type === 'file' ? (previous ? label('تحديث ملف', 'File updated') : label('ملف جديد', 'New file'))
                     : (previous ? label('تحديث تبليغ', 'Notice updated') : dict.newAnnouncementToast)}</small>
-                  <strong>{item.title}</strong>
+                  <strong>{item.type === 'lesson' ? names.get(item.id) ?? item.title : item.title}</strong>
                   {previous?.details && item.type === 'lesson' && <dl className="study-change-comparison">
                     <div><dt>{label('الموعد والقاعة سابقًا', 'Previous time and room')}</dt><dd>{updateDetails(previous)}</dd></div>
                     <div><dt>{label('الموعد والقاعة الآن', 'Current time and room')}</dt><dd>{updateDetails(item)}</dd></div>
@@ -437,7 +443,7 @@ function StudyStage({
             onClick={() => setPreferences(previous => ({ ...previous, budget: minutes }))}>{number.format(minutes)} {label('دقيقة', 'min')}</button>)}
         </div>
         {nextLesson ? <>
-          <p>{label('الحصة القادمة', 'Next class')} · {nextLesson.subject} · {date.format(new Date(nextLesson.date))}</p>
+          <p>{label('الحصة القادمة', 'Next class')} · {subjectName(nextLesson)} · {date.format(new Date(nextLesson.date))}</p>
           <p>{budget >= 15 && nextGuides.length ? label('حل تمرينًا من مسار هذه الحصة وراجع صفحة المصدر.', 'Try a preparation exercise and review its reference page.')
             : nextFile ? (budget === 5 ? label('راجع مثالًا واحدًا من الملف المرتبط بالمادة.', 'Review one example from the related file.')
               : budget === 15 ? label('راجع الفكرة الأساسية وحاول حل مثال من الملف.', 'Review the main idea and work through an example.')

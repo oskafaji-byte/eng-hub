@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, KeyRound, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, KeyRound, MessageCircle, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, Subject } from '../types';
 import { t } from '../i18n';
 import { AccountManagement } from './AccountManagement';
 import { DiscussionAdmin } from './DiscussionAdmin';
+import { PageGuide } from './PageGuide';
 import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 
 interface AdminPanelProps {
   lang: Lang;
   canManageAccounts: boolean;
+  syncInfo?: React.ReactNode;
   settings: PlatformSettings;
   inviteCodes: InviteCode[];
   materials: Material[];
@@ -21,6 +23,7 @@ interface AdminPanelProps {
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   lang,
   canManageAccounts,
+  syncInfo,
   settings,
   inviteCodes,
   materials,
@@ -30,6 +33,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onToggleInvite,
 }) => {
   const dict = t(lang);
+  const [discussionPanel, setDiscussionPanel] = useState<'lectures' | 'channels' | null>(null);
   const [openSettings, setOpenSettings] = useState<'department' | 'stages' | 'categories' | 'accounts' | null>(null);
   const [accountsOpened, setAccountsOpened] = useState(false);
   const settingsSections = [
@@ -91,8 +95,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {canManageAccounts && <DiscussionAdmin lang={lang} materials={materials} subjects={subjects} invites={inviteCodes} />}
-      {canManageAccounts && <DiscussionAdmin lang={lang} scope="channels" />}
+      <div className="app-content-tools admin-content-tools">
+        {syncInfo}
+        {canManageAccounts && <>
+          <button className="btn" type="button" aria-expanded={discussionPanel === 'lectures'} aria-controls="admin-lecture-discussions"
+            onClick={() => setDiscussionPanel(current => current === 'lectures' ? null : 'lectures')}>
+            <MessageCircle size={16} />{lang === 'ar' ? 'إدارة نقاشات المواد' : 'Manage lecture discussions'}
+          </button>
+          <button className="btn" type="button" aria-expanded={discussionPanel === 'channels'} aria-controls="admin-program-chat"
+            onClick={() => setDiscussionPanel(current => current === 'channels' ? null : 'channels')}>
+            <MessageCircle size={16} />{lang === 'ar' ? 'إدارة الدردشة العامة' : 'Manage program chat'}
+          </button>
+        </>}
+        <div className="app-content-guide"><PageGuide lang={lang} page="admin" /></div>
+      </div>
+      {canManageAccounts && <>
+        <div id="admin-lecture-discussions" hidden={discussionPanel !== 'lectures'}>
+          <DiscussionAdmin lang={lang} materials={materials} subjects={subjects} invites={inviteCodes} managedOpen={discussionPanel === 'lectures'} />
+        </div>
+        <div id="admin-program-chat" hidden={discussionPanel !== 'channels'}>
+          <DiscussionAdmin lang={lang} scope="channels" managedOpen={discussionPanel === 'channels'} />
+        </div>
+      </>}
       {/* Department & Stages Settings */}
       <div className="card admin-settings" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

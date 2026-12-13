@@ -4,6 +4,16 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'subject-sync-and-compact-headers-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['أسماء المواد المحدّثة', 'قائمة رفع المحاضرات تعرض اسم المادة الحالي ورمزها. الحصص المرتبطة بالمادة تستخدم اسمها الحالي في الجدول ومسار الدراسة.'],
+    en: ['Current subject names', 'The lecture upload list shows each subject’s current name and code. Linked classes use the current name in the timetable and Study Plan.'],
+  }, {
+    ar: ['رؤوس صفحات أقصر', 'شوف دليل الاستخدام ووقت المزامنة في نفس السطر. المحفوظة أوفلاين والدردشة العامة والإدارة تجمع أدواتها العلوية في سطر واحد، وتبقى مقدّمة التبليغات في سطرين.'],
+    en: ['Compact page headers', 'Find the user guide and sync time in the same row. Saved Offline, Program chat, and Admin put their top controls in one row. The Announcements header takes two rows.'],
+  }],
+}, {
   id: 'student-workflow-updates-2026-12-13',
   date: '2026-12-13',
   features: [{

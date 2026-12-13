@@ -196,6 +196,7 @@ export function App() {
   const dict = t(lang);
   const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
   const pendingMaterialDeletes = useRef(new Set<string>());
+  const subjectRevision = useRef(0);
 
   const trackOperation = useCallback(
     async <T,>(labelAr: string, labelEn: string, task: Promise<T>, fromNavigationStart = false): Promise<T> => {
@@ -370,6 +371,7 @@ export function App() {
       return;
     }
     let cancelled = false;
+    const revision = subjectRevision.current;
     void trackOperation('تحميل الصفحة', 'Page Load', fetchCloudSnapshot(), true).then((snapshot) => {
       if (cancelled || !snapshot) return;
       setStudyCloudReady(true);
@@ -378,7 +380,7 @@ export function App() {
         ...prev,
         settings: snapshot.settings ?? prev.settings,
         inviteCodes: snapshot.inviteCodes,
-        subjects: snapshot.subjects,
+        subjects: revision === subjectRevision.current ? snapshot.subjects : prev.subjects,
         materials: snapshot.materials,
         announcements: snapshot.announcements,
       }));
@@ -393,11 +395,17 @@ export function App() {
     if (!isCloudConfigured) return;
     let active = true;
     let pending = false;
+    let queued = false;
 
     const syncSnapshot = async () => {
-      if (pending || !navigator.onLine) return;
+      if (!active || !navigator.onLine) return;
+      if (pending) { queued = true; return; }
       pending = true;
-      const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot()).finally(() => { pending = false; });
+      const revision = subjectRevision.current;
+      const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot()).finally(() => {
+        pending = false;
+        if (queued) { queued = false; void syncSnapshot(); }
+      });
       if (!active || !snapshot) return;
       setStudyCloudReady(true);
       markCloudSync();
@@ -407,7 +415,7 @@ export function App() {
         ...prev,
         settings: snapshot.settings ?? prev.settings,
         inviteCodes: snapshot.inviteCodes,
-        subjects: snapshot.subjects,
+        subjects: revision === subjectRevision.current ? snapshot.subjects : prev.subjects,
         materials: snapshot.materials,
         announcements: snapshot.announcements,
       }));
@@ -434,12 +442,14 @@ export function App() {
       void syncSnapshot();
     }, 25000);
     window.addEventListener('online', syncSnapshot);
+    window.addEventListener('focus', syncSnapshot);
 
     return () => {
       active = false;
       unsubscribe();
       window.clearInterval(pollInterval);
       window.removeEventListener('online', syncSnapshot);
+      window.removeEventListener('focus', syncSnapshot);
     };
   }, [notifyUserOfAnnouncement, trackOperation, markCloudSync]);
 
@@ -1022,11 +1032,13 @@ export function App() {
 
         <main className="content-scroll" dir="rtl">
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {activeTab !== 'study' && activeTab !== 'planning' && !(activeTab === 'chat' && chat)
-              && (activeTab !== 'admin' || currentUser.role === 'admin') && <div className="app-page-guide">
-              <PageGuide lang={lang} page={activeTab} />
+            {activeTab !== 'planning' && activeTab !== 'admin' && !(activeTab === 'chat' && chat) && <div className="app-content-tools" dir="rtl">
+              {activeTab === 'offline' && <h2 className="app-tools-title" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{dict.offlineSaved}</h2>}
+              {syncInfo}
+              {activeTab !== 'study' && <div className="app-content-guide" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+                <PageGuide lang={lang} page={activeTab} />
+              </div>}
             </div>}
-            {activeTab !== 'planning' && syncInfo}
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>
@@ -1060,6 +1072,7 @@ export function App() {
                 onEditSubject={async (id, details) => {
                   if (state.currentUser?.role !== 'admin') return;
                   await cloudEditSubject(id, details);
+                  subjectRevision.current++;
                   setState((previous) => ({
                     ...previous,
                     subjects: previous.subjects.map((subject) =>
@@ -1073,6 +1086,7 @@ export function App() {
                     throw new SubjectWriteError(409);
                   }
                   await cloudWriteSubject('delete', id, passphrase);
+                  subjectRevision.current++;
                   setState((previous) => ({
                     ...previous,
                     subjects: previous.subjects.filter((subject) => subject.id !== id),
@@ -1082,9 +1096,10 @@ export function App() {
                   if (state.currentUser?.role !== 'admin') return;
                   const nextSub = { ...sub, id: crypto.randomUUID() };
                   await cloudWriteSubject('add', nextSub.id, passphrase, sub);
+                  subjectRevision.current++;
                   setState((previous) => ({
                     ...previous,
-                    subjects: [...previous.subjects, nextSub],
+                    subjects: previous.subjects.some(subject => subject.id === nextSub.id) ? previous.subjects : [...previous.subjects, nextSub],
                   }));
                 }}
                 onAddMaterial={(mat) => {
@@ -1172,7 +1187,7 @@ export function App() {
               })}
             />}
 
-            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={state.materials}
+            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={state.materials} syncInfo={syncInfo}
               subjects={state.subjects} lang={lang} onOpenReference={id => {
                 setOpenInEditMode(false);
                 setOpenPdfPage(undefined);
@@ -1261,6 +1276,7 @@ export function App() {
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
               <AdminPanel
                 canManageAccounts={Boolean(state.currentUser.cloudAccount)}
+                syncInfo={syncInfo}
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}

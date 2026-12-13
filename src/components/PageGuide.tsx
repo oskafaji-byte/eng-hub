@@ -21,6 +21,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'اختر المرحلة والفصل، أو استخدم البحث للعثور على مادة أو محاضرة.', en: 'Select a stage and semester, or search for a subject or lecture.' },
       { ar: 'اضغط بطاقة المادة لتشوف ملفاتها. استخدم «البحث والفلاتر» داخل المادة لتصفية المحاضرات حسب النوع.', en: 'Open a subject card to view its files. Use “Search and filters” within the subject to filter lectures by category.' },
       { ar: 'افتح المحاضرة للقراءة أو الحفظ أو سؤال المساعد عنها. غيّر عرض البطاقات من زر العرض إذا تحتاج تفاصيل أكثر.', en: 'Open a lecture to read it, save it, or ask the AI about it. Use the view button when you want more card details.' },
+      { ar: 'قائمة «اختر المادة الدراسية» عند رفع المحاضرة تعرض الاسم الحالي للمادة باللغة المختارة، ويظهر رمز المادة بجانبه.', en: 'When uploading a lecture, “Select Subject” shows the subject’s current name in the selected language alongside its code.' },
       { ar: 'اضغط «كمّل من وين وقفت» أعلى الصفحة للعودة إلى آخر ملف وصفحة PDF قرأتها داخل البرنامج على نفس المتصفح.', en: 'Choose “Continue reading” at the top to return to the last file and PDF page viewed inside the app on this browser.' },
     ],
   },
@@ -29,6 +30,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
     steps: [
       { ar: 'اختر المرحلة ونوع الجدول من السطر بجانب عنوان الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها. مرّر السطر أفقيًا إذا كانت الشاشة ضيّقة.', en: 'Choose a stage and timetable view in the row beside the heading. Weekly shows the week, Daily shows one day, and Exams lists exam times. Scroll the row sideways on a narrow screen.' },
       { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
+      { ar: 'عند إضافة حصة أو امتحان، اختر اسم المادة المطابق من القائمة حتى يظهر اسمها الحالي في الجدول ومسار الدراسة.', en: 'When adding a class or exam, use the matching name from the subject list so its current name appears in the timetable and Study Plan.' },
       { ar: 'فوق شريط الجدول، يظهر وقت آخر مزامنة على اليمين. بنفس السطر على اليسار، استخدم «احتواء على الشاشة» للعرض الأسبوعي أو افتح إعدادات الجدول.', en: 'Above the timetable bar, the last sync is on the right. In the same row on the left, use “Fit to screen” in the weekly view or open Timetable settings.' },
       { ar: 'من عرض «الامتحانات»، اضغط «أضف إلى التقويم» في بطاقة الامتحان. افتح الملف المحمّل في تطبيق التقويم واستورده، ثم اضبط التذكير حسب رغبتك. إذا تغيّر الموعد، صدّر الملف من جديد وراجع الحدث المحفوظ.', en: 'In Exams, select “Add to calendar” on the exam card. Open the downloaded file in your calendar app, import it, then set a reminder if you want. If the exam changes, export the file again and check the saved event.' },
     ],

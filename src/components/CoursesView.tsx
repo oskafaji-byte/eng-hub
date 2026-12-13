@@ -260,6 +260,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     });
   }, [subjects, selectedStage, semesterFilter, search]);
 
+  const stageUploadSubjects = subjects.filter(subject => subject.stage === selectedStage &&
+    (semesterFilter === 'all' || subject.semester === semesterFilter));
+  const uploadSubjects = stageUploadSubjects.length ? stageUploadSubjects : subjects;
+  const uploadSubjectId = uploadSubjects.find(subject => subject.id === upSubjectId)?.id ?? uploadSubjects[0]?.id ?? '';
+
   useEffect(() => {
     if (!isCloudConfigured || onlyOffline || !selectedSubjectId) return;
     const controller = new AbortController();
@@ -450,7 +455,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       if (status === 401) {
         setSubjectDeleteError(lang === 'ar' ? 'رمز رفع الملفات الكبيرة غير صحيح.' : 'The large-file upload passphrase is incorrect.');
       } else if (status === 409) {
-        setSubjectDeleteError(lang === 'ar' ? 'ما زالت هناك ملفات مرتبطة بالمادة. انقلها أولًا ثم حاول مجددًا.' : 'The subject still has files. Move them before trying again.');
+        const scheduled = error instanceof SubjectWriteError && error.reason === 'subject_in_timetable';
+        setSubjectDeleteError(scheduled
+          ? (lang === 'ar' ? 'المادة مرتبطة بحصة أو امتحان. عدّل الارتباط من «الجدول والقاعات» قبل حذفها.' : 'This subject is linked to a class or exam. Change that link in Timetable and rooms before deleting it.')
+          : (lang === 'ar' ? 'ما زالت هناك ملفات مرتبطة بالمادة. انقلها أولًا ثم حاول مجددًا.' : 'The subject still has files. Move them before trying again.'));
       } else {
         setSubjectDeleteError(lang === 'ar' ? 'تعذّر حذف المادة. حاول مجددًا.' : 'Could not delete the subject. Try again.');
       }
@@ -493,10 +501,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       reader.readAsDataURL(file);
     });
 
-  const handleUploadSubmit = async (e: React.FormEvent) => {
+  const handleUploadSubmit = async (e: React.FormEvent, fixedSubjectId?: string) => {
     e.preventDefault();
-    const targetSubjectId = selectedSubject?.id || upSubjectId || visibleSubjects[0]?.id || subjects[0]?.id;
-    if (!targetSubjectId || !upTitle.trim()) return;
+    const targetSubjectId = fixedSubjectId ?? uploadSubjectId;
+    if (!subjects.some(subject => subject.id === targetSubjectId) || !upTitle.trim()) return;
     if (!upUrl.trim() && !pickedFile && !upDesc.trim()) {
       setUploadError(
         lang === 'ar'
@@ -587,12 +595,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   };
 
   const renderUploadForm = (fixedSubjectId?: string) => {
-    const selectableSubjects = visibleSubjects.length > 0 ? visibleSubjects : subjects;
-    const effectiveSubId = upSubjectId || selectableSubjects[0]?.id || '';
     const effectiveCat = activeCategories.includes(upCategory) ? upCategory : activeCategories[0] ?? 'lecture';
 
     return (
-      <form className="card" onSubmit={handleUploadSubmit} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <form className="card" onSubmit={event => void handleUploadSubmit(event, fixedSubjectId)} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {!fixedSubjectId && (
           <div>
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: 4 }}>
@@ -600,13 +606,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             </label>
             <select
               className="select"
-              value={effectiveSubId}
+              value={uploadSubjectId}
               onChange={(e) => setUpSubjectId(e.target.value)}
               required
             >
-              {selectableSubjects.map((sub) => (
+              {uploadSubjects.map((sub) => (
                 <option key={sub.id} value={sub.id}>
-                  {sub.code} — {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                  {lang === 'ar' ? sub.nameAr || sub.nameEn : sub.nameEn || sub.nameAr} — {sub.code}
                 </option>
               ))}
             </select>
@@ -717,7 +723,6 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   if (onlyOffline) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h2 style={{ margin: 0 }}>{dict.offlineSaved}</h2>
         <div className="grid-cards">
           {visibleMaterials.length === 0 && (
             <div className="card" style={{ color: 'var(--text-muted)' }}>

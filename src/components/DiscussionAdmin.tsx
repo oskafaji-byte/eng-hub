@@ -5,11 +5,12 @@ import { discussionAdmin, discussionDate, discussionError, type DiscussionModera
   type DiscussionSettings, type DiscussionScope, type ModerationAction } from '../lib/discussions';
 import './discussion.css';
 
-export function DiscussionAdmin({ lang, materials = [], subjects = [], invites = [], scope = 'lectures', reviewOnly = false }: {
-  lang: Lang; materials?: Material[]; subjects?: Subject[]; invites?: InviteCode[]; scope?: DiscussionScope; reviewOnly?: boolean;
+export function DiscussionAdmin({ lang, materials = [], subjects = [], invites = [], scope = 'lectures', reviewOnly = false, managedOpen }: {
+  lang: Lang; materials?: Material[]; subjects?: Subject[]; invites?: InviteCode[]; scope?: DiscussionScope; reviewOnly?: boolean; managedOpen?: boolean;
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const open = managedOpen ?? expanded;
   const [saved, setSaved] = useState<DiscussionSettings | null>(null);
   const [draft, setDraft] = useState<DiscussionSettings | null>(null);
   const [panel, setPanel] = useState<'settings' | 'reports'>(reviewOnly ? 'reports' : 'settings');
@@ -103,14 +104,14 @@ export function DiscussionAdmin({ lang, materials = [], subjects = [], invites =
   });
 
   return <section className="card discussion-admin">
-    <button className="discussion-heading" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {managedOpen === undefined && <button className="discussion-heading" type="button" aria-expanded={open} onClick={() => setExpanded(!open)}>
       <span className="discussion-icon"><MessageCircle size={21} /></span>
       <span className="discussion-heading-text"><strong>{reviewOnly
         ? (channels ? label('بلاغات قنوات المرحلة', 'Stage channel reports') : label('بلاغات نقاشات المحاضرات', 'Lecture discussion reports'))
         : (channels ? label('إدارة الدردشة العامة', 'Manage program chat') : label('إدارة نقاشات المواد', 'Manage lecture discussions'))}</strong>
         <small>{label('التشغيل والصلاحيات والبلاغات والأرشيف', 'Access, reports, and the discussion archive')}</small></span>
       <ChevronDown size={18} />
-    </button>
+    </button>}
     {open && <div className="discussion-content">
       <details className="discussion-admin-detail"><summary>{label('دليل الإدارة', 'Administration guide')}</summary>
         <p>{label('تعالج الإدارة بلاغات الإساءة من هذه اللوحة، مثل إخفاء رسالة أو إغلاق محادثة. المدير يقدر يوقف مشاركة صاحب الإساءة أو يبعده عن قسم الدردشة. للممثل المفوّض صلاحية معالجة بلاغات مرحلته. وضع الإخفاء يوقف الوصول ويحفظ الأرشيف.', 'Use the report queue to hide abusive messages or close conversations. Administrators can mute or block the author. Delegated representatives can handle reports within their stage. Disabling a discussion area preserves its archive.')}</p>

@@ -287,3 +287,9 @@ The summary Worker tries Gemini first. For PDFs only, exhausted Gemini quota or 
 Timetable and rooms use the full main content width. The weekly matrix and room maps offer Fit to screen, which scales to the available width, and Original size, which keeps cells readable and scrolls horizontally as needed. Daily timetable columns stay side by side on small screens. The shared Appearance menu is available to all signed-in roles. It stores the selected interface font and 80–130% zoom locally in each browser. The current scale resets to 100% when its percentage button is pressed. A system font that is unavailable falls back to Cairo where available. The browser's embedded PDF viewer has its own font and zoom controls.
 
 On mobile, lecture cards use the available width and a smaller minimum card width when the interface is zoomed out. The grid adds columns only when cards fit. Long titles can wrap, and management buttons can wrap inside narrow cards. Desktop and other card grids use their existing layout rules.
+
+### Timetable links to catalog subjects
+
+Apply `supabase/migrations/20261213190000_link_timetable_subjects.sql` after the preceding Study Plan migrations. It matches existing timetable entries to a unique catalog subject by stage and Arabic name, English name, or code. Entries with an ambiguous or unmatched label retain their original timetable text. To link one, edit the class or exam and select a matching name from the subject list. Existing classes and study questions are preserved. A subject linked to a class or exam must be reassigned in the timetable before the subject can be deleted.
+
+The frontend can still read the timetable while the migration is pending. Once applied, verify renaming a linked subject, opening its lesson in both Timetable and Study Plan, and deleting an unused subject from the catalog.

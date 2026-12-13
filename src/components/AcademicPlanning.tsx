@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
 import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
 import { examCalendarFile } from '../lib/examCalendar';
+import { findTimetableSubject, timetableSubjectKey, timetableSubjectTitle } from '../lib/timetableSubjects';
 import { PageGuide } from './PageGuide';
 import './academic-planning.css';
 
@@ -76,6 +77,7 @@ type LessonKind = 'lecture' | 'lab' | 'tutorial' | 'exam';
 type Lesson = {
   id: string; stage: number; weekday: number; subject: string; instructor: string;
   room: string; kind: LessonKind; starts_at: string; ends_at: string;
+  subject_id?: string | null;
   exam_date: string | null;
 };
 type Seat = { student_name: string; stage: number; room: string; row_number: number; seat_number: number };
@@ -287,7 +289,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   }
 
   function addExamToCalendar(lesson: Lesson) {
-    const file = examCalendarFile(lesson, `${label('امتحان', 'Exam')} · ${lesson.subject}`);
+    const file = examCalendarFile(lesson, `${label('امتحان', 'Exam')} · ${lessonSubjectName(lesson)}`);
     if (!file) {
       setMessage({ error: true, text: label('تعذّر تصدير الموعد. تحقق من تاريخ الامتحان ووقته.', 'Could not export the event. Check the exam date and time.') });
       return;
@@ -574,22 +576,20 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   }
   const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
   const subjects = new Map<string, string>();
-  const subjectAliases = new Map<string, string>();
+  const lessonSubjects = new Map(lessons.map(lesson => [lesson.id, findTimetableSubject(lesson, courseSubjects)]));
+  const lessonSubjectName = (lesson: Lesson) => {
+    const subject = lessonSubjects.get(lesson.id);
+    return subject ? timetableSubjectTitle(subject, lang) : lesson.subject;
+  };
+  const subjectKey = (lesson: Lesson) => lessonSubjects.get(lesson.id)?.id ?? `text:${timetableSubjectKey(lesson.subject)}`;
   for (const subject of courseSubjects) {
     if (subject.stage !== stage) continue;
-    const name = lang === 'ar' ? subject.nameAr || subject.nameEn : subject.nameEn || subject.nameAr;
-    if (!name.trim()) continue;
-    const key = roomKey(subject.nameAr.trim() || subject.nameEn);
-    subjects.set(key, name);
-    for (const alias of [subject.nameAr, subject.nameEn]) {
-      if (alias.trim()) subjectAliases.set(roomKey(alias), key);
-    }
+    subjects.set(subject.id, timetableSubjectTitle(subject, lang));
   }
-  const subjectKey = (name: string) => subjectAliases.get(roomKey(name)) ?? roomKey(name);
   for (const entry of lessons) {
     if (Boolean(entry.exam_date) !== exams) continue;
-    const key = subjectKey(entry.subject);
-    if (!subjects.has(key)) subjects.set(key, entry.subject);
+    const key = subjectKey(entry);
+    if (!subjects.has(key)) subjects.set(key, lessonSubjectName(entry));
   }
   const subjectOptions = [...subjects].sort(([, first], [, second]) => first.localeCompare(second, lang));
   const adminDays = settings.timetableDays && settings.timetableDays.length > 0 ? settings.timetableDays : [0, 1, 2, 3, 4];
@@ -600,7 +600,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const visibleDays = dayOptions.filter(({ index }) => selectedDays === null || selectedDays.has(index));
   const defaultDay = visibleDays.length === 1 ? visibleDays[0].index : (dayOptions[0]?.index ?? 0);
   const filteredLessons = lessons.filter(item => (selectedDays === null ? adminDays.includes(item.weekday) || Boolean(item.exam_date) : selectedDays.has(item.weekday)) &&
-    (selectedSubjects === null || selectedSubjects.has(subjectKey(item.subject))));
+    (selectedSubjects === null || selectedSubjects.has(subjectKey(item))));
   const weekLessons = filteredLessons.filter(item => !item.exam_date);
   const datedExams = filteredLessons.filter(item => item.exam_date);
   const examDates = [...new Set(datedExams.map(item => item.exam_date!))].sort();
@@ -644,7 +644,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         <div className="academic-time"><Clock3 size={14} /><bdi>{lesson.starts_at.slice(0, 5)} – {lesson.ends_at.slice(0, 5)}</bdi></div>
         {expanded && (
           <>
-            <h4>{lesson.subject}</h4>
+            <h4>{lessonSubjectName(lesson)}</h4>
             <span className="academic-kind">{kinds[lesson.kind][lang]}</span>
             {roomColor && <div className="academic-detail academic-lesson-room"><MapPin size={14} />{lesson.room}</div>}
             {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
@@ -916,7 +916,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             </tr></thead><tbody>
               {visibleDays.map(({ name, index }) => <tr key={name}><th scope="row" data-today={index === today}>{name}</th>
                 {orderedSubjects.map(([key]) => <td key={key}>
-                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lesson => lessonCard(lesson, true))}
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item) === key).map(lesson => lessonCard(lesson, true))}
                 </td>)}
               </tr>)}
               {!orderedSubjects.length && <tr><td colSpan={1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
@@ -927,7 +927,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             </tr></thead><tbody>
               {orderedSubjects.map(([key, name]) => <tr key={key}><th scope="row">{name}</th>
                 {visibleDays.map(({ name, index }) => <td key={name}>
-                  {weekLessons.filter(item => item.weekday === index && subjectKey(item.subject) === key).map(lesson => lessonCard(lesson, true))}
+                  {weekLessons.filter(item => item.weekday === index && subjectKey(item) === key).map(lesson => lessonCard(lesson, true))}
                 </td>)}
               </tr>)}
               {!orderedSubjects.length && <tr><td colSpan={visibleDays.length + 1}>{label('لا توجد حصص لهذه المرحلة.', 'No classes for this stage.')}</td></tr>}
