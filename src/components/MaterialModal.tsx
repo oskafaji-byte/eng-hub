@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
@@ -16,10 +16,12 @@ import { ALL_MATERIAL_CATEGORIES, Lang, Material, MaterialCategory, MaterialDele
 import { t } from '../i18n';
 import { MaterialDiscussion } from './MaterialDiscussion';
 import { PageGuide } from './PageGuide';
+import { PdfReadingPreview } from './PdfReadingPreview';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
 import { readPdfMetadata } from '../lib/pdfMetadata';
+import { readReadingProgress, saveReadingProgress } from '../lib/readingProgress';
 import { readTutorHistory, saveTutorHistory, tutorHistoryEvent, tutorHistoryKey } from '../lib/tutorHistory';
 
 function renderInlineBold(line: string): React.ReactNode {
@@ -127,24 +129,38 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineError, setOfflineError] = useState('');
   const [pdfInfo, setPdfInfo] = useState<{ url: string; pages: number; sizeKb: number } | null>(null);
+  const [previewInfo, setPreviewInfo] = useState<{ url: string; pages: number } | null>(null);
+  const [savedPosition] = useState(() => readReadingProgress(currentUser.id, material.id));
+  const startPage = initialPage && Number.isSafeInteger(initialPage) && initialPage > 0 ? initialPage
+    : savedPosition?.url === material.fileUrl ? savedPosition.page ?? 1 : 1;
+  const [readPage, setReadPage] = useState<{ start: number; page: number }>();
 
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
   const resolvedFileUrl = offlineBlobUrl || material.fileUrl;
-  const pdfPageUrl = initialPage && Number.isInteger(initialPage) && initialPage > 0 && resolvedFileUrl
-    ? `${resolvedFileUrl.split('#')[0]}#page=${initialPage}`
+  const pdfPage = readPage?.start === startPage ? readPage.page : startPage;
+  const pdfPageUrl = pdfPage > 1 && resolvedFileUrl
+    ? `${resolvedFileUrl.split('#')[0]}#page=${pdfPage}`
     : resolvedFileUrl;
   const subjectName = lang === 'ar'
     ? currentSubject?.nameAr || currentSubject?.nameEn
     : currentSubject?.nameEn || currentSubject?.nameAr;
   const currentPdfInfo = pdfInfo?.url === resolvedFileUrl ? pdfInfo : null;
+  const pageCount = previewInfo?.url === resolvedFileUrl ? previewInfo.pages : currentPdfInfo?.pages;
+  const recordPage = useCallback((page: number) => {
+    setReadPage({ start: startPage, page });
+    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page });
+  }, [currentUser.id, material.id, material.fileUrl, startPage]);
+  const recordPdfDocument = useCallback((pages: number) => {
+    setPreviewInfo({ url: resolvedFileUrl, pages });
+  }, [resolvedFileUrl]);
   const sizeKb = material.fileSizeKb > 0 ? material.fileSizeKb : currentPdfInfo?.sizeKb;
   const numberFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
   const sizeText = sizeKb && (sizeKb >= 1048576 ? `${numberFormat.format(sizeKb / 1048576)} GB`
     : sizeKb >= 1024 ? `${numberFormat.format(sizeKb / 1024)} MB` : `${numberFormat.format(sizeKb)} KB`);
-  const pageText = currentPdfInfo && (lang === 'ar'
-    ? `${numberFormat.format(currentPdfInfo.pages)} صفحة`
-    : `${numberFormat.format(currentPdfInfo.pages)} ${currentPdfInfo.pages === 1 ? 'page' : 'pages'}`);
+  const pageText = pageCount && (lang === 'ar'
+    ? `${numberFormat.format(pageCount)} صفحة`
+    : `${numberFormat.format(pageCount)} ${pageCount === 1 ? 'page' : 'pages'}`);
   const isStandalonePwa =
     typeof window !== 'undefined' &&
     (window.matchMedia?.('(display-mode: standalone)').matches ||
@@ -178,7 +194,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   }, [material.id, material.fileUrl, isOfflineSaved]);
 
   useEffect(() => {
-    if (material.fileType !== 'pdf' || !resolvedFileUrl) return;
+    if (isEditing || !material.fileUrl || material.fileUrl.startsWith('blob:')) return;
+    const saved = readReadingProgress(currentUser.id, material.id);
+    const page = material.fileType === 'pdf' && saved?.url === material.fileUrl ? saved.page : undefined;
+    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page });
+  }, [currentUser.id, isEditing, material.fileType, material.fileUrl, material.id]);
+
+  useEffect(() => {
+    if (material.fileType !== 'pdf' || !resolvedFileUrl || material.fileSizeKb > 0) return;
     const controller = new AbortController();
     void readPdfMetadata(resolvedFileUrl, controller.signal).then(info => {
       if (!controller.signal.aborted && info.pages > 0) {
@@ -188,7 +211,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       // Page count is optional for unavailable, protected, or invalid PDFs.
     });
     return () => controller.abort();
-  }, [material.fileType, resolvedFileUrl]);
+  }, [material.fileType, material.fileSizeKb, resolvedFileUrl]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -661,15 +684,12 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             />
           ) : material.fileType === 'pdf' ? (
             <div>
-              <iframe
-                src={pdfPageUrl}
-                title={material.title}
-                style={{ width: '100%', height: 380, border: 'none', display: 'block' }}
-              />
+              <PdfReadingPreview key={JSON.stringify([resolvedFileUrl, startPage])} url={resolvedFileUrl} title={material.title}
+                initialPage={startPage} lang={lang} onRead={recordPage} onDocument={recordPdfDocument} />
               <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <small style={{ color: 'var(--text-muted)' }}>
                   {initialPage ? `${lang === 'ar' ? 'صفحة المراجعة' : 'Reference page'} ${initialPage}`
-                    : (lang === 'ar' ? 'إذا لم تظهر المعاينة على هاتفك:' : 'If preview does not load on mobile:')}
+                    : (lang === 'ar' ? 'عارض الملف الأصلي' : 'Original PDF viewer')}
                 </small>
                 <a
                   href={pdfPageUrl}
@@ -838,7 +858,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             ? 'تعذّر تحديث السجل المحفوظ في المتصفح.' : 'Could not update the discussion saved in this browser.'}</p>}
         </div>
 
-        <MaterialDiscussion material={material} viewer={currentUser} lang={lang} pageCount={currentPdfInfo?.pages} />
+        <MaterialDiscussion material={material} viewer={currentUser} lang={lang} pageCount={pageCount} />
       </div>
     </div>
   );

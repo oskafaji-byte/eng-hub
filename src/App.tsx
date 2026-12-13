@@ -28,6 +28,8 @@ import { t } from './i18n';
 import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
 import { changedStudyPackFiles, saveStudyPackFile } from './lib/studyPack';
+import { readReadingProgress, readingProgressEvent, type ReadingProgress } from './lib/readingProgress';
+import { readStudyData, saveStudyData } from './lib/study';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
 import { ChangePassword } from './components/AccountManagement';
 import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
@@ -169,6 +171,13 @@ export function App() {
   const [openPdfPage, setOpenPdfPage] = useState<number>();
   const [studyTarget, setStudyTarget] = useState<{ id: string; stage: number } | null>(null);
   const [studyCloudReady, setStudyCloudReady] = useState(false);
+  const [lastCloudSync, setLastCloudSync] = useState(() => readStudyData<number | null>('enghub-last-cloud-sync', null));
+  const [reading, setReading] = useState<ReadingProgress | null>(null);
+  const markCloudSync = useCallback(() => {
+    const syncedAt = Date.now();
+    setLastCloudSync(syncedAt);
+    saveStudyData('enghub-last-cloud-sync', syncedAt);
+  }, []);
   const navigate = (tab: Tab) => {
     if (tab === 'study') setStudyTarget(null);
     setActiveTab(tab);
@@ -223,6 +232,16 @@ export function App() {
 
   const [presence, setPresence] = useState<{ online: number; total: number } | null>(null);
   const viewerId = state.currentUser?.id;
+  useEffect(() => {
+    const refreshReading = () => setReading(viewerId ? readReadingProgress(viewerId) : null);
+    refreshReading();
+    window.addEventListener(readingProgressEvent, refreshReading);
+    window.addEventListener('storage', refreshReading);
+    return () => {
+      window.removeEventListener(readingProgressEvent, refreshReading);
+      window.removeEventListener('storage', refreshReading);
+    };
+  }, [viewerId]);
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
   const temporaryPassword = state.currentUser?.temporaryPassword;
@@ -355,6 +374,7 @@ export function App() {
     void trackOperation('تحميل الصفحة', 'Page Load', fetchCloudSnapshot(), true).then((snapshot) => {
       if (cancelled || !snapshot) return;
       setStudyCloudReady(true);
+      markCloudSync();
       setState((prev) => ({
         ...prev,
         settings: snapshot.settings ?? prev.settings,
@@ -367,16 +387,21 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [trackOperation, cloudAccount]);
+  }, [trackOperation, cloudAccount, markCloudSync]);
 
   // Realtime + polling fallback for all cloud tables
   useEffect(() => {
     if (!isCloudConfigured) return;
+    let active = true;
+    let pending = false;
 
     const syncSnapshot = async () => {
-      const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot());
-      if (!snapshot) return;
+      if (pending || !navigator.onLine) return;
+      pending = true;
+      const snapshot = await trackOperation('مزامنة', 'Sync', fetchCloudSnapshot()).finally(() => { pending = false; });
+      if (!active || !snapshot) return;
       setStudyCloudReady(true);
+      markCloudSync();
       const newOnes = snapshot.announcements.filter((a) => !knownAnnouncementIdsRef.current.has(a.id) && isAnnouncementActive(a));
       newOnes.forEach((a) => knownAnnouncementIdsRef.current.add(a.id));
       setState((prev) => ({
@@ -409,12 +434,15 @@ export function App() {
     const pollInterval = window.setInterval(() => {
       void syncSnapshot();
     }, 25000);
+    window.addEventListener('online', syncSnapshot);
 
     return () => {
+      active = false;
       unsubscribe();
       window.clearInterval(pollInterval);
+      window.removeEventListener('online', syncSnapshot);
     };
-  }, [notifyUserOfAnnouncement]);
+  }, [notifyUserOfAnnouncement, trackOperation, markCloudSync]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -612,6 +640,10 @@ export function App() {
 
   const currentUser = state.currentUser;
   const openMaterial: Material | undefined = state.materials.find((m) => m.id === openMaterialId);
+  const readingMaterial = reading && state.materials.find(material => material.id === reading.materialId && material.fileUrl === reading.url);
+  const syncTime = lastCloudSync && Number.isFinite(lastCloudSync) && new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
+  }).format(lastCloudSync);
   const roleLabels = {
     admin: dict.roleAdmin,
     chapter_representative: dict.roleChapterRepresentative,
@@ -987,6 +1019,22 @@ export function App() {
             {activeTab !== 'study' && !(activeTab === 'chat' && chat)
               && (activeTab !== 'admin' || currentUser.role === 'admin') && <div className="app-page-guide">
               <PageGuide lang={lang} page={activeTab === 'planning' ? planningSection : activeTab} />
+            </div>}
+            {isCloudConfigured && <p className="cloud-last-sync">
+              {lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices'}{' · '}
+              {syncTime && lastCloudSync ? <time dateTime={new Date(lastCloudSync).toISOString()}>{syncTime}</time>
+                : (lang === 'ar' ? 'بانتظار أول مزامنة' : 'Waiting for first sync')}
+            </p>}
+            {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
+              <BookOpen size={18} aria-hidden="true" />
+              <span><strong dir="auto">{readingMaterial.title}</strong>
+                {reading?.page && <small>{lang === 'ar' ? 'صفحة' : 'Page'} {new Intl.NumberFormat(lang).format(reading.page)}</small>}
+              </span>
+              <button type="button" className="btn btn-primary" onClick={() => {
+                setOpenInEditMode(false);
+                setOpenPdfPage(undefined);
+                setOpenMaterialId(readingMaterial.id);
+              }}>{lang === 'ar' ? 'كمّل من وين وقفت' : 'Continue reading'}</button>
             </div>}
             {activeTab === 'courses' && (
               <CoursesView

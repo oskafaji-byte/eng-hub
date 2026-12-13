@@ -1,14 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, ChevronDown, FileQuestion, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { Bookmark, BookOpen, Check, ChevronDown, FileQuestion, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
 import { solveStudyExercise, summarizeSavedExerciseAnswer } from '../lib/ai';
-import { readStudyData, saveStudyData, type StudyGeneratedChoices, type StudyGuide, type StudyQuestion } from '../lib/study';
+import { readStudyChoice, readStudyData, saveStudyData, studyPracticeKeys, type StudyGeneratedChoices, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
 import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
 import { supabase } from '../lib/supabase';
 
 type Labels = (ar: string, en: string) => string;
-type LegacyPractice = { first: number | null; retry: number | null };
 type SavedSolutions = {
   answers: string[];
   exhausted: boolean;
@@ -173,7 +172,7 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey, onGen
   </div>;
 }
 
-export function StudyExercise({ guide, source, storageKey, topic, lang, number, expanded, onToggle, onOpen, onEdit, onDelete }: {
+export function StudyExercise({ guide, source, storageKey, topic, lang, number, expanded, marked, onMark, onAnswer, onToggle, onOpen, onEdit, onDelete }: {
   guide: StudyGuide;
   source: Material | undefined;
   storageKey: string;
@@ -181,21 +180,18 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
   lang: Lang;
   number: number;
   expanded: boolean;
+  marked: boolean;
+  onMark: () => void;
+  onAnswer: (missed: boolean) => void;
   onToggle: () => void;
   onOpen: (material: Material, page: number) => void;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
-  const key = `${storageKey}:exercise:${guide.id}:${guide.revision}`;
-  const hasLegacyAnswer = Boolean(guide.legacy_source && guide.legacy_revision === guide.revision);
-  const previousKey = hasLegacyAnswer ? `${storageKey}:exercise:${guide.legacy_source}:${guide.revision}` : key;
-  const previousSlot = hasLegacyAnswer ? 'retry' : 'first';
-  const [choice, setChoice] = useState<number | null>(() => {
-    const previous = readStudyData<LegacyPractice>(previousKey, { first: null, retry: null });
-    const saved = readStudyData<{ value: number | null }>(`${key}:choice`, { value: previous[previousSlot] });
-    return saved.value;
-  });
+  const keys = studyPracticeKeys(storageKey, guide);
+  const { key, previousKey, previousSlot } = keys;
+  const [choice, setChoice] = useState<number | null>(() => readStudyChoice(keys));
   const [generated, setGenerated] = useState<StudyGeneratedChoices | null>(() => readStudyData(`${key}:generated-choices`, null));
   const panel = useId();
   const readableSource = source?.fileUrl === guide.source_url && source.fileType === 'pdf';
@@ -211,6 +207,7 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
   function recordChoice(value: number | null) {
     setChoice(value);
     saveStudyData(`${key}:choice`, { value });
+    if (value !== null && answerKey !== null) onAnswer(value !== answerKey);
   }
 
   function updateGeneratedChoices(value: StudyGeneratedChoices | null) {
@@ -238,10 +235,13 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
     </button>
     <div id={panel} hidden={!expanded}>
       {expanded && <>
-        {(onEdit || onDelete) && <div className="study-actions">
+        <div className="study-actions">
+          <button type="button" className="btn" aria-pressed={marked} onClick={onMark}>
+            <Bookmark size={15} />{label('أحتاج أراجعها', 'Review later')}
+          </button>
           {onEdit && <button type="button" className="btn" onClick={onEdit}><Pencil size={15} />{label('تعديل السؤال والجواب', 'Edit questions and answers')}</button>}
           {onDelete && <button type="button" className="btn" onClick={onDelete}><Trash2 size={15} />{label('حذف السؤال', 'Delete question')}</button>}
-        </div>}
+        </div>
         <fieldset className="study-options">
           <legend dir="auto">{prompt}</legend>
           {image && <img className="study-question-image" src={image} alt={label('صورة السؤال من المصدر', 'Image of the question from the source')} />}

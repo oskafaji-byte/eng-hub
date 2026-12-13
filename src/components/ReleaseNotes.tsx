@@ -4,6 +4,22 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'student-workflow-updates-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['كمّل من وين وقفت', 'من «المحاضرات والمواد» ارجع إلى آخر ملف وآخر صفحة PDF فتحتها داخل البرنامج على هذا المتصفح.'],
+    en: ['Continue reading', 'From Lectures & Subjects, return to the last file and PDF page you viewed inside the app in this browser.'],
+  }, {
+    ar: ['أسئلة أراجعها', 'في مسار الدراسة، ارجع للأسئلة التي علّمتها للمراجعة أو اختلفت إجابتك فيها عن المفتاح.'],
+    en: ['Questions to review', 'In Study plan, revisit marked questions and questions where your choice differed from the answer key.'],
+  }, {
+    ar: ['وقت المزامنة وتغييرات المواعيد', 'يظهر وقت مزامنة المواد والتبليغات أعلى الصفحات، وفي «آخر التغييرات» داخل مسار الدراسة يظهر وقت مزامنة الجدول والموعد والقاعة قبل التعديل وبعده.'],
+    en: ['Sync times and timetable changes', 'Find the materials and notices sync time above page content. Study plan’s Recent changes shows the last timetable sync and previous and current times and rooms.'],
+  }, {
+    ar: ['أضف الامتحان إلى تقويمك', 'من بطاقة الامتحان في «الجدول والقاعات»، نزّل الموعد بتوقيت بغداد وافتحه في تطبيق التقويم.'],
+    en: ['Add exams to your calendar', 'From an exam card in Timetable and rooms, download the Baghdad-time event and open it in your calendar app.'],
+  }],
+}, {
   id: 'online-count-2026-12-13',
   date: '2026-12-13',
   features: [{

@@ -5,6 +5,15 @@ const chunkSize = 64 * 1024;
 const metadataLimit = 50_000_000;
 const metadataCache = new Map<string, { pages: number; sizeKb: number }>();
 
+export async function loadPdfLibrary() {
+  const [library, { default: workerSrc }] = await Promise.all([
+    import('pdfjs-dist/legacy/build/pdf.mjs'),
+    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
+  ]);
+  library.GlobalWorkerOptions.workerSrc = workerSrc;
+  return library;
+}
+
 export async function readPdfMetadata(url: string, signal: AbortSignal) {
   const cacheable = !url.startsWith('blob:');
   const cached = cacheable && metadataCache.get(url);
@@ -36,12 +45,8 @@ export async function readPdfMetadata(url: string, signal: AbortSignal) {
     }
   }
 
-  const [{ getDocument, GlobalWorkerOptions, PDFDataRangeTransport }, { default: workerSrc }] = await Promise.all([
-    import('pdfjs-dist/legacy/build/pdf.mjs'),
-    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
-  ]);
+  const { getDocument, PDFDataRangeTransport } = await loadPdfLibrary();
   requestSignal.throwIfAborted();
-  GlobalWorkerOptions.workerSrc = workerSrc;
   let task: PDFDocumentLoadingTask | undefined;
   let fail: (reason: unknown) => void = () => {};
   const interrupted = new Promise<never>((_, reject) => { fail = reject; });

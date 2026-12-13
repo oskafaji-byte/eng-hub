@@ -41,6 +41,34 @@ export function saveStudyData<T>(key: string, data: T) {
   catch { return false; }
 }
 
+export type StudyReviewFlag = { revision: string; marked: boolean; missed: boolean };
+
+export function studyPracticeKeys(storageKey: string, guide: StudyGuide) {
+  const key = `${storageKey}:exercise:${guide.id}:${guide.revision}`;
+  const legacy = guide.legacy_source && guide.legacy_revision === guide.revision;
+  return {
+    key,
+    previousKey: legacy ? `${storageKey}:exercise:${guide.legacy_source}:${guide.revision}` : key,
+    previousSlot: legacy ? 'retry' as const : 'first' as const,
+  };
+}
+
+export function readStudyChoice({ key, previousKey, previousSlot }: ReturnType<typeof studyPracticeKeys>) {
+  const previous = readStudyData<{ first: number | null; retry: number | null }>(previousKey, { first: null, retry: null });
+  return readStudyData<{ value: number | null }>(`${key}:choice`, { value: previous[previousSlot] }).value;
+}
+
+export function studyReviewFlag(storageKey: string, guide: StudyGuide, saved?: StudyReviewFlag): StudyReviewFlag {
+  if (saved?.revision === guide.revision) return saved;
+  const keys = studyPracticeKeys(storageKey, guide);
+  const choice = readStudyChoice(keys);
+  const generated = guide.question.choices.length === 0
+    ? readStudyData<StudyGeneratedChoices | null>(`${keys.key}:generated-choices`, null) : null;
+  const answer = generated?.answer ?? guide.question.answer;
+  return { revision: guide.revision, marked: false,
+    missed: Number.isInteger(choice) && Number.isInteger(answer) && choice !== answer };
+}
+
 const clock = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',

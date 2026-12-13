@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarDays, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarDays, CalendarPlus, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 import type { Lang, PlatformSettings, Subject, UserProfile } from '../types';
 import { createPlanningTemplate, createRoomWorkbook, parsePlanningWorkbook, parseRoomWorkbook, type WorkbookLesson, type WorkbookProblem } from '../lib/planningWorkbook';
+import { examCalendarFile } from '../lib/examCalendar';
 import './academic-planning.css';
 
 function MatrixViewport({ children, title, lang, fit: controlledFit, onFitChange }: {
@@ -264,8 +265,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     } finally { setPending(false); }
   }
 
-  function downloadWorkbook(workbook: Blob, filename: string) {
-    const url = URL.createObjectURL(workbook);
+  function downloadFile(file: Blob, filename: string) {
+    const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
@@ -274,7 +275,16 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   }
 
   function downloadTemplate() {
-    downloadWorkbook(createPlanningTemplate(exams), exams ? 'EngHub-Exam-Template.xlsx' : 'EngHub-Timetable-Template.xlsx');
+    downloadFile(createPlanningTemplate(exams), exams ? 'EngHub-Exam-Template.xlsx' : 'EngHub-Timetable-Template.xlsx');
+  }
+
+  function addExamToCalendar(lesson: Lesson) {
+    const file = examCalendarFile(lesson, `${label('امتحان', 'Exam')} · ${lesson.subject}`);
+    if (!file) {
+      setMessage({ error: true, text: label('تعذّر تصدير الموعد. تحقق من تاريخ الامتحان ووقته.', 'Could not export the event. Check the exam date and time.') });
+      return;
+    }
+    downloadFile(file, `EngHub-Exam-${lesson.exam_date}.ics`);
   }
 
   async function previewRoomWorkbook(file: File) {
@@ -630,6 +640,11 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             <span className="academic-kind">{kinds[lesson.kind][lang]}</span>
             {roomColor && <div className="academic-detail academic-lesson-room"><MapPin size={14} />{lesson.room}</div>}
             {lesson.instructor && <div className="academic-detail"><UserRound size={14} />{lesson.instructor}</div>}
+            {!!lesson.exam_date && <div className="academic-actions">
+              <button type="button" className="btn" onClick={() => addExamToCalendar(lesson)}>
+                <CalendarPlus size={16} />{label('أضف إلى التقويم', 'Add to calendar')}
+              </button>
+            </div>}
             {onPrepareLesson && <div className="academic-actions">
               <button type="button" className="btn" onClick={(event) => {
                 event.stopPropagation();
@@ -971,10 +986,10 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             <div className="academic-import">
               <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>
               <div className="academic-actions" style={{ marginTop: 0 }}>
-                <button className="btn" type="button" disabled={pending} onClick={() => downloadWorkbook(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
+                <button className="btn" type="button" disabled={pending} onClick={() => downloadFile(createRoomWorkbook(), 'EngHub-Room-Template.xlsx')}>
                   <Download size={16} />{label('تنزيل قالب Excel', 'Download Excel template')}
                 </button>
-                <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadWorkbook(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
+                <button className="btn" type="button" disabled={pending || !roomSeats.length} onClick={() => downloadFile(createRoomWorkbook(roomSeats), 'EngHub-Room-Seats.xlsx')}>
                   <Download size={16} />{label('تصدير مقاعد القاعة', 'Export room seats')}
                 </button>
                 <label className="btn academic-file"><Upload size={16} />{label('قراءة ملف Excel', 'Read Excel file')}

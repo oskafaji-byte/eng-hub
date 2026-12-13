@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Bookmark, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { saveStudyPackFile } from '../lib/studyPack';
 import { studyPilotDrafts, studyPilotMaterialId, type StudyGuideContent } from '../lib/studyPilot';
 import {
-  changesSince, materialForStudyLesson, readStudyData, saveStudyData, studyFile, studyUpdates, upcomingStudyLessons,
-  type StudyGuide, type StudyLesson, type StudyWeek,
+  changesSince, materialForStudyLesson, readStudyData, saveStudyData, studyFile, studyReviewFlag, studyUpdates, upcomingStudyLessons,
+  type StudyGuide, type StudyLesson, type StudyReviewFlag, type StudyWeek,
 } from '../lib/study';
 import { isAnnouncementActive, type Announcement, type Lang, type Material, type PlatformSettings, type Subject, type UserProfile } from '../types';
 import { t } from '../i18n';
@@ -73,7 +73,13 @@ function StudyStage({
   const storageKey = `enghub-study:${user.id}:${stage}`;
   const historyKey = `${storageKey}:updates`;
   const preferencesKey = `${storageKey}:view`;
+  const reviewKey = `${storageKey}:review-list`;
+  const scheduleSyncKey = `${storageKey}:last-schedule-sync`;
   const [week, setWeek] = useState<StudyWeek>(() => readStudyData(`${storageKey}:week`, { lessons: [], guides: [] }));
+  const [lastScheduleSync, setLastScheduleSync] = useState(() => readStudyData<number | null>(scheduleSyncKey, null));
+  const [review, setReview] = useState(() => readStudyData<Record<string, StudyReviewFlag>>(reviewKey, {}));
+  const reviewFlags = useMemo(() => new Map(week.guides.map(guide => [guide.id, studyReviewFlag(storageKey, guide, review[guide.id])])),
+    [review, storageKey, week.guides]);
   const [seen, setSeen] = useState<ReturnType<typeof studyUpdates> | null>(() => readStudyData(historyKey, null));
   const [loaded, setLoaded] = useState(false);
   const [guideAccess, setGuideAccess] = useState(false);
@@ -130,6 +136,9 @@ function StudyStage({
           if (result.data.length < 500) break;
         }
         if (!active || controller.signal.aborted) return;
+        const syncedAt = Date.now();
+        setLastScheduleSync(syncedAt);
+        saveStudyData(scheduleSyncKey, syncedAt);
         if (background && hasSynced) {
           setWeek(previous => JSON.stringify(previous.lessons) === JSON.stringify(lessons)
             ? previous
@@ -172,7 +181,7 @@ function StudyStage({
       window.removeEventListener('online', refreshNow);
       window.removeEventListener('focus', refreshNow);
     };
-  }, [refreshCount, stage, storageKey]);
+  }, [refreshCount, scheduleSyncKey, stage]);
 
   useEffect(() => {
     if (loaded) saveStudyData(`${storageKey}:week`, week);
@@ -193,6 +202,12 @@ function StudyStage({
   const nextLesson = recent[0];
   const lesson = week.lessons.find(item => item.id === preferences.lesson) ?? nextLesson;
   const lessonGuides = week.guides.filter(guide => guide.lesson_id === lesson?.id);
+  const lessonsById = new Map(week.lessons.map(entry => [entry.id, entry]));
+  const reviewQuestions = week.guides.flatMap(guide => {
+    const flags = reviewFlags.get(guide.id);
+    const classEntry = lessonsById.get(guide.lesson_id);
+    return flags && (flags.marked || flags.missed) && classEntry ? [{ guide, flags, classEntry }] : [];
+  });
   const pilotDrafts = studyPilotDrafts(lesson, byId.get(studyPilotMaterialId))
     .filter(starter => !lessonGuides.some(guide => guide.title === starter.title));
   const nextGuides = week.guides.filter(guide => guide.lesson_id === nextLesson?.id);
@@ -241,6 +256,13 @@ function StudyStage({
     setActionError('');
   }
 
+  function updateReview(guide: StudyGuide, patch: Partial<Pick<StudyReviewFlag, 'marked' | 'missed'>>) {
+    const current = readStudyData(reviewKey, review);
+    const next = { ...current, [guide.id]: { ...studyReviewFlag(storageKey, guide, current[guide.id]), ...patch } };
+    saveStudyData(reviewKey, next);
+    setReview(next);
+  }
+
   async function saveWeek() {
     if (packing || fileCount === 0) return;
     setPacking(true);
@@ -286,6 +308,9 @@ function StudyStage({
   const lessonTitle = (item: StudyLesson) => `${item.subject} · ${item.starts_at.slice(0, 5)}${item.room ? ` · ${item.room}` : ''}`;
   const lessonOptions = lesson && !recent.some(item => item.id === lesson.id) ? [lesson, ...recent] : recent;
   const weekdays = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', { weekday: 'long', timeZone: 'UTC' });
+  const syncDate = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
+  });
   const updateDetails = (item: ReturnType<typeof studyUpdates>[number]) =>
     item.weekday === undefined ? item.details : `${weekdays.format(new Date(Date.UTC(2026, 0, 4 + item.weekday)))} · ${item.details}`;
   const editor = editing && lesson && mayEdit && guideAccess ? <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
@@ -334,6 +359,9 @@ function StudyStage({
           {lessonGuides.map((guide, index) => editor && editing?.guide?.id === guide.id ? editor
             : <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide} number={index + 1}
               source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
+              marked={reviewFlags.get(guide.id)?.marked ?? false}
+              onMark={() => updateReview(guide, { marked: !reviewFlags.get(guide.id)?.marked })}
+              onAnswer={missed => updateReview(guide, { missed })}
               expanded={openQuestion === guide.id} onToggle={() => setOpenQuestion(current => current === guide.id ? null : guide.id)}
               onEdit={mayEdit && guideAccess ? () => setEditing({ guide }) : undefined}
               onDelete={mayEdit && guideAccess ? () => void removeGuide(guide) : undefined} />)}
@@ -349,9 +377,33 @@ function StudyStage({
         </details>}
       </> : <p>{label('لا توجد حصة جاهزة للعرض.', 'There is no class to prepare for yet.')}</p>}
     </section>
+    <section className="study-panel card">
+      <h3><Bookmark size={18} /> {label('أسئلة أراجعها', 'Questions to review')}</h3>
+      {reviewQuestions.length === 0 ? <p className="study-muted">{label('تظهر هنا الأسئلة اللي تحددها للمراجعة أو تختلف إجابتك فيها عن المفتاح.', 'Questions you mark for review or answer differently from the key appear here.')}</p>
+        : <ul className="study-change-list study-review-list">
+          {reviewQuestions.map(({ guide, flags, classEntry }) => <li key={guide.id}>
+            <div><strong dir="auto">{guide.title}</strong><small dir="auto">{classEntry.subject}{' · '}
+              {flags.marked ? label('محدّد للمراجعة', 'Marked for review') : label('الإجابة تختلف عن المفتاح', 'Answer differs from the key')}</small></div>
+            <div className="study-review-list-actions">
+              <button type="button" className="btn" onClick={() => {
+                chooseLesson(classEntry.id);
+                setOpenQuestion(guide.id);
+                preparation.current?.scrollIntoView({ block: 'start' });
+                preparation.current?.focus({ preventScroll: true });
+              }}>{label('افتح السؤال', 'Open question')}</button>
+              <button type="button" className="btn" onClick={() => updateReview(guide, { marked: false, missed: false })}>
+                {label('إزالة من المراجعة', 'Remove from review')}
+              </button>
+            </div>
+          </li>)}
+        </ul>}
+    </section>
     <div className="study-grid">
       <section className="study-panel card">
         <h3><Bell size={18} aria-hidden="true" className={hasNewChanges ? 'study-change-bell--unread' : undefined} /> {label('آخر التغييرات', 'Recent changes')}</h3>
+        {lastScheduleSync !== null && Number.isFinite(lastScheduleSync) && <small className="study-muted">{label('آخر مزامنة للجدول', 'Last timetable sync')}{' · '}
+          <time dateTime={new Date(lastScheduleSync).toISOString()}>{syncDate.format(lastScheduleSync)}</time>
+        </small>}
         <span className="study-change-status" role="status">{hasNewChanges ? label('تغييرات جديدة', 'New changes') : ''}</span>
         {!loaded || !cloudReady ? <p>{label('يتحدّث سجل التغييرات بعد المزامنة.', 'Changes appear after syncing.')}</p>
           : changes.length === 0 ? <p>{label('ماكو تغييرات جديدة.', 'No new changes.')}</p>
@@ -365,8 +417,11 @@ function StudyStage({
                     : item.type === 'file' ? (previous ? label('تحديث ملف', 'File updated') : label('ملف جديد', 'New file'))
                     : (previous ? label('تحديث تبليغ', 'Notice updated') : dict.newAnnouncementToast)}</small>
                   <strong>{item.title}</strong>
-                  {previous?.details && item.type === 'lesson' && <span>{label('سابقًا', 'Before')} · {updateDetails(previous)}</span>}
-                  {item.details && <span>{updateDetails(item)}</span>}
+                  {previous?.details && item.type === 'lesson' && <dl className="study-change-comparison">
+                    <div><dt>{label('الموعد والقاعة سابقًا', 'Previous time and room')}</dt><dd>{updateDetails(previous)}</dd></div>
+                    <div><dt>{label('الموعد والقاعة الآن', 'Current time and room')}</dt><dd>{updateDetails(item)}</dd></div>
+                  </dl>}
+                  {item.details && !(previous?.details && item.type === 'lesson') && <span>{updateDetails(item)}</span>}
                   {file && <button type="button" className="btn" onClick={() => onOpen(file)}>{label('افتح الملف', 'Open file')}</button>}
                   {item.type === 'announcement' && <button type="button" className="btn" onClick={onOpenAnnouncements}>{dict.announcements}</button>}
                 </li>;

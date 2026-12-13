@@ -1171,3 +1171,20 @@ button, input, select, textarea {
 .announcement-compose-actions {
   margin-inline-start: auto;
 }
+.pdf-reading-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .6rem .75rem;
+  border-block-end: 1px solid var(--border);
+}
+.pdf-reading-controls label { display: inline-flex; align-items: center; gap: .35rem; }
+.pdf-reading-controls input { inline-size: 4.25rem; }
+.pdf-reading-status { padding-inline: .75rem; }
+.pdf-reading-scroll { max-block-size: min(60dvh, 42rem); overflow: auto; }
+.pdf-reading-scroll canvas { display: block; inline-size: 100%; max-inline-size: 1000px; block-size: auto; margin-inline: auto; background: white; }
+.cloud-last-sync { color: var(--text-muted); font-size: .8rem; margin: .1rem 0 .65rem; }
+.reading-resume { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; padding: .75rem 1rem; margin-block-end: .75rem; }
+.reading-resume > span { flex: 1 1 10rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.reading-resume small { display: block; color: var(--text-muted); }

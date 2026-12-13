@@ -18,12 +18,17 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
           </ol>
         </section>
         <section>
+          <h3>{label('أسئلة أراجعها', 'Questions to review')}</h3>
+          <p>{label('اضغط «أحتاج أراجعها» داخل أي سؤال لإضافته. تظهر هنا أيضًا الأسئلة اللي يختلف اختيارك فيها عن المفتاح المدخَل أو حلّ المساعد. اضغط «افتح السؤال» للعودة إليه، أو «إزالة من المراجعة» إذا خلصت. القائمة خاصة بهذا المتصفح.', 'Select “Review later” inside any question to add it. Questions also appear here when your choice differs from the entered key or the AI answer. Select “Open question” to return to it or “Remove from review” when done. The list stays in this browser.')}</p>
+        </section>
+        <section>
           <h3>{label('مراجعة سريعة', 'Quick review')}</h3>
           <p>{label('اختر ٥ أو ١٥ أو ٣٠ دقيقة واضغط «ابدأ المراجعة». يقترح المسار ملفًا أو تمرينًا للحصة القادمة حسب الوقت المتاح. هذا الاختيار لا يشغّل مؤقتًا.', 'Choose 5, 15, or 30 minutes and select “Start reviewing.” The plan suggests a file or exercise for the next class based on the time you have. No timer starts.')}</p>
         </section>
         <section>
           <h3>{label('آخر التغييرات', 'Recent changes')}</h3>
           <p>{label('تتحقق الصفحة تلقائيًا من تغييرات الحصص والملفات والتبليغات وهي مفتوحة ومتّصلة بالإنترنت. أول زيارة تسجّل الحالة الحالية. إذا وصل تغيير جديد، يتحوّل الجرس بجانب «آخر التغييرات» إلى الأحمر ويومض إلى أن تضغط «اطلعت على التغييرات». زر «تحديث الجدول» موجود في سطر عنوان بطاقة «المراجعة الشخصية».', 'While the page is open and online, it checks automatically for changes to classes, files, and notices. The first visit records the current state. When a change arrives, the bell beside “Recent changes” turns red and pulses until you select “Mark changes as seen.” Find “Refresh timetable” in the Personal review card header.')}</p>
+          <p>{label('شوف «آخر مزامنة للجدول» لمعرفة وقت آخر تحديث ناجح بتوقيت بغداد. إذا تغيّر الموعد أو القاعة، تعرض نفس البطاقة التفاصيل السابقة والحالية.', '“Last timetable sync” shows the last successful update in Baghdad time. When a time or room changes, the same card shows the previous and current details.')}</p>
         </section>
         <section>
           <h3>{label('ملفات دون إنترنت', 'Offline files')}</h3>

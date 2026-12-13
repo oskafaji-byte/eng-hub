@@ -66,6 +66,13 @@
 .study-change-list li { display: grid; gap: .3rem; padding: .55rem 0; border-block-end: 1px solid var(--border); }
 .study-change-list li > .btn { justify-self: start; }
 .study-change-list li > span { white-space: pre-wrap; }
+.study-review-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.study-review-list small { display: block; }
+.study-review-list-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.study-change-comparison { display: grid; gap: .35rem; margin: .2rem 0; }
+.study-change-comparison > div { background: var(--surface-2); padding: .35rem .5rem; border-radius: .4rem; }
+.study-change-comparison dt { color: var(--text-muted); font-size: .8rem; }
+.study-change-comparison dd { margin: 0; overflow-wrap: anywhere; }
 .study-preparation { scroll-margin-block-start: 1rem; }
 .study-class-picker {
   display: grid;

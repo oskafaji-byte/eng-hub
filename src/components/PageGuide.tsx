@@ -12,6 +12,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'استخدم «مسار الدراسة» لمراجعة أسئلة الحصة. إذا ظهرت «الدردشة العامة»، تگدر تسأل زملاءك في القناة المناسبة.', en: 'Use “Study plan” to review class questions. If “Program chat” is available, ask classmates in the relevant channel.' },
       { ar: 'لشرح الأزرار، افتح «دليل الاستخدام» من الصفحة التي تعمل عليها. زر «ما الجديد؟» يعرّفك بالتحديثات.', en: 'Open “User guide” on the page you are using to learn its controls. “What’s new” lists recent changes.' },
       { ar: 'عداد «متصل» في الشريط العلوي يعرض الحسابات والمتصفحات التي سجلت نشاطًا خلال آخر ٩٠ ثانية. فتح أكثر من تبويب في المتصفح نفسه يُحسب مرة واحدة.', en: '“Online” in the top bar counts accounts and browser profiles active in the last 90 seconds. Multiple tabs in the same browser profile count once.' },
+      { ar: '«آخر مزامنة للمواد والتبليغات» يعرض وقت آخر تحديث ناجح بتوقيت بغداد.', en: '“Last sync for materials and notices” shows the last successful update in Baghdad time.' },
     ],
   },
   courses: {
@@ -20,6 +21,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'اختر المرحلة والفصل، أو استخدم البحث للعثور على مادة أو محاضرة.', en: 'Select a stage and semester, or search for a subject or lecture.' },
       { ar: 'اضغط بطاقة المادة لتشوف ملفاتها. استخدم «البحث والفلاتر» داخل المادة لتصفية المحاضرات حسب النوع.', en: 'Open a subject card to view its files. Use “Search and filters” within the subject to filter lectures by category.' },
       { ar: 'افتح المحاضرة للقراءة أو الحفظ أو سؤال المساعد عنها. غيّر عرض البطاقات من زر العرض إذا تحتاج تفاصيل أكثر.', en: 'Open a lecture to read it, save it, or ask the AI about it. Use the view button when you want more card details.' },
+      { ar: 'اضغط «كمّل من وين وقفت» أعلى الصفحة للعودة إلى آخر ملف وصفحة PDF قرأتها داخل البرنامج على نفس المتصفح.', en: 'Choose “Continue reading” at the top to return to the last file and PDF page viewed inside the app on this browser.' },
     ],
   },
   schedule: {
@@ -28,6 +30,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'اختر المرحلة ونوع الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها.', en: 'Choose a stage and timetable view. Weekly shows the week, Daily shows one day, and Exams lists exam times.' },
       { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
       { ar: 'استخدم إعدادات الجدول لتحديد الأيام والمواد الظاهرة أو تغيير اتجاه العرض الأسبوعي.', en: 'Use timetable settings to choose visible days and subjects or change the weekly layout.' },
+      { ar: 'من عرض «الامتحانات»، اضغط «أضف إلى التقويم» في بطاقة الامتحان. افتح الملف المحمّل في تطبيق التقويم واستورده، ثم اضبط التذكير حسب رغبتك. إذا تغيّر الموعد، صدّر الملف من جديد وراجع الحدث المحفوظ.', en: 'In Exams, select “Add to calendar” on the exam card. Open the downloaded file in your calendar app, import it, then set a reminder if you want. If the exam changes, export the file again and check the saved event.' },
     ],
   },
   rooms: {
@@ -66,6 +69,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
     title: { ar: 'دليل عارض المحاضرة', en: 'Lecture viewer guide' },
     steps: [
       { ar: 'اعرض الملف هنا أو افتحه خارجيًا. لقراءته لاحقًا من نفس الجهاز، اختر «حفظ أوفلاين».', en: 'View the file here or open it externally. Choose “Save Offline” to read it later on this device.' },
+      { ar: 'استخدم «السابق» و«التالي»، أو اكتب رقم الصفحة واضغط «انتقال». عارض PDF داخل البرنامج يحفظ آخر صفحة فتگدر ترجع إلها من «كمّل من وين وقفت» على نفس المتصفح.', en: 'Use “Previous” and “Next,” or enter a page number and select “Go.” The in-app PDF viewer remembers your last page for “Continue reading” in this browser.' },
       { ar: 'اقرأ الملخص إذا متوفر. اكتب سؤالك عن المحاضرة واضغط «اسأل AI» إذا كان المساعد متاحًا.', en: 'Read the summary when available. Type a lecture question and choose “Ask AI” when the tutor is available.' },
       { ar: 'إذا كانت بطاقة «نقاش المحاضرة» ظاهرة، افتحها حتى تسأل زملاءك عن فكرة أو صفحة محددة.', en: 'If “Lecture discussion” is available, open it to ask classmates about a specific concept or page.' },
     ],
