@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -27,6 +27,7 @@ import { ANNOUNCEMENT_PRIORITIES, canManageAnnouncements, canPublishAnnouncement
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { readCourseStage } from '../lib/courseStage';
+import { PageGuide } from './PageGuide';
 
 interface AnnouncementsViewProps {
   lang: Lang;
@@ -36,6 +37,7 @@ interface AnnouncementsViewProps {
   currentUser: UserProfile;
   readIds: string[];
   notifPermission: NotificationPermission | 'unsupported';
+  syncInfo?: React.ReactNode;
   onRequestNotifPermission: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
@@ -127,6 +129,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   currentUser,
   readIds,
   notifPermission,
+  syncInfo,
   onRequestNotifPermission,
   onMarkRead,
   onMarkAllRead,
@@ -138,6 +141,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 }) => {
   const dict = t(lang);
   const [showForm, setShowForm] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const filterPanelId = useId();
   const [stageFilter, setStageFilter] = useState<'all' | 'mine'>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | AnnouncementPriority>('all');
   const [title, setTitle] = useState('');
@@ -282,26 +287,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="icon-box" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-            <Megaphone size={21} />
+      <header className="announcements-header">
+        <div className="announcements-row announcements-main-row">
+          <div className="announcements-heading">
+            <span className="icon-box"><Megaphone size={21} aria-hidden="true" /></span>
+            <h2>{dict.announcements}</h2>
+            {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{dict.announcements}</h2>
-              {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
-            </div>
-            <small style={{ color: 'var(--text-muted)' }}>
-              {lang === 'ar'
-                ? 'تنبيهات فورية وتبليغات رسمية منظمة حسب المرحلة والأهمية'
-                : 'Live official notices organized by stage and priority'}
-            </small>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {syncInfo}
           {unreadCount > 0 && (
             <button type="button" className="btn" onClick={onMarkAllRead}>
               <CheckCheck size={16} color="var(--success)" />
@@ -314,65 +307,34 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               {dict.postAnnouncement}
             </button>
           )}
+          <PageGuide lang={lang} page="announcements" />
         </div>
-      </div>
-
-      {/* Browser Notification Permission Banner */}
-      {notifPermission !== 'unsupported' && (
-        <div
-          className="card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
-            padding: '12px 16px',
-            background:
-              notifPermission === 'granted'
-                ? 'var(--success-soft)'
-                : notifPermission === 'denied'
-                ? 'var(--danger-soft)'
-                : 'var(--primary-soft)',
-            borderColor: 'transparent',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-            {notifPermission === 'granted' ? (
-              <BellRing size={19} color="var(--success)" />
-            ) : notifPermission === 'denied' ? (
-              <BellOff size={19} color="var(--danger)" />
-            ) : (
-              <Bell size={19} color="var(--primary)" />
+        <div className="announcements-row announcements-options-row">
+          <button type="button" className="btn" aria-expanded={showFilters} aria-controls={filterPanelId} onClick={() => setShowFilters(open => !open)}>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            {lang === 'ar' ? 'تصفية التبليغات' : 'Filter notices'}
+            {(stageFilter === 'mine' || priorityFilter !== 'all') && (
+              <span className="notice-filters-active">
+                {[stageFilter === 'mine' ? dict.myStageOnly : '', priorityFilter !== 'all' ? dict.priorities[priorityFilter] : ''].filter(Boolean).join(' · ')}
+              </span>
             )}
-            <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-              {notifPermission === 'granted'
-                ? dict.notificationsEnabled
-                : notifPermission === 'denied'
-                ? dict.notificationsBlocked
-                : dict.notifBannerDesc}
+          </button>
+          {notifPermission !== 'unsupported' && <div className="announcements-alerts" data-permission={notifPermission}>
+            <span className="announcements-alerts-info">
+              {notifPermission === 'granted' ? <BellRing size={18} color="var(--success)" aria-hidden="true" />
+                : notifPermission === 'denied' ? <BellOff size={18} color="var(--danger)" aria-hidden="true" />
+                : <Bell size={18} color="var(--primary)" aria-hidden="true" />}
+              <span>{notifPermission === 'granted' ? dict.notificationsEnabled
+                : notifPermission === 'denied' ? dict.notificationsBlocked : dict.notifBannerDesc}</span>
             </span>
-          </div>
-          {notifPermission === 'default' && (
-            <button type="button" className="btn btn-primary" onClick={onRequestNotifPermission}>
-              <BellRing size={15} />
-              {dict.enableNotifications}
-            </button>
-          )}
+            {notifPermission === 'default' && <button type="button" className="btn btn-primary" onClick={onRequestNotifPermission}>
+              <BellRing size={15} aria-hidden="true" />{dict.enableNotifications}
+            </button>}
+          </div>}
         </div>
-      )}
+      </header>
 
-      <details className="notice-filters">
-      <summary className="btn">
-        <SlidersHorizontal size={16} aria-hidden="true" />
-        {lang === 'ar' ? 'تصفية التبليغات' : 'Filter notices'}
-        {(stageFilter === 'mine' || priorityFilter !== 'all') && (
-          <span className="notice-filters-active">
-            {[stageFilter === 'mine' ? dict.myStageOnly : '', priorityFilter !== 'all' ? dict.priorities[priorityFilter] : ''].filter(Boolean).join(' · ')}
-          </span>
-        )}
-      </summary>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+      <div id={filterPanelId} className="announcements-filter-panel" hidden={!showFilters}>
         <div className="stage-tabs" style={{ marginBottom: 0 }}>
           <button
             type="button"
@@ -403,7 +365,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           ))}
         </div>
       </div>
-      </details>
 
       {/* Compose Announcement Form */}
       {showForm && (

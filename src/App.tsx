@@ -1032,7 +1032,7 @@ export function App() {
 
         <main className="content-scroll" dir="rtl">
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {activeTab !== 'planning' && activeTab !== 'admin' && !(activeTab === 'chat' && chat) && <div className="app-content-tools" dir="rtl">
+            {activeTab !== 'planning' && activeTab !== 'admin' && activeTab !== 'announcements' && !(activeTab === 'chat' && chat) && <div className="app-content-tools" dir="rtl">
               {activeTab === 'offline' && <h2 className="app-tools-title" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{dict.offlineSaved}</h2>}
               {syncInfo}
               {activeTab !== 'study' && <div className="app-content-guide" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -1200,6 +1200,7 @@ export function App() {
               <AnnouncementsView
                 onOpenPlanning={openPlanning}
                 lang={lang}
+                syncInfo={syncInfo}
                 announcements={canManageAnnouncements(currentUser) ? state.announcements : activeAnnouncements}
                 activeAnnouncements={activeAnnouncements}
                 settings={state.settings}

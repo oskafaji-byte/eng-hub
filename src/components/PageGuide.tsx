@@ -46,7 +46,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   announcements: {
     title: { ar: 'دليل التبليغات الرسمية', en: 'Announcements guide' },
     steps: [
-      { ar: 'افتح التبليغ لقراءة نصه. استخدم المرحلة أو نوع التبليغ للعثور على التفاصيل التي تخصك.', en: 'Open a notice to read it. Filter by stage or notice type to find information relevant to you.' },
+      { ar: 'افتح التبليغ لقراءة نصه. من زر «تصفية التبليغات» في السطر الثاني اختَر المرحلة أو نوع التبليغ.', en: 'Open a notice to read it. Use “Filter notices” in the second row to choose a stage or notice type.' },
       { ar: 'اضغط «تحديد الكل كمقروء» إذا اطلعت على التبليغات.', en: 'Select “Mark All as Read” after you have read the notices.' },
       { ar: 'إذا تريد تنبيهات على هذا الجهاز، اضغط «تفعيل إشعارات المتصفح» ووافق من المتصفح.', en: 'For alerts on this device, select “Enable Browser Alerts” and allow them in your browser.' },
     ],
