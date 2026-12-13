@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'independent-study-question-cards-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['بطاقات أسئلة مستقلة', 'في مسار الدراسة، اضغط بطاقة السؤال المصغّرة لفتحه. اضغط «إضافة سؤال» لنشر كل سؤال ببطاقة مستقلة.'],
+    en: ['Independent question cards', 'In the Study Plan, select a compact card to open its question. Use “Add question” to publish another independent card.'],
+  }],
+}, {
   id: 'open-exercise-editor-in-place-2026-12-12',
   date: '2026-12-12',
   features: [{

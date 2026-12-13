@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Pencil, RefreshCw, Timer, Trash2 } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { saveStudyPackFile } from '../lib/studyPack';
 import { studyPilotDrafts, studyPilotMaterialId, type StudyGuideContent } from '../lib/studyPilot';
@@ -88,6 +88,7 @@ function StudyStage({
     };
   });
   const [editing, setEditing] = useState<{ guide?: StudyGuide; starter?: StudyGuideContent } | null>(null);
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [pack, setPack] = useState<{ checked: number; total: number; saved: number } | null>(null);
   const [packing, setPacking] = useState(false);
@@ -139,8 +140,8 @@ function StudyStage({
         let guideFailure = false;
         for (let offset = 0; ; offset += 500) {
           const result = await client.from('study_guides')
-            .select('id,lesson_id,title,material_id,source_url,source_page,question,retry,feedback,revision,weekly_classes!inner(stage)')
-            .eq('weekly_classes.stage', stage).order('id').range(offset, offset + 499).abortSignal(controller.signal);
+            .select('id,lesson_id,title,material_id,source_url,source_page,question,feedback,revision,position,legacy_source,legacy_revision,weekly_classes!inner(stage)')
+            .eq('weekly_classes.stage', stage).order('lesson_id').order('position').order('id').range(offset, offset + 499).abortSignal(controller.signal);
           if (result.error) { guideFailure = true; break; }
           guides.push(...result.data as StudyGuide[]);
           if (result.data.length < 500) break;
@@ -236,6 +237,7 @@ function StudyStage({
   function chooseLesson(id: string) {
     setPreferences(previous => ({ ...previous, lesson: id }));
     setEditing(null);
+    setOpenQuestion(null);
     setActionError('');
   }
 
@@ -260,10 +262,11 @@ function StudyStage({
   }
 
   async function removeGuide(guide: StudyGuide) {
-    if (!supabase || !window.confirm(label('حذف هذا التمرين من الحصة؟', 'Delete this exercise from the class?'))) return;
+    if (!supabase || !window.confirm(label('حذف هذا السؤال من الحصة؟', 'Delete this question from the class?'))) return;
     setActionError('');
     const result = await supabase.from('study_guides').delete().eq('id', guide.id).select('id').single();
-    if (result.error) { setActionError(label('تعذّر حذف التمرين.', 'Could not remove the exercise.')); return; }
+    if (result.error) { setActionError(label('تعذّر حذف السؤال.', 'Could not remove the question.')); return; }
+    setOpenQuestion(current => current === guide.id ? null : current);
     setRefreshCount(value => value + 1);
   }
 
@@ -287,6 +290,7 @@ function StudyStage({
     item.weekday === undefined ? item.details : `${weekdays.format(new Date(Date.UTC(2026, 0, 4 + item.weekday)))} · ${item.details}`;
   const editor = editing && lesson && mayEdit && guideAccess ? <StudyExerciseEditor draft={editing.guide} starter={editing.starter}
     key={editing.guide?.id ?? editing.starter?.title ?? 'new'} lang={lang} lessonId={lesson.id} pdfs={pdfs}
+    defaultSource={material?.fileType === 'pdf' ? material.id : undefined}
     onOpen={onOpen} onClose={() => setEditing(null)}
     onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} /> : null;
 
@@ -315,35 +319,31 @@ function StudyStage({
         {material && <button type="button" className="btn" onClick={() => onOpen(material)}>
           <BookOpen size={16} /> {label('ملف الحصة', 'Class file')} · {material.title}
         </button>}
-        {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد تمرين منشور لهذه الحصة بعد.', 'No exercise has been published for this class.')
+        <div className="study-question-toolbar">
+          <h4>{label('أسئلة الحصة', 'Class questions')}</h4>
+          {mayEdit && guideAccess && <button className="btn btn-primary" type="button" onClick={() => setEditing({})}>
+            <Plus size={16} />{label('إضافة سؤال', 'Add question')}
+          </button>}
+        </div>
+        {!lessonGuides.length && <p>{guideAccess ? label('لا يوجد سؤال منشور لهذه الحصة بعد.', 'No question has been published for this class.')
           : label('تمارين المسار غير متاحة حاليًا.', 'Preparation exercises are currently unavailable.')}</p>}
-        {lessonGuides.map(guide => editor && editing?.guide?.id === guide.id ? editor : <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide}
-          source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
-          onEdit={mayEdit && guideAccess ? () => setEditing({ guide }) : undefined} />)}
-        {mayEdit && guideAccess && <details className="study-management">
-          <summary>{label('إدارة التمارين', 'Manage exercises')}</summary>
-          {lessonGuides.length > 0 && <ul>
-            {lessonGuides.map(guide => <li key={guide.id}>
-              <strong>{guide.title}</strong>
-              <div className="study-actions">
-                <button className="btn" type="button" onClick={() => setEditing({ guide })}>
-                  <Pencil size={15} /> {label('تعديل', 'Edit')}
-                </button>
-                <button className="btn" type="button" onClick={() => void removeGuide(guide)}>
-                  <Trash2 size={15} /> {label('حذف', 'Delete')}
-                </button>
-              </div>
-            </li>)}
-          </ul>}
-          {actionError && <p role="alert">{actionError}</p>}
-          {editor && !editing?.guide ? editor : <div className="study-actions">
-            <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
-              {label('إضافة تمرين', 'Add exercise')}
-            </button>
+        {editor && !editing?.guide && editor}
+        <div className="study-question-grid">
+          {lessonGuides.map((guide, index) => editor && editing?.guide?.id === guide.id ? editor
+            : <StudyExercise key={`${guide.id}:${guide.revision}`} guide={guide} number={index + 1}
+              source={byId.get(guide.material_id)} storageKey={storageKey} topic={lesson.subject} lang={lang} onOpen={onOpen}
+              expanded={openQuestion === guide.id} onToggle={() => setOpenQuestion(current => current === guide.id ? null : guide.id)}
+              onEdit={mayEdit && guideAccess ? () => setEditing({ guide }) : undefined}
+              onDelete={mayEdit && guideAccess ? () => void removeGuide(guide) : undefined} />)}
+        </div>
+        {actionError && <p role="alert">{actionError}</p>}
+        {mayEdit && guideAccess && pilotDrafts.length > 0 && <details className="study-management">
+          <summary>{label('مسوّدات الأسئلة', 'Question drafts')}</summary>
+          <div className="study-actions">
             {pilotDrafts.map(starter => <button key={starter.title} type="button" className="btn" onClick={() => setEditing({ starter })}>
               {label('فتح مسودة', 'Open draft')} · {starter.title}
             </button>)}
-          </div>}
+          </div>
         </details>}
       </> : <p>{label('لا توجد حصة جاهزة للعرض.', 'There is no class to prepare for yet.')}</p>}
     </section>

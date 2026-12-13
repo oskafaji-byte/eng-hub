@@ -130,9 +130,33 @@
 .study-final-answer > p { margin: 0; overflow-wrap: anywhere; }
 .study-solution-time { display: block; margin-block-start: .3rem; font-variant-numeric: tabular-nums; }
 .study-solution .study-solution-controls { margin: 0; }
-.study-exercise-heading { justify-content: space-between; }
-.study-form-fields .study-retry-toggle { display: flex; align-items: center; gap: .5rem; }
-.study-retry-toggle input { width: auto; }
+.study-question-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; margin-block: .8rem .5rem; }
+.study-question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .65rem; }
+.study-question-grid > :is(.study-question-card--open, .study-editor) { grid-column: 1 / -1; }
+.study-question-card { min-width: 0; margin: 0; padding: .65rem; }
+.study-question-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .25rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.study-question-summary:focus-visible { outline: 2px solid var(--primary); outline-offset: .15rem; }
+.study-question-icon { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .55rem; background: var(--primary-soft); color: var(--primary); }
+.study-question-title { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: .1rem; }
+.study-question-title small { color: var(--primary); font-weight: 650; }
+.study-question-title strong, .study-question-preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.study-question-preview { color: var(--text-muted); font-size: .82rem; }
+.study-question-summary > svg { flex: none; }
+.study-question-summary[aria-expanded="true"] .study-question-chevron { transform: rotate(180deg); }
+.study-question-card--open { border-inline-start: 3px solid var(--primary); }
 .study-reset { margin-block-start: .5rem; }
 .study-management { border-block-start: 1px solid var(--border); padding-block-start: .65rem; }
 .study-management > summary { font-weight: 600; }

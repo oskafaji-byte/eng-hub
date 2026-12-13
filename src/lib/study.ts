@@ -21,9 +21,11 @@ export type StudyGuide = {
   source_url: string;
   source_page: number;
   question: StudyQuestion;
-  retry: StudyQuestion | null;
   feedback: string;
   revision: string;
+  position: number;
+  legacy_source?: string | null;
+  legacy_revision?: string | null;
 };
 
 export type StudyWeek = { lessons: StudyLesson[]; guides: StudyGuide[] };

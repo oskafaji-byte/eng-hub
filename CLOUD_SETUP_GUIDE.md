@@ -201,6 +201,13 @@ optional key and choices, and keeps the elapsed time with the saved result.
 Release notices are shown by **What’s new** and marked seen per viewer in the
 browser.
 
+### Independent Study Plan questions
+
+Apply `supabase/migrations/20261213100000_independent_study_questions.sql`
+before deploying the updated frontend. It turns existing follow-ups into
+standalone questions in the same class and preserves browser cache references.
+New questions are appended in publication order. Earlier questions use a
+stable order because their original records have no creation timestamp.
 
 ### PDF analysis above Gemini's input limit
 
