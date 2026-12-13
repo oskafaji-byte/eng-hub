@@ -15,6 +15,7 @@ import {
 import { ALL_MATERIAL_CATEGORIES, Lang, Material, MaterialCategory, MaterialDeletionResult, Subject, UserProfile } from '../types';
 import { t } from '../i18n';
 import { MaterialDiscussion } from './MaterialDiscussion';
+import { PageGuide } from './PageGuide';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
@@ -191,6 +192,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         if (deletingMaterial) return;
@@ -406,6 +408,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               {pageText && <bdi>{pageText}</bdi>}
             </small>}
           </div>
+          <PageGuide lang={lang} page="lecture" iconOnly />
           <button type="button" className="btn btn-ghost" onClick={onClose}
             aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} style={{ flexShrink: 0 }}>
             <X size={20} />

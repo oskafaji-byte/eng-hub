@@ -1,0 +1,41 @@
+.app-guide-button { white-space: nowrap; flex: none; }
+.app-guide {
+  width: min(36rem, calc(100% - 1.5rem));
+  max-height: min(44rem, calc(100% - 1.5rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.app-guide.study-help { width: min(40rem, calc(100% - 1.5rem)); }
+.app-guide::backdrop { background: rgba(2, 6, 23, .58); }
+.app-guide > header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border-block-end: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-guide > header h2 { margin: 0; font-size: 1.1rem; }
+.app-guide > header .btn { flex: none; }
+.app-guide-content { padding: .35rem 1rem .9rem; line-height: 1.7; overflow-wrap: anywhere; }
+.app-guide-content section { padding-block: .65rem; }
+.app-guide-content section + section { border-block-start: 1px solid var(--border); }
+.app-guide-content :is(h3, p, ol, ul) { margin: 0; }
+.app-guide-content h3 { margin-block-end: .25rem; font-size: .98rem; }
+.app-guide-content :is(ol, ul) { padding-inline-start: 1.3rem; }
+.app-guide-content li + li { margin-block-start: .45rem; }
+.app-page-guide { display: flex; justify-content: flex-end; margin-block-end: .65rem; }
+@media (max-width: 1024px) {
+  .app-desktop-guide { display: none; }
+  .topbar-mobile-controls > .presence-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}

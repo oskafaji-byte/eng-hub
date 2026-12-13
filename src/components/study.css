@@ -49,37 +49,6 @@
   .study-review-heading .study-refresh { padding-inline: .4rem; gap: .25rem; }
   .study-review-heading svg { width: .85rem; }
 }
-.study-help-button { white-space: nowrap; }
-.study-help {
-  width: min(40rem, calc(100% - 2rem));
-  max-height: min(44rem, calc(100% - 2rem));
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-lg);
-}
-.study-help::backdrop { background: rgba(2, 6, 23, .65); }
-.study-help header {
-  position: sticky;
-  inset-block-start: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-  padding: .85rem 1rem;
-  background: var(--surface);
-  border-block-end: 1px solid var(--border);
-}
-.study-help header h2 { margin: 0; font-size: 1.1rem; }
-.study-help-content { padding: .3rem 1rem 1rem; line-height: 1.75; }
-.study-help-content section { padding-block: .65rem; }
-.study-help-content section + section { border-block-start: 1px solid var(--border); }
-.study-help-content :is(h3, p, ol) { margin: 0; }
-.study-help-content h3 { margin-block-end: .25rem; font-size: .98rem; }
-.study-help-content ol { padding-inline-start: 1.25rem; }
-.study-help-content li + li { margin-block-start: .25rem; }
 .study-header p, .study-panel p { margin: .4rem 0; }
 .study-muted, .study-status, .study-header p, .study-change-list small { color: var(--text-muted); }
 .study-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }

@@ -1,0 +1,104 @@
+import type { Lang } from '../types';
+import { GuideDialog } from './GuideDialog';
+
+type Localized = { ar: string; en: string };
+type GuidePage = 'program' | 'courses' | 'schedule' | 'rooms' | 'announcements' | 'offline' | 'admin' | 'lecture' | 'login' | 'password' | 'chat';
+const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
+  program: {
+    title: { ar: 'دليل البرنامج المختصر', en: 'Quick program guide' },
+    steps: [
+      { ar: 'ابدأ من «المحاضرات والمواد». اختر مرحلتك والمادة، ثم افتح المحاضرة. احفظ ما تحتاجه لتجده في «المحفوظة أوفلاين».', en: 'Start in “Lectures & Subjects.” Pick your stage and subject, then open a lecture. Save files you need in “Saved Offline.”' },
+      { ar: 'راجع المواعيد في «الجدول والقاعات»، والرسائل المهمة في «التبليغات الرسمية».', en: 'Check class times in “Timetable and rooms” and important notices in “Announcements.”' },
+      { ar: 'استخدم «مسار الدراسة» لمراجعة أسئلة الحصة. إذا ظهرت «الدردشة العامة»، تگدر تسأل زملاءك في القناة المناسبة.', en: 'Use “Study plan” to review class questions. If “Program chat” is available, ask classmates in the relevant channel.' },
+      { ar: 'لشرح الأزرار، افتح «دليل الاستخدام» من الصفحة التي تعمل عليها. زر «ما الجديد؟» يعرّفك بالتحديثات.', en: 'Open “User guide” on the page you are using to learn its controls. “What’s new” lists recent changes.' },
+    ],
+  },
+  courses: {
+    title: { ar: 'دليل المحاضرات والمواد', en: 'Lectures and subjects guide' },
+    steps: [
+      { ar: 'اختر المرحلة والفصل، أو استخدم البحث للعثور على مادة أو محاضرة.', en: 'Select a stage and semester, or search for a subject or lecture.' },
+      { ar: 'اضغط بطاقة المادة لتشوف ملفاتها. استخدم «البحث والفلاتر» داخل المادة لتصفية المحاضرات حسب النوع.', en: 'Open a subject card to view its files. Use “Search and filters” within the subject to filter lectures by category.' },
+      { ar: 'افتح المحاضرة للقراءة أو الحفظ أو سؤال المساعد عنها. غيّر عرض البطاقات من زر العرض إذا تحتاج تفاصيل أكثر.', en: 'Open a lecture to read it, save it, or ask the AI about it. Use the view button when you want more card details.' },
+    ],
+  },
+  schedule: {
+    title: { ar: 'دليل الجدول', en: 'Timetable guide' },
+    steps: [
+      { ar: 'اختر المرحلة ونوع الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها.', en: 'Choose a stage and timetable view. Weekly shows the week, Daily shows one day, and Exams lists exam times.' },
+      { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
+      { ar: 'استخدم إعدادات الجدول لتحديد الأيام والمواد الظاهرة أو تغيير اتجاه العرض الأسبوعي.', en: 'Use timetable settings to choose visible days and subjects or change the weekly layout.' },
+    ],
+  },
+  rooms: {
+    title: { ar: 'دليل القاعات والمقاعد', en: 'Rooms and seating guide' },
+    steps: [
+      { ar: 'اختر القاعة من القائمة لعرض مخطط الصفوف والأعمدة.', en: 'Choose a room from the list to see the seating rows and columns.' },
+      { ar: 'استخدم «احتواء على الشاشة» إذا احتجت تشوف المخطط بمساحة أكبر.', en: 'Use “Fit to screen” to view a large seating layout.' },
+    ],
+  },
+  announcements: {
+    title: { ar: 'دليل التبليغات الرسمية', en: 'Announcements guide' },
+    steps: [
+      { ar: 'افتح التبليغ لقراءة نصه. استخدم المرحلة أو نوع التبليغ للعثور على التفاصيل التي تخصك.', en: 'Open a notice to read it. Filter by stage or notice type to find information relevant to you.' },
+      { ar: 'اضغط «تحديد الكل كمقروء» إذا اطلعت على التبليغات.', en: 'Select “Mark All as Read” after you have read the notices.' },
+      { ar: 'إذا تريد تنبيهات على هذا الجهاز، اضغط «تفعيل إشعارات المتصفح» ووافق من المتصفح.', en: 'For alerts on this device, select “Enable Browser Alerts” and allow them in your browser.' },
+    ],
+  },
+  offline: {
+    title: { ar: 'دليل المحفوظة أوفلاين', en: 'Saved Offline guide' },
+    steps: [
+      { ar: 'وأنت متصل، افتح المحاضرة واضغط «حفظ أوفلاين» وانتظر اكتمال الحفظ.', en: 'While online, open the lecture, select “Save Offline,” and wait for it to finish.' },
+      { ar: 'ارجع إلى هذه الصفحة على نفس المتصفح والجهاز حتى تفتح الملفات المحفوظة بدون إنترنت.', en: 'Return to this page on the same browser and device to open the saved files offline.' },
+      { ar: 'لإزالة النسخة المحفوظة من هذا الجهاز، افتح الملف واضغط «محفوظ أوفلاين».', en: 'To remove the copy from this device, open the file and select its “Saved Offline” button.' },
+    ],
+  },
+  admin: {
+    title: { ar: 'دليل إدارة المنصة', en: 'Platform administration guide' },
+    steps: [
+      { ar: 'من إعدادات القسم والمنصة عدّل اسم الكلية والقسم والمراحل وتبويبات المواد، ثم احفظ.', en: 'Use Department & Platform Settings to change college and department names, stages, and categories, then save.' },
+      { ar: 'أدر رموز الدعوة وحسابات الممثلين وصلاحياتهم من الأقسام المخصصة.', en: 'Manage invitations, representative accounts, and their permissions in the relevant sections.' },
+      { ar: 'افتح «إدارة الدردشة العامة» أو «إدارة نقاشات المواد» لضبط الظهور والنشر ومراجعة بلاغات كل قسم.', en: 'Open “Manage program chat” or “Manage lecture discussions” to set access and review reports for that area.' },
+      { ar: 'لإدارة المحتوى، افتح صفحة المواد أو التبليغات أو الجدول واستخدم أدوات التعديل الموجودة فيها.', en: 'To manage content, open Lectures & Subjects, Announcements, or Timetable and use its editing controls.' },
+    ],
+  },
+  lecture: {
+    title: { ar: 'دليل عارض المحاضرة', en: 'Lecture viewer guide' },
+    steps: [
+      { ar: 'اعرض الملف هنا أو افتحه خارجيًا. لقراءته لاحقًا من نفس الجهاز، اختر «حفظ أوفلاين».', en: 'View the file here or open it externally. Choose “Save Offline” to read it later on this device.' },
+      { ar: 'اقرأ الملخص إذا متوفر. اكتب سؤالك عن المحاضرة واضغط «اسأل AI» إذا كان المساعد متاحًا.', en: 'Read the summary when available. Type a lecture question and choose “Ask AI” when the tutor is available.' },
+      { ar: 'إذا كانت بطاقة «نقاش المحاضرة» ظاهرة، افتحها حتى تسأل زملاءك عن فكرة أو صفحة محددة.', en: 'If “Lecture discussion” is available, open it to ask classmates about a specific concept or page.' },
+    ],
+  },
+  login: {
+    title: { ar: 'دليل تسجيل الدخول', en: 'Sign-in guide' },
+    steps: [
+      { ar: 'إذا أنت طالب، اكتب رمز الدعوة الذي استلمته من الإدارة واضغط زر الدخول.', en: 'Students enter the invitation code received from the administrator and sign in.' },
+      { ar: 'إذا عندك حساب إدارة أو ممثل أو أستاذ، اختر نوع حسابك وأدخل اسم المستخدم وكلمة المرور.', en: 'For an administrator, representative, or teacher account, choose your role and enter your username and password.' },
+      { ar: 'إذا تعذّر الدخول، راجع نوع الحساب والبيانات المدخلة أو تواصل مع إدارة المنصة.', en: 'If you cannot sign in, check your account type and credentials or contact the platform administrator.' },
+    ],
+  },
+  password: {
+    title: { ar: 'دليل تغيير كلمة المرور', en: 'Password change guide' },
+    steps: [
+      { ar: 'اكتب كلمة مرور جديدة في النموذج واحفظها حتى تكمل الدخول.', en: 'Set and save a new password to continue signing in.' },
+      { ar: 'إذا تعذّر تغييرها، تواصل مع إدارة المنصة.', en: 'Contact the platform administrator if you cannot change it.' },
+    ],
+  },
+  chat: {
+    title: { ar: 'دليل الدردشة العامة', en: 'Program chat guide' },
+    steps: [
+      { ar: 'إذا كانت الدردشة مفعّلة لمرحلتك، افتح القناة العامة أو قناة المرحلة من قائمة الدردشة.', en: 'When chat is enabled for your stage, open Everyone or your stage channel.' },
+      { ar: 'اكتب رسالتك أسفل القناة. تقدر تضغط على رسالة لمتابعة ردودها أو تستخدم زر الجرس لكتم التنبيه.', en: 'Write your message at the bottom of a channel. Select a message to open its replies, or use the bell to mute alerts.' },
+    ],
+  },
+};
+
+export function PageGuide({ lang, page, iconOnly }: { lang: Lang; page: GuidePage; iconOnly?: boolean }) {
+  const guide = guides[page];
+  const buttonLabel = page === 'program' ? (lang === 'ar' ? 'دليل البرنامج' : 'Program guide') : undefined;
+  return <GuideDialog lang={lang} title={guide.title[lang]} buttonLabel={buttonLabel} iconOnly={iconOnly}>
+    <section>
+      <ol>{guide.steps.map(step => <li key={step.en}>{step[lang]}</li>)}</ol>
+    </section>
+  </GuideDialog>;
+}

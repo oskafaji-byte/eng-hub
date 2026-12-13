@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { usernameEmail } from '../lib/accountIdentity';
 import { createTransientAuthClient, getCloudAccount, supabase } from '../lib/supabase';
 import type { Lang, PlatformSettings, UserProfile, UserRole } from '../types';
+import { PageGuide } from './PageGuide';
 
 type SignInRole = Extract<UserRole, 'student' | 'admin' | 'chapter_representative' | 'teacher'>;
 
@@ -98,6 +99,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
             <Languages size={16} /> {ar ? 'EN' : 'عربي'}
           </button>
         </div>
+        <div className="app-page-guide"><PageGuide lang={lang} page="login" /></div>
         <form key={role} onSubmit={signIn} autoComplete={role === 'student' || !supabase ? 'off' : undefined} style={{ display: 'grid', gap: 10 }}>
           {role !== 'student' && (role !== 'admin' || supabase) && (
             <label>{ar ? 'اسم المستخدم' : 'Username'}

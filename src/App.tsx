@@ -62,6 +62,7 @@ import { MaterialModal } from './components/MaterialModal';
 import { StudyView } from './components/StudyView';
 import { ProgramChat, useProgramChat } from './components/ProgramChat';
 import { ReleaseNotes } from './components/ReleaseNotes';
+import { PageGuide } from './components/PageGuide';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
 
@@ -442,6 +443,7 @@ export function App() {
   useEffect(() => {
     if (!state.currentUser) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return;
       if (e.key === 'Escape' && toastAnnouncement && !openMaterialId) {
         setToastAnnouncement(null);
         return;
@@ -588,6 +590,7 @@ export function App() {
   if (state.currentUser.temporaryPassword) {
     return (
       <main className="card" style={{ maxWidth: 460, margin: '8vh auto', padding: 20 }}>
+        <div className="app-page-guide"><PageGuide lang={lang} page="password" /></div>
         <ChangePassword lang={lang} username={state.currentUser.username} temporary />
         <button className="btn" onClick={logout}>{dict.logout}</button>
       </main>
@@ -748,6 +751,7 @@ export function App() {
             </button>
             {presenceLabel}
             <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
+            <PageGuide lang={lang} page="program" iconOnly />
             <button
               type="button"
               className="btn btn-icon"
@@ -818,6 +822,7 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
+              <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
               <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
                 <button
@@ -966,6 +971,10 @@ export function App() {
 
         <main className="content-scroll" dir="rtl">
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {activeTab !== 'study' && !(activeTab === 'chat' && chat)
+              && (activeTab !== 'admin' || currentUser.role === 'admin') && <div className="app-page-guide">
+              <PageGuide lang={lang} page={activeTab === 'planning' ? planningSection : activeTab} />
+            </div>}
             {activeTab === 'courses' && (
               <CoursesView
                 lang={lang}

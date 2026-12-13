@@ -1,23 +1,9 @@
-import { useId, useRef } from 'react';
-import { CircleHelp, X } from 'lucide-react';
 import type { Lang } from '../types';
+import { GuideDialog } from './GuideDialog';
 
 export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  return <>
-    <button type="button" className="btn study-help-button" onClick={() => dialog.current?.showModal()}>
-      <CircleHelp size={17} /> {label('دليل الاستخدام', 'User guide')}
-    </button>
-    <dialog ref={dialog} className="study-help" aria-labelledby={titleId}>
-      <header>
-        <h2 id={titleId}>{label('دليل مسار الدراسة', 'Study plan guide')}</h2>
-        <button className="btn btn-icon" type="button" onClick={() => dialog.current?.close()}
-          aria-label={label('إغلاق الدليل', 'Close guide')} autoFocus><X size={19} /></button>
-      </header>
-      <div className="study-help-content">
+  return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help">
         <section>
           <h3>{label('المراجعة الشخصية', 'Personal review')}</h3>
           <ol>
@@ -52,7 +38,5 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
             <li>{label('افتح البطاقة ثم اختر «تعديل السؤال والجواب» لتغيير النص أو لصق لقطة شاشة في المحرّر. يظهر المحرّر بمكان البطاقة. زر «حذف السؤال» داخل البطاقة يزيل هذا السؤال بعد التأكيد.', 'Open the card and select “Edit questions and answers” to edit the text or paste a screenshot in place. “Delete question” removes that question after confirmation.')}</li>
           </ol>
         </section>}
-      </div>
-    </dialog>
-  </>;
+  </GuideDialog>;
 }

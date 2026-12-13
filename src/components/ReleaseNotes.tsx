@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'program-page-guides-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['أدلة استخدام لكل صفحة', 'اضغط «دليل الاستخدام» في الصفحة التي تستخدمها. ودليل البرنامج المختصر موجود في الشريط العلوي.'],
+    en: ['Guides for each page', 'Select “User guide” on the page you are using. Find the quick Program guide in the top bar.'],
+  }],
+}, {
   id: 'optional-study-choices-2026-12-13',
   date: '2026-12-13',
   features: [{
