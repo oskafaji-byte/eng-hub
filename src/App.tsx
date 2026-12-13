@@ -252,43 +252,56 @@ export function App() {
     if (!viewerId || !supabase || temporaryPassword) return;
     const client = supabase;
     let active = true;
-    let pending = false;
-    let browserId: string | null = null;
-    if (ordinaryUser) {
-      try {
-        browserId = localStorage.getItem('enghub-presence-id') || crypto.randomUUID();
-        localStorage.setItem('enghub-presence-id', browserId);
-      } catch {
-        return;
-      }
-    }
+    let request: AbortController | undefined;
+    let verifying = false;
+    // For students the saved profile ID is the browser ID accepted at sign-in.
+    const browserId = ordinaryUser ? viewerId : null;
     const tick = async () => {
-      if (pending || document.visibilityState === 'hidden') return;
-      pending = true;
+      if (request || !navigator.onLine) return;
+      const controller = new AbortController();
+      request = controller;
+      const deadline = window.setTimeout(() => controller.abort(), 10000);
       try {
-        const { data, error } = await client.rpc('enghub_presence_tick', { browser_id: browserId });
-        if (active) setPresence(error ? null : data);
-        if (cloudAccount && active) {
-          const { data: verified, error: verifyError } = await client.auth.getUser();
-          if (!active || verifyError) return;
-          setState((previous) => previous.currentUser?.id === viewerId
-            ? { ...previous, currentUser: getCloudAccount(verified.user ?? undefined) } : previous);
-        }
+        const { data, error } = await client.rpc('enghub_presence_tick', { browser_id: browserId })
+          .abortSignal(controller.signal);
+        if (active && navigator.onLine) setPresence(error ? null : data);
       } catch {
         if (active) setPresence(null);
       } finally {
-        pending = false;
+        window.clearTimeout(deadline);
+        request = undefined;
+      }
+      if (!cloudAccount || !active || verifying || document.visibilityState !== 'visible') return;
+      verifying = true;
+      try {
+        const { data: verified, error } = await client.auth.getUser();
+        if (!active || error) return;
+        setState((previous) => previous.currentUser?.id === viewerId
+          ? { ...previous, currentUser: getCloudAccount(verified.user ?? undefined) } : previous);
+      } catch {
+        // Keep the current account when verification cannot reach the server.
+      } finally {
+        verifying = false;
       }
     };
+    const resume = () => {
+      if (document.visibilityState === 'visible') void tick();
+    };
+    const clearOffline = () => setPresence(null);
     void tick();
     const timer = window.setInterval(tick, 30000);
-    document.addEventListener('visibilitychange', tick);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', tick);
     window.addEventListener('online', tick);
+    window.addEventListener('offline', clearOffline);
     return () => {
       active = false;
+      request?.abort();
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', tick);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', tick);
       window.removeEventListener('online', tick);
+      window.removeEventListener('offline', clearOffline);
     };
   }, [viewerId, cloudAccount, ordinaryUser, temporaryPassword]);
 
@@ -607,7 +620,7 @@ export function App() {
     student: lang === 'ar' ? 'مستخدم عادي' : 'Ordinary user',
   };
   const presenceLabel = (
-    <span className="presence-count" title={lang === 'ar' ? 'المتصلون خلال آخر 90 ثانية والإجمالي' : 'Active in the last 90 seconds and total'}>
+    <span className="presence-count" title={lang === 'ar' ? 'نشط خلال آخر ٩٠ ثانية · الكلي هو عدد المتصفحات المسجّلة بدعوة وحسابات الإدارة والهيئة التدريسية والممثلين' : 'Active in the last 90 seconds · Total counts invited browser profiles and staff accounts'}>
       {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}
       {' · '}{lang === 'ar' ? 'الكلي' : 'Total'} {presence?.total ?? '—'}
     </span>

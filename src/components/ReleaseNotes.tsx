@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'online-count-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['تحسين عدّاد المتصلين', 'عدّاد «متصل» في الشريط العلوي يتابع النشاط حتى عند تغيير التبويب ما دام المتصفح يعمل، ويتحدّث عند الرجوع للبرنامج. العداد يغطي آخر ٩٠ ثانية.'],
+    en: ['Improved online count', 'The top-bar “Online” count tracks activity while the browser can run in the background and refreshes when you return. It covers the last 90 seconds.'],
+  }],
+}, {
   id: 'program-page-guides-2026-12-13',
   date: '2026-12-13',
   features: [{

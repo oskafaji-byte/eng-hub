@@ -11,6 +11,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'راجع المواعيد في «الجدول والقاعات»، والرسائل المهمة في «التبليغات الرسمية».', en: 'Check class times in “Timetable and rooms” and important notices in “Announcements.”' },
       { ar: 'استخدم «مسار الدراسة» لمراجعة أسئلة الحصة. إذا ظهرت «الدردشة العامة»، تگدر تسأل زملاءك في القناة المناسبة.', en: 'Use “Study plan” to review class questions. If “Program chat” is available, ask classmates in the relevant channel.' },
       { ar: 'لشرح الأزرار، افتح «دليل الاستخدام» من الصفحة التي تعمل عليها. زر «ما الجديد؟» يعرّفك بالتحديثات.', en: 'Open “User guide” on the page you are using to learn its controls. “What’s new” lists recent changes.' },
+      { ar: 'عداد «متصل» في الشريط العلوي يعرض الحسابات والمتصفحات التي سجلت نشاطًا خلال آخر ٩٠ ثانية. فتح أكثر من تبويب في المتصفح نفسه يُحسب مرة واحدة.', en: '“Online” in the top bar counts accounts and browser profiles active in the last 90 seconds. Multiple tabs in the same browser profile count once.' },
     ],
   },
   courses: {
