@@ -382,6 +382,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     if (!supabase || !mayEdit || pending) return;
     const fields = new FormData(event.currentTarget);
     const text = (name: string) => String(fields.get(name) ?? '').trim();
+    const enteredSubject = text('subject');
+    const savedSubject = editLesson?.subject_id && enteredSubject === lessonSubjectName(editLesson) ? editLesson.subject : enteredSubject;
     const examDate = exams ? text('exam_date') : null;
     const examDay = examDate ? new Date(`${examDate}T00:00:00Z`).getUTCDay() : -1;
     if (exams && !(examDay >= 0 && examDay <= 6)) {
@@ -389,7 +391,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       return;
     }
     const values = schedule ? {
-      stage, weekday: exams ? examDay : Number(text('weekday')), subject: text('subject'), instructor: text('instructor'),
+      stage, weekday: exams ? examDay : Number(text('weekday')), subject: savedSubject, instructor: text('instructor'),
       room: text('room'), kind: exams ? 'exam' as const : text('kind') as LessonKind,
       starts_at: text('starts_at'), ends_at: text('ends_at'), exam_date: examDate,
     } : {
@@ -765,7 +767,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       <h3>{editor === 'new' ? schedule ? exams ? label('امتحان جديد', 'New exam') : label('حصة جديدة', 'New class') : label('تخصيص مقعد', 'Assign a seat') : label('تعديل البيانات', 'Edit details')}</h3>
       <fieldset className="academic-fields" disabled={pending}>
         {schedule ? <>
-          <label>{label('المادة', 'Subject')}<input className="input" name="subject" list="academic-subject-options" maxLength={120} defaultValue={editLesson?.subject} required /></label>
+          <label>{label('المادة', 'Subject')}<input className="input" name="subject" list="academic-subject-options" maxLength={120}
+            defaultValue={editLesson ? lessonSubjectName(editLesson) : undefined} required /></label>
           <datalist id="academic-subject-options">{subjectOptions.map(([key, name]) => <option key={key} value={name} />)}</datalist>
           <label>{label('التدريسي', 'Instructor')}<input className="input" name="instructor" maxLength={120} defaultValue={editLesson?.instructor} /></label>
           {exams ? <label>{label('تاريخ الامتحان', 'Exam date')}<input className="input" name="exam_date" type="date" defaultValue={editLesson?.exam_date ?? ''} required /></label> : <>
@@ -790,7 +793,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
     {schedule && <>
       {timetableSettingsOpen && (
-        <div id="timetable-settings-panel" className="card" style={{ display: 'grid', gap: 12 }}>
+        <div id="timetable-settings-panel" className="card academic-settings-panel">
           {mayEdit && scheduleMode === 'weekly' && onSaveSettings && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ fontWeight: 600 }}>{label('اتجاه عرض الجدول الأسبوعي', 'Weekly timetable orientation')}</span>
@@ -834,11 +837,11 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               </fieldset>
             </details>
           )}
-          <details className="card">
-            <summary style={{ cursor: 'pointer' }}>
+          <details className="card academic-filter">
+            <summary>
               {label('الأيام', 'Days')} · {selectedDays === null ? label('كل الأيام', 'All days') : visibleDays.length}
             </summary>
-            <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12 }}>
+            <fieldset className="academic-filter-list">
               <legend>{label('الأيام المعروضة في الجدول', 'Days shown in the timetable')}</legend>
               <label><input type="checkbox" checked={selectedDays === null}
                 onChange={event => setSelectedDays(event.target.checked ? null : new Set())} /> {label('عرض كل الأيام', 'Show all days')}</label>
@@ -855,13 +858,13 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               </label>)}
             </fieldset>
           </details>
-          {subjectOptions.length > 0 && <details className="card">
-            <summary style={{ cursor: 'pointer' }}>
+          {subjectOptions.length > 0 && <details className="card academic-filter">
+            <summary>
               {label('المواد', 'Subjects')} · {selectedSubjects === null
                 ? label('كل المواد', 'All subjects')
                 : subjectOptions.filter(([key]) => selectedSubjects.has(key)).length}
             </summary>
-            <fieldset style={{ display: 'grid', gap: 8, marginBlockStart: 12, maxHeight: '15rem', overflowY: 'auto' }}>
+            <fieldset className="academic-filter-list">
               <legend>{label('المواد المعروضة في الجدول', 'Subjects shown in the timetable')}</legend>
               <label><input type="checkbox" checked={selectedSubjects === null}
                 onChange={event => setSelectedSubjects(event.target.checked ? null : new Set())} /> {label('عرض كل المواد', 'Show all subjects')}</label>
