@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'inline-study-class-selector-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['اختيار الحصة بسطر واحد', 'في المراجعة الشخصية، يظهر عنوان «اختر الحصة» بجانب قائمته.'],
+    en: ['Class selector on one line', 'In Personal review, the “Choose a class” label sits next to its selector.'],
+  }],
+}, {
   id: 'compact-study-question-toolbar-2026-12-13',
   date: '2026-12-13',
   features: [{

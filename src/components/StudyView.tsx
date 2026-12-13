@@ -307,7 +307,8 @@ function StudyStage({
         <h3><CalendarDays size={18} /> {label('المراجعة الشخصية', 'Personal review')}</h3>
         <small><LockKeyhole size={14} /> {label('إجاباتك محفوظة على هذا المتصفح', 'Your answers stay in this browser')}</small>
       </div>
-      {lessonOptions.length > 0 && <label>{label('اختر الحصة', 'Choose a class')}
+      {lessonOptions.length > 0 && <label className="study-class-picker">
+        <span>{label('اختر الحصة', 'Choose a class')}</span>
         <select className="select" value={lesson?.id ?? ''} onChange={event => chooseLesson(event.currentTarget.value)}>
           {lessonOptions.map(item => <option key={item.id} value={item.id}>
             {'date' in item ? `${date.format(new Date(String(item.date)))} · ` : ''}{lessonTitle(item)}
