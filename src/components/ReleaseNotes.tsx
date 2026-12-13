@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'compact-study-question-toolbar-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['ترتيب أسئلة الحصة', 'في المراجعة الشخصية، يظهر اسم الحصة في قائمة الاختيار، ويجتمع ملف الحصة وأدوات الأسئلة في سطر واحد.'],
+    en: ['Class questions toolbar', 'In Personal review, the class name appears in the selector, and the class file and question actions share one row.'],
+  }],
+}, {
   id: 'independent-study-question-cards-2026-12-13',
   date: '2026-12-13',
   features: [{

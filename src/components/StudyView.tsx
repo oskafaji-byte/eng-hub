@@ -315,13 +315,14 @@ function StudyStage({
         </select>
       </label>}
       {lesson ? <>
-        <h4>{lessonTitle(lesson)}</h4>
-        {material && <button type="button" className="btn" onClick={() => onOpen(material)}>
-          <BookOpen size={16} /> {label('ملف الحصة', 'Class file')} · {material.title}
-        </button>}
         <div className="study-question-toolbar">
           <h4>{label('أسئلة الحصة', 'Class questions')}</h4>
-          {mayEdit && guideAccess && <button className="btn btn-primary" type="button" onClick={() => setEditing({})}>
+          {material && <button type="button" className="btn study-class-file" onClick={() => onOpen(material)}
+            title={material.title} aria-label={`${label('ملف الحصة', 'Class file')} · ${material.title}`}>
+            <BookOpen size={16} /><span className="study-class-file-label">{label('ملف الحصة', 'Class file')}</span>
+            <span className="study-class-file-title"> · {material.title}</span>
+          </button>}
+          {mayEdit && guideAccess && <button className="btn btn-primary study-add-question" type="button" onClick={() => setEditing({})}>
             <Plus size={16} />{label('إضافة سؤال', 'Add question')}
           </button>}
         </div>
