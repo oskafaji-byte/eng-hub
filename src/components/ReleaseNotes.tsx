@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'inline-personal-review-header-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['تحديث الجدول من بطاقة المراجعة', 'زر «تحديث الجدول» صار داخل بطاقة «المراجعة الشخصية» بجانب عنوانها.'],
+    en: ['Refresh from the review card', 'Find “Refresh timetable” beside the title inside the Personal review card.'],
+  }],
+}, {
   id: 'inline-study-class-selector-2026-12-13',
   date: '2026-12-13',
   features: [{

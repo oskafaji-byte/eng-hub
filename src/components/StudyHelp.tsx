@@ -37,7 +37,7 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
         </section>
         <section>
           <h3>{label('آخر التغييرات', 'Recent changes')}</h3>
-          <p>{label('تتحقق الصفحة تلقائيًا من تغييرات الحصص والملفات والتبليغات وهي مفتوحة ومتّصلة بالإنترنت. أول زيارة تسجّل الحالة الحالية. إذا وصل تغيير جديد، يتحوّل الجرس بجانب «آخر التغييرات» إلى الأحمر ويومض إلى أن تضغط «اطلعت على التغييرات». استخدم «تحديث الجدول» إذا أردت جلب تحديثات الحصص فورًا.', 'While the page is open and online, it checks automatically for changes to classes, files, and notices. The first visit records the current state. When a change arrives, the bell beside “Recent changes” turns red and pulses until you select “Mark changes as seen.” Use “Refresh timetable” to check for class updates immediately.')}</p>
+          <p>{label('تتحقق الصفحة تلقائيًا من تغييرات الحصص والملفات والتبليغات وهي مفتوحة ومتّصلة بالإنترنت. أول زيارة تسجّل الحالة الحالية. إذا وصل تغيير جديد، يتحوّل الجرس بجانب «آخر التغييرات» إلى الأحمر ويومض إلى أن تضغط «اطلعت على التغييرات». زر «تحديث الجدول» موجود في سطر عنوان بطاقة «المراجعة الشخصية».', 'While the page is open and online, it checks automatically for changes to classes, files, and notices. The first visit records the current state. When a change arrives, the bell beside “Recent changes” turns red and pulses until you select “Mark changes as seen.” Find “Refresh timetable” in the Personal review card header.')}</p>
         </section>
         <section>
           <h3>{label('ملفات دون إنترنت', 'Offline files')}</h3>

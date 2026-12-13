@@ -36,9 +36,19 @@
     50% { opacity: .45; }
   }
 }
-.study-heading, .study-review-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; }
+.study-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; }
+.study-review-heading { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .study-heading h2, .study-review-heading h3 { margin: 0; }
-.study-review-heading small { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); }
+.study-review-heading h3, .study-review-heading svg, .study-review-heading .study-refresh { flex: none; }
+.study-review-heading small { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-muted); min-width: 0; overflow: hidden; }
+.study-review-heading small > span { overflow: hidden; text-overflow: ellipsis; }
+.study-refresh { margin-inline-start: auto; }
+@media (max-width: 420px) {
+  .study-review-heading { gap: .28rem; }
+  .study-review-heading h3, .study-review-heading .study-refresh { font-size: .82rem; }
+  .study-review-heading .study-refresh { padding-inline: .4rem; gap: .25rem; }
+  .study-review-heading svg { width: .85rem; }
+}
 .study-help-button { white-space: nowrap; }
 .study-help {
   width: min(40rem, calc(100% - 2rem));
@@ -79,8 +89,9 @@
 .study-panel > label select { width: min(100%, 40rem); }
 .study-panel details summary { cursor: pointer; }
 .study-panel details summary svg { vertical-align: middle; }
-.study-status, .study-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
-.study-actions { margin: .65rem 0; }
+.study-status { display: block; }
+.study-status:not(:empty) { margin-block-start: .45rem; }
+.study-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin: .65rem 0; }
 .study-actions .btn[aria-pressed="true"] { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
 .study-change-list { list-style: none; padding: 0; margin: .5rem 0; max-block-size: 20rem; overflow: auto; }
 .study-change-list li { display: grid; gap: .3rem; padding: .55rem 0; border-block-end: 1px solid var(--border); }

@@ -294,19 +294,19 @@ function StudyStage({
     onOpen={onOpen} onClose={() => setEditing(null)}
     onSaved={() => { setEditing(null); setRefreshCount(value => value + 1); }} /> : null;
 
+  const privacyNote = label('إجاباتك محفوظة على هذا المتصفح', 'Your answers stay in this browser');
+
   return <>
-    <div className="study-status">
-      <button className="btn" type="button" disabled={refreshing} onClick={() => setRefreshCount(value => value + 1)}>
-        <RefreshCw size={15} /> {label('تحديث الجدول', 'Refresh timetable')}
-      </button>
-      <span role="status">{refreshing ? label('جارٍ التحديث…', 'Updating…')
-        : !loaded ? label('تعذّر تحديث الجدول. تُعرض البيانات المحفوظة إن توفرت.', 'Could not refresh. Saved information is shown when available.') : ''}</span>
-    </div>
     <section ref={preparation} tabIndex={-1} className="study-panel study-preparation card">
       <div className="study-review-heading">
         <h3><CalendarDays size={18} /> {label('المراجعة الشخصية', 'Personal review')}</h3>
-        <small><LockKeyhole size={14} /> {label('إجاباتك محفوظة على هذا المتصفح', 'Your answers stay in this browser')}</small>
+        <small title={privacyNote}><LockKeyhole size={14} /><span>{privacyNote}</span></small>
+        <button className="btn study-refresh" type="button" disabled={refreshing} onClick={() => setRefreshCount(value => value + 1)}>
+          <RefreshCw size={15} /> {label('تحديث الجدول', 'Refresh timetable')}
+        </button>
       </div>
+      <span className="study-status" role="status">{refreshing ? label('جارٍ التحديث…', 'Updating…')
+        : !loaded ? label('تعذّر تحديث الجدول. تُعرض البيانات المحفوظة إن توفرت.', 'Could not refresh. Saved information is shown when available.') : ''}</span>
       {lessonOptions.length > 0 && <label className="study-class-picker">
         <span>{label('اختر الحصة', 'Choose a class')}</span>
         <select className="select" value={lesson?.id ?? ''} onChange={event => chooseLesson(event.currentTarget.value)}>
