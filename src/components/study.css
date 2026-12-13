@@ -201,6 +201,16 @@
 }
 .study-management li .study-actions { margin: 0; }
 .study-form-fields label { display: grid; gap: .25rem; max-width: 42rem; }
+.study-choice-inputs, .study-answer-row, .study-reference-row { display: grid; gap: .45rem; min-width: 0; }
+.study-choice-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.study-answer-row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; }
+.study-answer-row .btn { min-width: 0; align-items: flex-start; }
+.study-answer-row span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.study-answer-row svg, .study-reference-row svg { flex: none; }
+.study-reference-row { grid-template-columns: minmax(0, 1fr) minmax(3.75rem, 6rem) max-content; align-items: end; }
+.study-reference-row .btn { white-space: nowrap; }
+.study-choice-inputs label, .study-reference-row label, .study-reference-row select { min-width: 0; }
+.study-reference-row label { font-size: .88rem; }
 .study-form-fields :is(input, textarea, select) {
   width: 100%;
   padding: .45rem;

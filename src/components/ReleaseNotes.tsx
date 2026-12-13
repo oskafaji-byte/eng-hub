@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'optional-study-choices-2026-12-13',
+  date: '2026-12-13',
+  features: [{
+    ar: ['اختيارات الأسئلة صارت اختيارية', 'في محرّر السؤال بمسار الدراسة، تظهر خانات الاختيارات بسطر واحد. إذا نُشر السؤال بدونها، يمكن للمساعد اقتراح اختيارات بعد الحل. ملف الشرح والصفحة والمعاينة في سطر واحد أيضًا.'],
+    en: ['Optional study question choices', 'The question editor puts the optional choices in one row. If a question has no choices, the tutor can suggest them after solving. The reference file, page, and Preview also share a row.'],
+  }],
+}, {
   id: 'inline-personal-review-header-2026-12-13',
   date: '2026-12-13',
   features: [{

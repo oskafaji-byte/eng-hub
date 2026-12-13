@@ -318,7 +318,7 @@ function StudyStage({
       {lesson ? <>
         <div className="study-question-toolbar">
           <h4>{label('أسئلة الحصة', 'Class questions')}</h4>
-          {material && <button type="button" className="btn study-class-file" onClick={() => onOpen(material)}
+          {material && !editor && <button type="button" className="btn study-class-file" onClick={() => onOpen(material)}
             title={material.title} aria-label={`${label('ملف الحصة', 'Class file')} · ${material.title}`}>
             <BookOpen size={16} /><span className="study-class-file-label">{label('ملف الحصة', 'Class file')}</span>
             <span className="study-class-file-title"> · {material.title}</span>

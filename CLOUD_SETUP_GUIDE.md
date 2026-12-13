@@ -209,6 +209,11 @@ standalone questions in the same class and preserves browser cache references.
 New questions are appended in publication order. Earlier questions use a
 stable order because their original records have no creation timestamp.
 
+Apply `supabase/migrations/20261213110000_optional_study_question_choices.sql`
+before deploying the optional-choices editor. It allows zero to three distinct
+choices and requires any entered key to point to a saved choice. AI-suggested
+choices are created after solving and stored in the viewer's browser.
+
 ### PDF analysis above Gemini's input limit
 
 A PDF is first sent through the usual attachment path. When Gemini rejects it for input tokens or page count, the browser loads pdf-lib on demand and copies the pages into temporary PDFs. It analyzes ranges sequentially, subdivides rejected ranges, and synthesizes one response from the page notes. A range that remains unreadable is listed explicitly in the returned analysis. If no range can be read, the app returns an error and preserves the saved summary. The stored PDF stays intact. The existing 50 MB download limit and Gemini model fallback remain in place.

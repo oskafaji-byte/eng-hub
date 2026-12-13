@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, ChevronDown, FileQuestion, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
 import { solveStudyExercise, summarizeSavedExerciseAnswer } from '../lib/ai';
-import { readStudyData, saveStudyData, type StudyGuide, type StudyQuestion } from '../lib/study';
+import { readStudyData, saveStudyData, type StudyGeneratedChoices, type StudyGuide, type StudyQuestion } from '../lib/study';
 import type { StudyGuideContent } from '../lib/studyPilot';
 import { prepareQuestionImage, questionImageUrl } from '../lib/studyQuestionImage';
 import { supabase } from '../lib/supabase';
@@ -18,13 +18,14 @@ type SavedSolutions = {
 };
 const illustratedQuestion = 'سؤال مصوّر';
 
-function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
+function ExerciseSolution({ question, source, page, topic, lang, cacheKey, onGenerated }: {
   question: StudyQuestion;
   source?: Material;
   page: number;
   topic: string;
   lang: Lang;
   cacheKey: string;
+  onGenerated: (choices: StudyGeneratedChoices | null) => void;
 }) {
   const label: Labels = (ar, en) => lang === 'ar' ? ar : en;
   const [saved, setSaved] = useState<SavedSolutions>(() => readStudyData(cacheKey, { answers: [], exhausted: false }));
@@ -99,7 +100,11 @@ function ExerciseSolution({ question, source, page, topic, lang, cacheKey }: {
       };
       setSaved(entry);
       setSelected(index);
+      if (!question.choices.length && !alternative) onGenerated(result.generatedChoices ?? null);
       if (!saveStudyData(cacheKey, entry)) setNote(label('تعذّر حفظ الحل في هذا المتصفح.', 'This browser could not save the solution.'));
+      else if (!question.choices.length && !alternative && !result.generatedChoices) {
+        setNote(label('ظهر الحل، وتعذّر اقتراح اختيارات مناسبة له.', 'The solution is available. No suitable choices could be suggested.'));
+      }
       setVisible(true);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : '';
@@ -191,10 +196,14 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
     const saved = readStudyData<{ value: number | null }>(`${key}:choice`, { value: previous[previousSlot] });
     return saved.value;
   });
+  const [generated, setGenerated] = useState<StudyGeneratedChoices | null>(() => readStudyData(`${key}:generated-choices`, null));
   const panel = useId();
   const readableSource = source?.fileUrl === guide.source_url && source.fileType === 'pdf';
-  const mismatch = choice !== null && choice !== guide.question.answer;
   const { question } = guide;
+  const generatedOptions = question.choices.length === 0 ? generated : null;
+  const choices = generatedOptions?.choices ?? question.choices;
+  const answerKey = generatedOptions?.answer ?? question.answer;
+  const mismatch = choice !== null && choice !== answerKey;
   const image = questionImageUrl(question.image);
   const prompt = image && question.prompt === illustratedQuestion ? label(illustratedQuestion, 'Illustrated question') : question.prompt;
   const questionLabel = label(`سؤال ${new Intl.NumberFormat('ar-IQ').format(number)}`, `Question ${number}`);
@@ -202,6 +211,12 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
   function recordChoice(value: number | null) {
     setChoice(value);
     saveStudyData(`${key}:choice`, { value });
+  }
+
+  function updateGeneratedChoices(value: StudyGeneratedChoices | null) {
+    setGenerated(value);
+    saveStudyData(`${key}:generated-choices`, value);
+    recordChoice(null);
   }
 
   const sourceLink = readableSource && source
@@ -230,20 +245,26 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
         <fieldset className="study-options">
           <legend dir="auto">{prompt}</legend>
           {image && <img className="study-question-image" src={image} alt={label('صورة السؤال من المصدر', 'Image of the question from the source')} />}
-          {question.choices.map((option, index) => (
-            <button key={index} type="button" className="btn" disabled={choice !== null}
-              aria-pressed={choice === index} onClick={() => recordChoice(index)}>
-              {choice === index && <Check size={15} />} {option}
-            </button>
-          ))}
+          {generatedOptions && <small className="study-muted">{label('اختيارات اقترحها الذكاء الاصطناعي', 'AI-suggested choices')}</small>}
+          {!!choices.length && <div className="study-answer-row">
+            {choices.map((option, index) => (
+              <button key={index} type="button" className="btn" disabled={choice !== null}
+                aria-pressed={choice === index} onClick={() => recordChoice(index)}>
+                {choice === index && <Check size={15} />} <span dir="auto">{option}</span>
+              </button>
+            ))}
+          </div>}
           <ExerciseSolution key={lang} cacheKey={`${previousKey}:focused-solution:${previousSlot}:${lang}`}
-            question={question} source={readableSource ? source : undefined} page={guide.source_page} topic={topic} lang={lang} />
+            question={question} source={readableSource ? source : undefined} page={guide.source_page} topic={topic} lang={lang}
+            onGenerated={updateGeneratedChoices} />
         </fieldset>
         {choice !== null && <>
           <div className="study-feedback" role="status">
-            <strong>{question.answer === null ? label('إجابتك مسجّلة. هذا السؤال بدون مفتاح إجابة.', 'Answer recorded. This question has no answer key.')
-              : mismatch ? label('اختيارك يختلف عن المفتاح المدخَل. راجع الشرح.', 'Your choice differs from the entered key. Read the explanation.')
-                : label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')}</strong>
+            <strong>{answerKey === null ? label('إجابتك مسجّلة. هذا السؤال بدون مفتاح إجابة.', 'Answer recorded. This question has no answer key.')
+              : generatedOptions ? (mismatch ? label('اختيارك يختلف عن حلّ المساعد.', 'Your choice differs from the AI solution.')
+                : label('اختيارك يطابق حلّ المساعد.', 'Your choice matches the AI solution.'))
+                : mismatch ? label('اختيارك يختلف عن المفتاح المدخَل. راجع الشرح.', 'Your choice differs from the entered key. Read the explanation.')
+                  : label('اختيارك يطابق المفتاح المدخَل.', 'Your choice matches the entered key.')}</strong>
             <p>{guide.feedback}</p>
             {sourceLink}
           </div>
@@ -305,18 +326,20 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, defaultSou
     if (!supabase || busy || pending.current) return;
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? '').trim();
+    const enteredChoices = choiceInputs.map((value, index) => ({ value: value.trim(), index })).filter(({ value }) => value);
+    const mappedKey = enteredChoices.findIndex(({ index }) => index === answerIndex);
     const question: StudyQuestion = {
       prompt: text('question') || (image ? illustratedQuestion : ''),
-      choices: [0, 1, 2].map(index => text(`choice-${index}`)),
-      answer: text('answer') === '' ? null : Number(text('answer')),
+      choices: enteredChoices.map(({ value }) => value),
+      answer: mappedKey === -1 ? null : mappedKey,
       ...(image ? { image } : {}),
     };
     const values = {
-      lesson_id: lessonId, title: text('title') || question.prompt.replace(/\s+/g, ' ').slice(0, 120),
+      lesson_id: lessonId, title: content?.title ?? question.prompt.replace(/\s+/g, ' ').slice(0, 120),
       material_id: text('material'), source_page: Number(text('page')), question, feedback: text('feedback'),
     };
-    if (!question.prompt || !question.choices.every(Boolean) || new Set(question.choices).size !== 3) {
-      setError(label('أضف نصًا أو صورة وثلاثة اختيارات مختلفة لكل سؤال تنشره.', 'Add text or an image and three distinct choices for each question you publish.'));
+    if (!question.prompt || new Set(question.choices).size !== question.choices.length) {
+      setError(label('أضف نصًا أو صورة للسؤال، وإذا كتبت اختيارات خلّيها مختلفة.', 'Add text or an image. If you enter choices, make them distinct.'));
       return;
     }
     setBusy(true);
@@ -335,6 +358,8 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, defaultSou
   }
 
   const initial = content?.question;
+  const [choiceInputs, setChoiceInputs] = useState(() => [0, 1, 2].map(index => content?.question.choices[index] ?? ''));
+  const [answerIndex, setAnswerIndex] = useState<number | null>(content?.question.answer ?? null);
   return <form className="study-editor" ref={editorForm} onSubmit={save}>
     <h4>{draft ? label('تعديل السؤال', 'Edit question') : label('إضافة سؤال', 'Add question')}</h4>
     <fieldset className="study-form-fields" disabled={busy}>
@@ -373,27 +398,35 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, defaultSou
             setImageError('');
           }}><Trash2 size={15} /> {label('إزالة الصورة', 'Remove image')}</button>
       </div>}
-      {[0, 1, 2].map(index => <label key={index}>
-        {label('الاختيار', 'Choice')} {index + 1}
-        <input name={`choice-${index}`} required maxLength={240} defaultValue={initial?.choices[index]} />
-      </label>)}
-      <label>{label('مفتاح الإجابة المدخَل', 'Entered answer key')}<select name="answer" defaultValue={initial?.answer ?? ''}>
+      <div className="study-choice-inputs">
+        {choiceInputs.map((value, index) => <label key={index}>
+          {label('الاختيار', 'Choice')} {index + 1}
+          <input name={`choice-${index}`} maxLength={240} value={value} onChange={event => {
+            const updated = event.target.value;
+            setChoiceInputs(previous => previous.map((item, i) => i === index ? updated : item));
+            if (answerIndex === index && !updated.trim()) setAnswerIndex(null);
+          }} />
+        </label>)}
+      </div>
+      <small className="study-muted">{label('الاختيارات اختيارية. إذا تركتها فارغة، يقترحها المساعد بعد الحل.', 'Choices are optional. Leave them blank and the tutor can suggest choices after solving.')}</small>
+      <label>{label('مفتاح الإجابة المدخَل', 'Entered answer key')}<select name="answer" value={answerIndex ?? ''}
+        disabled={!choiceInputs.some(value => value.trim())} onChange={event => setAnswerIndex(event.target.value === '' ? null : Number(event.target.value))}>
         <option value="">{label('بدون مفتاح إجابة', 'No answer key')}</option>
-        {[0, 1, 2].map(index => <option key={index} value={index}>{index + 1}</option>)}
+        {choiceInputs.map((value, index) => <option key={index} value={index} disabled={!value.trim()}>{index + 1}</option>)}
       </select></label>
-      <label>{label('عنوان البطاقة (اختياري)', 'Card title (optional)')}<input name="title" maxLength={120} defaultValue={content?.title} /></label>
-      <label>{label('ملف الشرح', 'Reference file')}<select name="material" required value={sourceId}
-        onChange={event => setSourceId(event.currentTarget.value)}>
-        <option value="" disabled>{label('اختر ملف PDF', 'Choose a PDF')}</option>
-        {pdfs.map(pdf => <option key={pdf.id} value={pdf.id}>{pdf.title}</option>)}
-      </select></label>
-      <label>{label('رقم الصفحة في الملف', 'Page number in the file')}<input name="page" type="number" min={1} max={10000} required
-        value={Number.isNaN(sourcePage) ? '' : sourcePage} onChange={event => setSourcePage(event.currentTarget.valueAsNumber)} /></label>
-      {source && Number.isInteger(sourcePage) && sourcePage > 0 && sourcePage <= 10000 && <div>
-        <button type="button" className="btn" onClick={() => onOpen(source, sourcePage)}>
-          <BookOpen size={16} /> {label('معاينة الصفحة', 'Preview page')}
+      <div className="study-reference-row">
+        <label>{label('ملف الشرح', 'Reference file')}<select name="material" required value={sourceId}
+          onChange={event => setSourceId(event.currentTarget.value)}>
+          <option value="" disabled>{label('اختر ملف PDF', 'Choose a PDF')}</option>
+          {pdfs.map(pdf => <option key={pdf.id} value={pdf.id}>{pdf.title}</option>)}
+        </select></label>
+        <label>{label('رقم الصفحة', 'Page number')}<input name="page" type="number" min={1} max={10000} required
+          value={Number.isNaN(sourcePage) ? '' : sourcePage} onChange={event => setSourcePage(event.currentTarget.valueAsNumber)} /></label>
+        <button type="button" className="btn" disabled={!source || !Number.isInteger(sourcePage) || sourcePage < 1 || sourcePage > 10000}
+          onClick={() => { if (source) onOpen(source, sourcePage); }}>
+          <BookOpen size={16} /> {label('معاينة', 'Preview')}
         </button>
-      </div>}
+      </div>
       <label>{label('الشرح الذي يظهر بعد الإجابة', 'Explanation shown after answering')}<textarea name="feedback" required maxLength={800} defaultValue={content?.feedback} /></label>
     </fieldset>
     {error && <p role="alert">{error}</p>}

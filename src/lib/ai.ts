@@ -2,6 +2,7 @@ import { Lang, Material } from '../types';
 import { getOfflineCachedBlobUrl } from './offlineCache';
 import { AttachmentTooLargeError, materialAttachmentLimit, materialAttachmentMime, readAttachmentBody } from './materialAttachment';
 import { questionImageUrl } from './studyQuestionImage';
+import type { StudyGeneratedChoices } from './study';
 
 const LOCAL_KEY_STORAGE = 'enghub_gemini_api_key_v1';
 const LAST_MODEL_STORAGE = 'enghub_gemini_last_model_v1';
@@ -496,6 +497,7 @@ type ExerciseResult = {
   solution: string;
   finalAnswer?: string;
   exactAnswer?: string | null;
+  distractors?: string[];
 };
 
 function plainExerciseText(value: string) {
@@ -518,6 +520,9 @@ function readExerciseResult(raw: string): ExerciseResult {
           status: parsed.status, solution,
           finalAnswer: finalAnswer || exactAnswer || undefined,
           exactAnswer: parsed.status === 'solved' ? exactAnswer : null,
+          distractors: Array.isArray(parsed.distractors)
+            ? parsed.distractors.filter((item): item is string => typeof item === 'string').map(plainExerciseText).filter(Boolean)
+            : undefined,
         };
       }
     }
@@ -568,11 +573,12 @@ export async function solveStudyExercise({
   solveEquations?: boolean;
   previousSolutions?: string[];
 }): Promise<
-  { status: 'solved'; solution: string; finalAnswer: string; comparison: string }
+  { status: 'solved'; solution: string; finalAnswer: string; comparison: string; generatedChoices?: StudyGeneratedChoices }
   | { status: 'clarify'; solution: string }
   | { status: 'no_simpler_method'; solution: string }
 > {
   const ar = lang === 'ar';
+  const requestChoices = choices.length === 0;
   const picture = questionImageUrl(image);
   const prior = previousSolutions.map(solution => solution.slice(0, 8000));
   const questionParts: GeminiPart[] = [
@@ -590,7 +596,10 @@ Return only a JSON object with these keys:
 - "solution": Explain the steps briefly using plain text and Unicode equations, without LaTeX or Markdown.
 - "finalAnswer": A plain-text string required whenever "status" is "solved". State the actual result directly, including a number with units, an equation or expression, or a short written conclusion. If there are multiple equations, examples, or subquestions, explicitly give the final result for each on its own line, with labels matching the question. Include all valid results and any conditions. A heading, reference to the steps, or statement about answer choices is insufficient. For other statuses use null.
 - "exactAnswer": The single exact terse result only if it is suitable for comparing with one answer choice. Otherwise use null even when "finalAnswer" contains multiple or explanatory results.
-You do not have answer choices. Do not invent an option or assume a choice number. ${prior.length ? 'Only return a solution if it is genuinely simpler and uses a different valid method. If no such method is available, return "no_simpler_method".' : ''}`;
+You do not have existing answer choices. Solve the question independently. ${requestChoices
+    ? 'After solving, return a "distractors" array with two distinct, plausible, demonstrably incorrect answers in the same format as the final answer, with no option labels. They must not be equivalent to each other or to a correct result. If there is no complete answer, or the question does not support meaningful distractors, use an empty array.'
+    : 'Do not invent an option or assume a choice number.'}
+${prior.length ? 'Only return a solution if it is genuinely simpler and uses a different valid method. If no such method is available, return "no_simpler_method".' : ''}`;
   let result = readExerciseResult(await callGemini(questionParts, 4096, undefined, rules));
 
   if (result.status === 'needs_reference') {
@@ -627,6 +636,19 @@ You do not have answer choices. Do not invent an option or assume a choice numbe
     ? 'ما ظهرت نتيجة نهائية واضحة من هذا الحل. حاول مرة أخرى.'
     : 'This attempt did not produce a clear final answer. Try again.' };
   const { solution, finalAnswer } = result;
+  if (requestChoices) {
+    const correct = result.exactAnswer || finalAnswer;
+    const distractors = result.distractors ?? [];
+    const options = [correct, ...distractors];
+    const distinct = new Set(options.map(normalizeChoice));
+    if (options.length !== 3 || distinct.size !== 3 || !options.every(option => option.length <= 1200)) {
+      return { status: 'solved', solution, finalAnswer, comparison: '' };
+    }
+    const answer = Math.floor(Math.random() * options.length);
+    options[0] = options[answer];
+    options[answer] = correct;
+    return { status: 'solved', solution, finalAnswer, comparison: '', generatedChoices: { choices: options, answer } };
+  }
   const exact = result.exactAnswer ? normalizeChoice(result.exactAnswer) : '';
   let matches = exact ? choices.flatMap((choice, index) => normalizeChoice(choice) === exact ? [index + 1] : []) : [];
   if (matches.length === 0 && choices.some(choice => choice.trim())) {

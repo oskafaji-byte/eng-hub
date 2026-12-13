@@ -13,6 +13,7 @@ export type StudyLesson = {
 };
 
 export type StudyQuestion = { prompt: string; choices: string[]; answer: number | null; image?: string };
+export type StudyGeneratedChoices = { choices: string[]; answer: number };
 export type StudyGuide = {
   id: string;
   lesson_id: string;
