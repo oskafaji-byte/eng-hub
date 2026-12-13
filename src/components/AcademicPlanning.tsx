@@ -666,49 +666,9 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   };
 
   return <section className={`academic-planning academic-${section}`}>
-    <header className="academic-header">
-      <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
-        <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
-          ? label('الجدول اليومي', 'Daily timetable') : label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
-        <p>{schedule ? label(`${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · توقيت بغداد`, `${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · Baghdad time`)
-          : mayEdit ? label('تخصيص المقاعد وإدارة رموز الاستعلام', 'Assign seats and manage lookup codes')
-            : label('اعرف قاعتك ومقعدك بالرمز الذي سلّمته لك الإدارة.', 'Find your room and seat with the code provided by administration.')}</p>
-      </div></div>
-      <nav className="academic-nav" aria-label={label('الجدول والقاعات', 'Timetable and rooms')}>
-        <button type="button" id="planning-section-schedule" className="btn" aria-pressed={schedule} onClick={() => switchSection('schedule')}>
-          <CalendarClock size={17} /> {t(lang).priorities.schedule}
-        </button>
-        <button type="button" id="planning-section-rooms" className="btn" aria-pressed={!schedule} onClick={() => switchSection('rooms')}>
-          <Armchair size={17} /> {t(lang).priorities.rooms}
-        </button>
-      </nav>
-      {schedule && <>
-        <div className="academic-header-actions">
-          <select
-            className="select"
-            aria-label={label('نوع الجدول', 'Timetable view')}
-            value={scheduleMode}
-            disabled={pending}
-            onChange={(event) => {
-              const mode = event.target.value as 'weekly' | 'daily' | 'exams';
-              if (mode === scheduleMode) return;
-              if ((mode === 'exams') !== exams) setSelectedSubjects(null);
-              setScheduleMode(mode);
-              setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
-              setEditor(null);
-              setImportPreview(null);
-              setMessage(null);
-            }}
-          >
-            <option value="weekly">{label('أسبوعي', 'Weekly')}</option>
-            <option value="daily">{label('يومي', 'Daily')}</option>
-            <option value="exams">{label('امتحانات', 'Exams')}</option>
-          </select>
-          <select className="select" aria-label={label('المرحلة', 'Stage')} value={stage} disabled={pending} onChange={event => {
-            setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
-          }}>{stageList}</select>
-        </div>
-        <div className="academic-header-actions">
+    <div className="academic-header-group">
+      {schedule &&
+        <div className="academic-header-actions academic-timetable-actions">
           {scheduleMode === 'weekly' && (
             <button
               type="button"
@@ -733,12 +693,56 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
             <Settings size={17} />
           </button>
         </div>
-      </>}
-      <PageGuide lang={lang} page={section} />
-      {mayEdit && <button className="btn btn-primary" type="button" disabled={pending || (!schedule && !plan)} onClick={() => openEditor('new')}>
-        <Plus size={17} />{schedule ? exams ? label('إضافة امتحان', 'Add exam') : label('إضافة حصة', 'Add class') : label('تخصيص مقعد', 'Assign seat')}
-      </button>}
-    </header>
+      }
+      <header className="academic-header">
+        <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
+          <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
+            ? label('الجدول اليومي', 'Daily timetable') : label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
+          <p>{schedule ? label(`${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · توقيت بغداد`, `${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · Baghdad time`)
+            : mayEdit ? label('تخصيص المقاعد وإدارة رموز الاستعلام', 'Assign seats and manage lookup codes')
+              : label('اعرف قاعتك ومقعدك بالرمز الذي سلّمته لك الإدارة.', 'Find your room and seat with the code provided by administration.')}</p>
+        </div></div>
+        <nav className="academic-nav" aria-label={label('الجدول والقاعات', 'Timetable and rooms')}>
+          <button type="button" id="planning-section-schedule" className="btn" aria-pressed={schedule} onClick={() => switchSection('schedule')}>
+            <CalendarClock size={17} /> {t(lang).priorities.schedule}
+          </button>
+          <button type="button" id="planning-section-rooms" className="btn" aria-pressed={!schedule} onClick={() => switchSection('rooms')}>
+            <Armchair size={17} /> {t(lang).priorities.rooms}
+          </button>
+        </nav>
+        {schedule &&
+          <div className="academic-header-actions">
+            <select
+              className="select"
+              aria-label={label('نوع الجدول', 'Timetable view')}
+              value={scheduleMode}
+              disabled={pending}
+              onChange={(event) => {
+                const mode = event.target.value as 'weekly' | 'daily' | 'exams';
+                if (mode === scheduleMode) return;
+                if ((mode === 'exams') !== exams) setSelectedSubjects(null);
+                setScheduleMode(mode);
+                setSelectedDays(mode === 'daily' ? new Set([Math.max(today, 0)]) : null);
+                setEditor(null);
+                setImportPreview(null);
+                setMessage(null);
+              }}
+            >
+              <option value="weekly">{label('أسبوعي', 'Weekly')}</option>
+              <option value="daily">{label('يومي', 'Daily')}</option>
+              <option value="exams">{label('امتحانات', 'Exams')}</option>
+            </select>
+            <select className="select" aria-label={label('المرحلة', 'Stage')} value={stage} disabled={pending} onChange={event => {
+              setStage(Number(event.target.value)); setSelectedSubjects(null); setLessons([]); setLoading(true); setEditor(null); setImportPreview(null); setMessage(null);
+            }}>{stageList}</select>
+          </div>
+        }
+        <PageGuide lang={lang} page={section} />
+        {mayEdit && <button className="btn btn-primary" type="button" disabled={pending || (!schedule && !plan)} onClick={() => openEditor('new')}>
+          <Plus size={17} />{schedule ? exams ? label('إضافة امتحان', 'Add exam') : label('إضافة حصة', 'Add class') : label('تخصيص مقعد', 'Assign seat')}
+        </button>}
+      </header>
+    </div>
 
     {message && <p className="academic-message" data-error={message.error} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
     {loadError && <p className="academic-message" data-error="true" role="alert">
