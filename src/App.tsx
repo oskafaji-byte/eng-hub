@@ -643,6 +643,13 @@ export function App() {
   const syncTime = lastCloudSync && Number.isFinite(lastCloudSync) && new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
   }).format(lastCloudSync);
+  const syncLabel = lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices';
+  const waitingForSync = lang === 'ar' ? 'بانتظار أول مزامنة' : 'Waiting for first sync';
+  const syncInfo = isCloudConfigured && <p className="cloud-last-sync" dir={lang === 'ar' ? 'rtl' : 'ltr'}
+    title={`${syncLabel} · ${syncTime || waitingForSync}`}>
+    {syncLabel}{' · '}
+    {syncTime && lastCloudSync ? <time dateTime={new Date(lastCloudSync).toISOString()}>{syncTime}</time> : waitingForSync}
+  </p>;
   const roleLabels = {
     admin: dict.roleAdmin,
     chapter_representative: dict.roleChapterRepresentative,
@@ -1019,11 +1026,7 @@ export function App() {
               && (activeTab !== 'admin' || currentUser.role === 'admin') && <div className="app-page-guide">
               <PageGuide lang={lang} page={activeTab} />
             </div>}
-            {isCloudConfigured && <p className="cloud-last-sync">
-              {lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices'}{' · '}
-              {syncTime && lastCloudSync ? <time dateTime={new Date(lastCloudSync).toISOString()}>{syncTime}</time>
-                : (lang === 'ar' ? 'بانتظار أول مزامنة' : 'Waiting for first sync')}
-            </p>}
+            {activeTab !== 'planning' && syncInfo}
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>
@@ -1132,6 +1135,7 @@ export function App() {
                 <AcademicPlanning
                   key={planningSection}
                   section={planningSection}
+                  syncInfo={syncInfo}
                   onSectionChange={setPlanningSection}
                   lang={lang}
                   settings={state.settings}

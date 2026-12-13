@@ -109,9 +109,10 @@ function getRoomColor(room: string) {
   return roomColors[(hash >>> 0) % roomColors.length];
 }
 
-export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], onSectionChange, onSaveSettings, onPrepareLesson }: {
+export function AcademicPlanning({ section, lang, settings, user, courseSubjects = [], syncInfo, onSectionChange, onSaveSettings, onPrepareLesson }: {
   section: 'schedule' | 'rooms'; lang: Lang; settings: PlatformSettings; user: UserProfile;
   courseSubjects?: Subject[];
+  syncInfo?: ReactNode;
   onSectionChange: (section: 'schedule' | 'rooms') => void;
   onSaveSettings?: (next: PlatformSettings) => void;
   onPrepareLesson?: (lesson: { id: string; stage: number }) => void;
@@ -667,8 +668,9 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
   return <section className={`academic-planning academic-${section}`}>
     <div className="academic-header-group">
-      {schedule &&
-        <div className="academic-header-actions academic-timetable-actions">
+      {(syncInfo || schedule) && <div className="academic-status-row" dir="rtl">
+        {syncInfo}
+        {schedule && <div className="academic-header-actions academic-timetable-actions" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           {scheduleMode === 'weekly' && (
             <button
               type="button"
@@ -692,8 +694,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
           >
             <Settings size={17} />
           </button>
-        </div>
-      }
+        </div>}
+      </div>}
       <header className="academic-header">
         <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
           <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
