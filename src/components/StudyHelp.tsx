@@ -6,6 +6,7 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help">
         <section>
           <h3>{label('المراجعة الشخصية', 'Personal review')}</h3>
+          <p>{label('افتح السؤال واضغط «بلّغ عن خطأ علمي». راجع مسودة البريد وأضف التصحيح قبل الإرسال. لا تُرسل الصورة تلقائياً. لترتيب المواد حسب الامتحان والإجابات المختلفة والملفات غير المفتوحة، افتح «يومي» ثم «راجع».', 'Open a question and choose Report an academic error. Review the email draft and add a correction before sending. Images are not attached automatically. Open My day and choose Review for priorities based on exams, mismatches and unopened files.')}</p>
           <p>{label('بعد تحديث الجدول، افتح «يومي» في المحاضرات والمواد لعرض الحصص المحفوظة، أو «حقيبة الامتحان» لمراجعة الأسئلة التي اختلفت إجاباتك فيها عن المفتاح وحفظ ملفات المادة.', 'After syncing, open My day in Lectures & Subjects for saved classes or Exam pack to review answers differing from the key and save subject files.')}</p>
           <ol>
             <li>{label('استخدم القائمة بجانب «اختر الحصة»، أو افتح الحصة من زر «تهيّأ للحصة» في الجدول. تجد «ملف الحصة» بجانب عنوان «أسئلة الحصة».', 'Use the selector beside “Choose a class,” or use “Prepare for class” in the timetable. The class file is next to “Class questions.”')}</li>

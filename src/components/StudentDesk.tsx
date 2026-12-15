@@ -7,6 +7,8 @@ import {readReadingProgress} from '../lib/readingProgress';
 import {saveStudyPackFile} from '../lib/studyPack';
 import {notesKey,readNotes} from './ReaderNotes';
 import {StudentTools} from './StudentTools';
+import {PersonalBackup} from './PersonalBackup';
+import {StudyAgenda} from './StudyAgenda';
 import {ReviewCards} from './ReviewCards';
 import {LocalLibrary} from './LocalLibrary';
 import {PageGuide} from './PageGuide';
@@ -50,13 +52,13 @@ export function StudentDesk(props:Props){
       <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line"><PageGuide page="desk" lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
         <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>setTab(k)}>{tabs[k]}</button>)}</div>
-        <div hidden={tab!=='tools'}><StudentTools lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
-        {(active||packing)&&<Workspace key={user.id} {...props} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
+        <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
+        {(active||packing)&&<Workspace key={user.id} {...props} reviewTab={()=>setTab('review')} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
       </div>
     </dialog>
   </>;
 }
-function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy,onSaved,tab,close,packing,busy}:Props & {tab:Tab;close:()=>void;packing:boolean;busy:(v:boolean)=>void}){
+function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy,onSaved,tab,close,packing,busy,reviewTab}:Props & {tab:Tab;close:()=>void;packing:boolean;busy:(v:boolean)=>void;reviewTab:()=>void}){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const today=day(Date.now());
   const base='enghub-study:'+user.id+':';
@@ -118,15 +120,16 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
     busy(false);
   }
   return <>
-    <div className="desk-line">
+    <div className="desk-filters">
+      <label>{t('المرحلة','Stage')}
       <select className="select" aria-label={t('المرحلة','Stage')} disabled={packing} value={stage} onChange={e=>{setStage(+e.target.value);saveStudyData(base+'desk-stage',+e.target.value);setSubject('');setResult('')}}>
         {[...new Set([...settings.activeStages,stage])].sort().map(n=><option key={n} value={n}>{t('المرحلة','Stage')} {n}</option>)}
-      </select>
-      {tab==='day'?<label>{t('غبت؟ اختار اليوم','Missed a day?')}<input className="input" type="date" max={today} value={date} onChange={e=>setDate(e.target.value||today)}/></label>:
-        <select className="select" aria-label={t('المادة','Subject')} disabled={packing} value={selected||''} onChange={e=>{setSubject(e.target.value);setResult('')}}>
+      </select></label>
+      {tab==='day'?<label>{t('التاريخ','Date')}<input className="input" type="date" value={date} onChange={e=>setDate(e.target.value||today)}/></label>:
+        <label>{t('المادة','Subject')}<select className="select" aria-label={t('المادة','Subject')} disabled={packing} value={selected||''} onChange={e=>{setSubject(e.target.value);setResult('')}}>
           {tab==='library'&&<option value="">{t('كل المواد','All subjects')}</option>}
           {list.map(s=><option key={s.id} value={s.id}>{name(s)}</option>)}
-        </select>}
+        </select></label>}
     </div>
     {tab==='library'?<>
       <LocalLibrary key={key+subject+localOnly} user={user.id} lang={lang} files={files} open={launch} localOnly={localOnly}/>
@@ -142,6 +145,21 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       {exams.slice(0,3).map(l=><div key={l.id} className="desk-summary">{findTimetableSubject(l,list)?name(findTimetableSubject(l,list)!):l.subject} · {l.exam_date} · {Math.round((Date.parse(l.exam_date!)-Date.parse(today))/86400000)} {t('يوم للامتحان','days until exam')}</div>)}
     </>}
     {tab==='day'&&<>
+      <StudyAgenda key={key} base={key} lang={lang} date={date} subjects={list}/>
+      {list.length>0&&<div className="desk-summary">
+        <strong>{t('أولويات المراجعة','Review priorities')}</strong>
+        {list.map(s=>{
+          const exam=exams.find(e=>findTimetableSubject(e,list)?.id===s.id);
+          const missed=mistakes.filter(g=>byFile.get(g.material_id)?.subjectId===s.id).length;
+          const unread=files.filter(m=>m.subjectId===s.id&&readReadingProgress(user.id,m.id)?.url!==m.fileUrl).length;
+          return {s,exam,missed,unread};
+        }).filter(x=>x.exam||x.missed||x.unread).sort((a,b)=>(a.exam?.exam_date||'9999').localeCompare(b.exam?.exam_date||'9999')||b.missed-a.missed||b.unread-a.unread).slice(0,3).map(x=>
+          <div key={x.s.id} className="desk-row"><b>{name(x.s)}</b>
+            {x.exam&&<span>{x.exam.exam_date}</span>}
+            <small>{t('مختلف عن المفتاح','Key mismatches')} {x.missed} · {t('لم يُفتح','Unopened')} {x.unread}</small>
+            <button className="btn" onClick={()=>{setSubject(x.s.id);setResult('');reviewTab()}} disabled={packing}>{t('راجع','Review')}</button>
+          </div>)}
+      </div>}
       <h3>{t('حصص اليوم المختار حسب الجدول الحالي','Selected day · current timetable')}</h3>
       <div className="desk-line">{week.lessons.filter(l=>l.exam_date?l.exam_date===date:l.weekday===new Date(date).getUTCDay()&&(!settings.timetableDays?.length||settings.timetableDays.includes(l.weekday))).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map(l=>{
         const s=findTimetableSubject(l,list);
@@ -159,7 +177,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       {mistakes.length?mistakes.map((g,i)=><button className="btn" key={g.id} onClick={()=>study(g.lesson_id)}>{i+1} · {g.question.prompt.slice(0,55)||g.title}</button>):none}
       <div className="desk-summary"><strong>{t('شنو أدرس هسّه؟','What should I study?')}</strong>
         <div className="desk-line">{[5,10,20,60].map(n=><button className="btn" key={n} aria-pressed={minutes===n} onClick={()=>setMinutes(n)}>{n} {t('د','min')}</button>)}</div>
-        <p>{minutes<=10?t('راجع صفحة واحدة واسترجع أهم فكرة دون النظر.','Review one page and recall its main idea.'):t('خصص نصف الوقت للحل، ثم صحّح ودوّن أخطاءك.','Spend half the time solving, then check and annotate.')}</p>
+        <p>{t('خطة بالدقائق','Plan in minutes')} · {Math.ceil(minutes*.3)} {t('قراءة','read')} · {Math.floor(minutes*.5)} {t('حل واسترجاع','practice')} · {minutes-Math.ceil(minutes*.3)-Math.floor(minutes*.5)} {t('تصحيح','correct')}</p>
         {mistakes.length?<button className="btn" onClick={()=>study(mistakes[0].lesson_id)}>{t('راجع سؤالاً','Review a question')}</button>:files.length>0&&<button className="btn" onClick={()=>launch(files.find(m=>notes(m).some(([,n])=>n.star))?.id||files[0].id)}>{t('افتح ملفاً','Open a file')}</button>}
       </div>
       <button className="btn btn-primary" disabled={!pack.length||packing} onClick={()=>void download()}>{t('حفظ ملفات المادة أوفلاين','Save subject files offline')} · {pack.length} · {size(pack.reduce((s,m)=>s+m.fileSizeKb,0))}{pack.some(m=>!m.fileSizeKb)?t(' + أحجام مجهولة',' + unknown sizes'):''}</button>

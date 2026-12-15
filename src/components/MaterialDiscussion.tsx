@@ -271,6 +271,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     </button>}
     {open && <div className="discussion-content">
       {!channel && <details className="discussion-admin-detail"><summary>{label('دليل الاستخدام', 'User guide')}</summary>
+        <p>{label('عندي نفس السؤال يضيف ❓ وجواب مفيد يضيف ✅. اضغط مجدداً لإلغاء تفاعلك.','Same question adds ❓ and Helpful answer adds ✅. Press again to undo.')}</p>
         <p>{label('اسأل عن فكرة أو صفحة في هذه المحاضرة. اختر «ردّ على هذه الرسالة» للاقتباس، أو الابتسامة للتفاعل، أو «تعديل الرد» لتصحيح ردّك. تقدر تبلغ عن الإساءة أو تكتم تنبيه المحاضرة.', 'Ask about a concept or page in this lecture. Use “Reply to this message” to quote it, the smile button to react, or “Edit reply” to correct your own response. You can report abuse or mute lecture alerts.')}</p>
       </details>}
       <div className="discussion-tools">
@@ -375,6 +376,12 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
               })}>{label('عرض الصورة', 'View image')}</button>)}
             <div className="discussion-tools">
               {post.accepted && <span className="discussion-accepted"><Check size={16} /> {label('أفادت صاحب السؤال', 'Helped the question author')}</span>}
+              {!channel && !post.mine && canReply &&
+                <button className="btn" type="button" disabled={busy}
+                  aria-pressed={post.reactions?.some(r=>r.emoji===(post.id===selected?'❓':'✅')&&r.mine)??false}
+                  onClick={()=>changePost('react',post.id,post.id===selected?'❓':'✅')}>
+                  {post.id===selected?label('عندي نفس السؤال ❓','Same question ❓'):label('جواب مفيد ✅','Helpful answer ✅')}
+                </button>}
               {post.id !== selected && thread.mine && canReply && <button className="btn" type="button" disabled={busy}
                 onClick={() => changePost('accept', post.id)}>{post.accepted ? label('إلغاء الاختيار', 'Undo selection') : label('هذا الرد أفادني', 'This helped')}</button>}
               {canReply && <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => {

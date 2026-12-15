@@ -25,3 +25,9 @@
 .desk-sheet>.desk-canvas,.desk-sheet>.desk-overlay{grid-area:2/1;position:relative}
 .desk-sheet>div:nth-child(2){grid-area:1/1}
 .desk-sheet>.desk-overlay{user-select:none}
+.desk .desk-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:end;gap:8px;max-width:420px;margin:12px 0}
+.desk .desk-filters label{min-width:0;line-height:1.5}
+.desk .desk-filters :is(input,select){box-sizing:border-box;width:100%!important;height:42px;min-height:42px;margin:0;padding:0 8px;font-size:.9rem;text-overflow:ellipsis}
+.desk .desk-line:has(>label){align-items:flex-end}
+.desk .desk-line:has(>label) :is(input,select,button){height:42px}
+@media(max-width:420px){.desk .desk-filters :is(input,select){padding-inline:4px;font-size:.8rem}.desk-body{padding-inline:10px}}

@@ -517,6 +517,14 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
     let finalUrl = upUrl.trim();
     let finalSizeKb = 0;
+    const duplicate = materials.find(m => m.subjectId === targetSubjectId && (
+      pickedFile ? m.fileSizeKb === Math.max(1, Math.round(pickedFile.size / 1024))
+        && m.title.trim().toLowerCase() === upTitle.trim().toLowerCase()
+        : finalUrl && m.fileUrl === finalUrl
+    ));
+    if (duplicate && !window.confirm(lang === 'ar'
+      ? 'يوجد رابط مطابق أو ملف بنفس العنوان والحجم التقريبي في المادة. هل تريد المتابعة؟'
+      : 'This subject contains the same link or a file with the same title and approximate size. Continue?')) return;
 
     if (pickedFile) {
       setUploading(true);

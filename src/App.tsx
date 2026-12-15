@@ -198,6 +198,15 @@ export function App() {
   const dict = t(lang);
   const knownAnnouncementIdsRef = useRef<Set<string>>(new Set(state.announcements.map((a) => a.id)));
   const pendingMaterialDeletes = useRef(new Set<string>());
+  const [deletion,setDeletion]=useState<{title:string;user:string;finish:(ok:boolean)=>void}>();
+  useEffect(()=>{
+    if(!deletion)return;
+    const cancel=()=>deletion.finish(false);
+    if(state.currentUser?.id!==deletion.user||state.currentUser?.role!=='admin'||document.hidden){cancel();return}
+    const timer=window.setTimeout(()=>deletion.finish(!document.hidden),10000);
+    document.addEventListener('visibilitychange',cancel);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',cancel)};
+  },[deletion,state.currentUser?.id,state.currentUser?.role]);
   const subjectRevision = useRef(0);
 
   const trackOperation = useCallback(
@@ -586,8 +595,14 @@ export function App() {
   const deleteMaterial = async (id: string): Promise<MaterialDeletionResult> => {
     const target = state.materials.find(material => material.id === id);
     if (!target || state.currentUser?.role !== 'admin' || pendingMaterialDeletes.current.has(id)) return { deleted: false };
+    if(pendingMaterialDeletes.current.size)return {deleted:false};
+    if(target.fileUrl && state.materials.some(other=>other.id!==id&&other.fileUrl===target.fileUrl))
+      return {deleted:false,error:lang==='ar'?'الرابط مستخدم بمحاضرة ثانية. غيّر الرابط المكرر قبل الحذف حتى ما ينحذف الملف المشترك.':'Another lecture shares this URL. Change the duplicate link before deleting to protect the shared file.'};
     pendingMaterialDeletes.current.add(id);
     try {
+      const user=state.currentUser.id;
+      const proceed=await new Promise<boolean>(resolve=>setDeletion({user,title:target.title,finish:ok=>{setDeletion(undefined);resolve(ok)}}));
+      if(!proceed)return {deleted:false};
       const deleted = await trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(id, target.fileUrl, lang));
       if (!deleted) return { deleted: false };
       await removeMaterialFromOfflineCache(target.fileUrl);
@@ -1036,6 +1051,12 @@ export function App() {
         )}
 
         <main className="content-scroll" dir="rtl">
+          {deletion && <dialog ref={element=>{if(element&&!element.open)element.showModal()}} className="desk" style={{maxWidth:410,padding:20}}
+            onCancel={event=>{event.preventDefault();deletion.finish(false)}}>
+            <strong>{lang==='ar'?'حذف نهائي بعد 10 ثوانٍ':'Permanent deletion in 10 seconds'}</strong>
+            <p dir="auto">{deletion.title}</p>
+            <button type="button" className="btn btn-primary" autoFocus onClick={()=>deletion.finish(false)}>{lang==='ar'?'تراجع عن الحذف':'Undo deletion'}</button>
+          </dialog>}
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {activeTab !== 'planning' && activeTab !== 'admin' && activeTab !== 'announcements' && !(activeTab === 'chat' && chat) && <div className="app-content-tools" dir="rtl">
               {activeTab === 'offline' && <h2 className="app-tools-title" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{dict.offlineSaved}</h2>}

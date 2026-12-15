@@ -239,6 +239,9 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
           <button type="button" className="btn" aria-pressed={marked} onClick={onMark}>
             <Bookmark size={15} />{label('أحتاج أراجعها', 'Review later')}
           </button>
+          <a className="btn" href={'mailto:okafaji@gmail.com?subject='+encodeURIComponent(label('مراجعة سؤال · ','Question review · ')+guide.title.slice(0,80))+'&body='+encodeURIComponent([guide.id,source?.title,guide.source_page,prompt.slice(0,300),'',label('الخطأ والتصحيح المقترح','Issue and suggested correction')].join('\n'))}>
+            {label('بلّغ عن خطأ علمي','Report an academic error')}
+          </a>
           {onEdit && <button type="button" className="btn" onClick={onEdit}><Pencil size={15} />{label('تعديل السؤال والجواب', 'Edit questions and answers')}</button>}
           {onDelete && <button type="button" className="btn" onClick={onDelete}><Trash2 size={15} />{label('حذف السؤال', 'Delete question')}</button>}
         </div>

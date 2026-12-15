@@ -4,6 +4,16 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'agenda-and-backup-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['جلساتي وواجباتي', 'من «يومي» رتّب أولوياتك، سجّل مهامك، صدّر موعداً أو انسخ دعوة للدردشة. من أدوات الطالب نزّل نسخة احتياطية شخصية.'],
+    en: ['Sessions & tasks', 'In My day review priorities, track tasks, export events and copy invitations. Download a private backup from Student tools.'],
+  },{
+    ar: ['تعاون وحماية الملفات', 'في نقاش المحاضرة أيّد سؤالاً أو جواباً، وفي مسار الدراسة بلّغ عن خطأ. في المواد تنبيه للتكرار ومهلة للتراجع عن حذف الملف.'],
+    en: ['Collaboration and file safeguards', 'Endorse lecture questions or answers and report Study plan errors. Lectures & Subjects now warns about duplicates and allows undo before file deletion.'],
+  }],
+}, {
   id: 'student-desk-2026-12-15',
   date: '2026-12-15',
   features: [{
