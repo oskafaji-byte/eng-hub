@@ -4,6 +4,19 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'study-and-recovery-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['تخصيص الدراسة والتنزيلات','من المواد أو المحفوظة شغّل التركيز أو وضع الامتحان وتابع الملفات المتغيّرة والتنزيلات. افتح حاسبة التراكم في أدوات الطالب.'],
+    en: ['Study preferences & downloads','From Subjects or Offline enable focus or exam mode and track changed files and downloads. Find Backlog calculator in Student tools.'],
+  },{
+    ar: ['مشاركات ومراجعة','من + في الدردشة شارك ملخصاً أو مقترحاً أو جلسة. جرّب مساعد الصفحة المحلي في قارئ PDF.'],
+    en: ['Community and review','Use + in chat for contributions, suggestions and study sessions. Try the local page assistant in the PDF reader.'],
+  },{
+    ar: ['سلة المحاضرات','في الإدارة استرجع المحاضرات وافحص الملفات وانسخها وتحكّم بظهور الأدوات.'],
+    en: ['Lecture trash','In Admin restore lectures, check and back up files, and manage tool visibility.'],
+  }],
+}, {
   id: 'agenda-and-backup-2026-12-15',
   date: '2026-12-15',
   features: [{

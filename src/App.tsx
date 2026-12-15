@@ -65,6 +65,10 @@ import { ProgramChat, useProgramChat } from './components/ProgramChat';
 import { ReleaseNotes } from './components/ReleaseNotes';
 import { PageGuide } from './components/PageGuide';
 import { StudentDesk } from './components/StudentDesk';
+import { trashedAt, setTrashed, recordChange, stillInTrash } from './lib/recovery';
+import { RecoveryCenter } from './components/RecoveryCenter';
+import { StudentPreferences } from './components/StudentPreferences';
+import {ToggleContext,ToolOptions,useOptions} from './components/ToolOptions';
 import { ContactLink } from './components/ContactLink';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
@@ -100,6 +104,9 @@ export function App() {
     try { localStorage.setItem('enghub_appearance', JSON.stringify(appearance)); } catch { /* Storage can be unavailable. */ }
   }, [appearance]);
   const [state, setState] = useState<AppState>(() => loadState());
+  const library=useMemo(()=>state.materials.filter(m=>!trashedAt(m)),[state.materials]);
+  const options=useOptions();
+  const flags=options.config?.flags??{desk:true,reader:true,downloads:true,topics:true};
   const [lang, setLang] = useState<Lang>(() => {
     try {
       return localStorage.getItem('enghub_lang') === 'en' ? 'en' : 'ar';
@@ -243,6 +250,12 @@ export function App() {
 
   const [presence, setPresence] = useState<{ online: number; total: number } | null>(null);
   const viewerId = state.currentUser?.id;
+  const [economyRevision,refreshEconomy]=useState(0);
+  useEffect(()=>{
+    const refresh=()=>refreshEconomy(x=>x+1);
+    window.addEventListener('enghub-economy',refresh);
+    return ()=>window.removeEventListener('enghub-economy',refresh);
+  },[]);
   useEffect(() => {
     const refreshReading = () => setReading(viewerId ? readReadingProgress(viewerId) : null);
     refreshReading();
@@ -261,7 +274,8 @@ export function App() {
   const unreadChatCount = Object.values(programChat?.unread ?? {}).reduce((total, count) => total + count, 0);
   useEffect(() => {
     if (!viewerId || !studyCloudReady || temporaryPassword) return;
-    const files = changedStudyPackFiles(viewerId, state.materials, state.offlineMaterialIds);
+    try{if(localStorage.getItem('enghub-personal:'+viewerId+':economy')==='true')return}catch{/* storage disabled */}
+    const files = changedStudyPackFiles(viewerId, library, state.offlineMaterialIds);
     if (!files.length) return;
     let active = true;
     const update = async () => {
@@ -277,7 +291,7 @@ export function App() {
       active = false;
       window.removeEventListener('online', update);
     };
-  }, [viewerId, studyCloudReady, temporaryPassword, state.materials, state.offlineMaterialIds]);
+  }, [viewerId, studyCloudReady, temporaryPassword, library, state.offlineMaterialIds,economyRevision]);
 
   useEffect(() => {
     setPresence(null);
@@ -592,9 +606,23 @@ export function App() {
     return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`;
   };
 
-  const deleteMaterial = async (id: string): Promise<MaterialDeletionResult> => {
+  const moveMaterial = async (id:string,trash:boolean):Promise<MaterialDeletionResult>=>{
+    const target=state.materials.find(m=>m.id===id);
+    if(!target||state.currentUser?.role!=='admin'||pendingMaterialDeletes.current.size||Boolean(trashedAt(target))===trash)return {deleted:false};
+    pendingMaterialDeletes.current.add(id);
+    try{
+      const tags=await trackOperation(trash?'نقل للسلة':'استرجاع',trash?'Move to trash':'Restore',setTrashed(target,trash));
+      setState(p=>({...p,materials:p.materials.map(m=>m.id===id?{...m,tags}:m)}));
+      recordChange(state.currentUser.id,target,trash?'trash':'restore');
+      if(trash&&openMaterialId===id){setOpenMaterialId(null);setOpenInEditMode(false);setOpenPdfPage(undefined)}
+      return {deleted:true};
+    }catch{return {deleted:false,error:lang==='ar'?'تعذّر تحديث السلة. حدّث الصفحة وتحقق من الصلاحيات.':'Trash update failed. Refresh and check permissions.'}}
+    finally{pendingMaterialDeletes.current.delete(id)}
+  };
+  const deleteMaterial=(id:string)=>moveMaterial(id,true);
+  const purgeMaterial = async (id: string): Promise<MaterialDeletionResult> => {
     const target = state.materials.find(material => material.id === id);
-    if (!target || state.currentUser?.role !== 'admin' || pendingMaterialDeletes.current.has(id)) return { deleted: false };
+    if (!target || !trashedAt(target) || state.currentUser?.role !== 'admin' || pendingMaterialDeletes.current.has(id)) return { deleted: false };
     if(pendingMaterialDeletes.current.size)return {deleted:false};
     if(target.fileUrl && state.materials.some(other=>other.id!==id&&other.fileUrl===target.fileUrl))
       return {deleted:false,error:lang==='ar'?'الرابط مستخدم بمحاضرة ثانية. غيّر الرابط المكرر قبل الحذف حتى ما ينحذف الملف المشترك.':'Another lecture shares this URL. Change the duplicate link before deleting to protect the shared file.'};
@@ -603,8 +631,10 @@ export function App() {
       const user=state.currentUser.id;
       const proceed=await new Promise<boolean>(resolve=>setDeletion({user,title:target.title,finish:ok=>{setDeletion(undefined);resolve(ok)}}));
       if(!proceed)return {deleted:false};
+      if(!await stillInTrash(target))return {deleted:false,error:lang==='ar'?'تغيّر الملف أو الرابط مشترك أو تعذّر التحقق. حدّث الصفحة.':'File changed, shared URL or verification failed. Refresh.'};
       const deleted = await trackOperation('حذف ملف', 'Delete Material', cloudDeleteMaterial(id, target.fileUrl, lang));
       if (!deleted) return { deleted: false };
+      recordChange(user,target,'purge');
       await removeMaterialFromOfflineCache(target.fileUrl);
       setState(previous => ({
         ...previous,
@@ -667,8 +697,8 @@ export function App() {
   }
 
   const currentUser = state.currentUser;
-  const openMaterial: Material | undefined = state.materials.find((m) => m.id === openMaterialId);
-  const readingMaterial = reading && state.materials.find(material => material.id === reading.materialId && material.fileUrl === reading.url);
+  const openMaterial: Material | undefined = library.find((m) => m.id === openMaterialId);
+  const readingMaterial = reading && library.find(material => material.id === reading.materialId && material.fileUrl === reading.url);
   const syncTime = lastCloudSync && Number.isFinite(lastCloudSync) && new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
   }).format(lastCloudSync);
@@ -711,7 +741,7 @@ export function App() {
   const visibleNav = navItems.filter((n) => !n.adminOnly || state.currentUser?.role === 'admin');
 
   return (
-    <div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
+    <ToggleContext.Provider value={flags}><div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
       style={{
         fontFamily: interfaceFonts[appearance.font],
         '--interface-zoom': appearance.zoom / 100,
@@ -1065,11 +1095,13 @@ export function App() {
                 <PageGuide lang={lang} page={activeTab} />
               </div>}
             </div>}
-            <StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
-              subjects={state.subjects} materials={state.materials} notices={activeAnnouncements} settings={state.settings}
+            {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
+              saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
+            {flags.desk&&<StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
+              subjects={state.subjects} materials={library} notices={activeAnnouncements} settings={state.settings}
               onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
               onStudy={(stage,id)=>{setStudyTarget({id,stage});setActiveTab('study')}}
-              onSaved={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>
+              onSaved={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>
@@ -1086,7 +1118,7 @@ export function App() {
                 lang={lang}
                 settings={state.settings}
                 subjects={state.subjects}
-                materials={state.materials}
+                materials={library}
                 offlineIds={state.offlineMaterialIds}
                 currentUser={state.currentUser}
                 isModalOpen={Boolean(openMaterialId)}
@@ -1158,7 +1190,7 @@ export function App() {
                 lang={lang}
                 settings={state.settings}
                 subjects={state.subjects}
-                materials={state.materials}
+                materials={library}
                 offlineIds={state.offlineMaterialIds}
                 currentUser={state.currentUser}
                 isModalOpen={Boolean(openMaterialId)}
@@ -1203,7 +1235,7 @@ export function App() {
               user={currentUser}
               settings={state.settings}
               announcements={state.announcements}
-              materials={state.materials}
+              materials={library}
               subjects={state.subjects}
               cloudReady={studyCloudReady}
               target={studyTarget}
@@ -1218,7 +1250,7 @@ export function App() {
               })}
             />}
 
-            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={state.materials} syncInfo={syncInfo}
+            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={library} syncInfo={syncInfo}
               subjects={state.subjects} lang={lang} onOpenReference={id => {
                 setOpenInEditMode(false);
                 setOpenPdfPage(undefined);
@@ -1305,6 +1337,9 @@ export function App() {
               />
             )}
 
+            {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
+              restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
               <AdminPanel
                 canManageAccounts={Boolean(state.currentUser.cloudAccount)}
@@ -1312,7 +1347,7 @@ export function App() {
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}
-                materials={state.materials}
+                materials={library}
                 subjects={state.subjects}
                 onCreateInvite={async (label) => {
                   const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
@@ -1413,6 +1448,10 @@ export function App() {
             }
             if (target?.fileUrl) {
               const cached = await cacheMaterialForOffline(target.fileUrl);
+              if(cached)try{
+                const key='enghub-study-pack:'+currentUser.id;
+                localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),[id]:target.fileUrl}));
+              }catch{/* saving still works when storage is full */}
               if (!cached) return false;
             }
             setState((p) => ({
@@ -1450,7 +1489,7 @@ export function App() {
           onDeleteMaterial={deleteMaterial}
         />
       )}
-    </div>
+    </div></ToggleContext.Provider>
   );
 }
 

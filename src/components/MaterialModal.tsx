@@ -240,7 +240,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       tags: editTags
         .split(',')
         .map((x) => x.trim())
-        .filter(Boolean),
+        .filter(x=>x&&!x.startsWith('__enghub_trash_v1:')),
     });
     setIsEditing(false);
   };
@@ -509,7 +509,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                   }}
                 >
                   <Trash2 size={15} />
-                  {lang === 'ar' ? 'حذف' : 'Delete'}
+                  {lang === 'ar' ? 'نقل للسلة' : 'Move to trash'}
                 </button>
               ) : (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

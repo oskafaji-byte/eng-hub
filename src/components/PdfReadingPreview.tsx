@@ -5,6 +5,7 @@ import type { Lang } from '../types';
 
 import { ReaderNotes } from './ReaderNotes';
 import { PageMarker } from './PageMarker';
+import {ReadingAssistant} from './ReadingAssistant';
 export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRead, onDocument }: {
   noteId: string;
   url: string;
@@ -102,6 +103,7 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
     </form>}
     {readyPage !== page && <p className="pdf-reading-status" role="status">{label('جارٍ تحميل الصفحة…', 'Loading page…')}</p>}
     {pdf && <ReaderNotes key={noteId} id={noteId} page={page} go={go} lang={lang} />}
+    {pdf && <ReadingAssistant key={page} lang={lang} page={page} pdf={pdf}/>}
     <div ref={viewer} className="pdf-reading-scroll" aria-busy={readyPage !== page} tabIndex={0} aria-label={title}>
       <div className="desk-sheet">
         <div className="desk-canvas" ref={surface} hidden={readyPage !== page} />

@@ -118,7 +118,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   const [search, setSearch] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem('enghub_selected_subject_id') || null;
+      return localStorage.getItem('enghub-last-subject:'+currentUser.id)||null;
     } catch {
       return null;
     }
@@ -190,6 +190,8 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       sessionStorage.setItem('enghub_category_filter', categoryFilter);
       if (selectedSubjectId) sessionStorage.setItem('enghub_selected_subject_id', selectedSubjectId);
       else sessionStorage.removeItem('enghub_selected_subject_id');
+      if(selectedSubjectId)localStorage.setItem('enghub-last-subject:'+currentUser.id,selectedSubjectId);
+      else localStorage.removeItem('enghub-last-subject:'+currentUser.id);
     } catch {
       // Ignore storage errors
     }
@@ -568,7 +570,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
       tags: upTags
         .split(',')
         .map((x) => x.trim())
-        .filter(Boolean),
+        .filter(x=>x&&!x.startsWith('__enghub_trash_v1:')),
     });
     setUpTitle('');
     setUpDesc('');
@@ -986,7 +988,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                           disabled={Boolean(deletingMaterialId)}
                           onClick={() => void deleteLecture(mat.id)}
                         >
-                          {deletingMaterialId === mat.id ? '…' : (lang === 'ar' ? 'تأكيد' : 'Confirm')}
+                          {deletingMaterialId === mat.id ? '…' : (lang === 'ar' ? 'نقل للسلة' : 'Move to trash')}
                         </button>
                         <button
                           type="button"

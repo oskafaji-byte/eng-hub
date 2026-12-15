@@ -1,0 +1,95 @@
+import {useRef,useState} from 'react';
+import type {AppState} from '../lib/store';
+import type {Lang,Material,MaterialDeletionResult} from '../types';
+import {historyFor,trashedAt} from '../lib/recovery';
+
+type Action=(id:string)=>Promise<MaterialDeletionResult>;
+type Directory={getFileHandle:(name:string,options:{create:boolean})=>Promise<{createWritable:()=>Promise<WritableStream>}>};
+const pick=(window as Window & {showDirectoryPicker?:(options:{mode:string})=>Promise<Directory>}).showDirectoryPicker;
+function trusted(m:Material){
+  try{
+    const url=new URL(m.fileUrl);
+    return url.protocol==='https:'&&!url.username&&!url.password&&(
+      [import.meta.env.VITE_R2_PUBLIC_BASE_URL,import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL+'/storage/v1/object/public/materials']
+        .some(base=>base&&url.href.startsWith(base.replace(/\/+$/,'')+'/')));
+  }catch{return false}
+}
+export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:AppState;user:string;restore:Action;purge:Action}){
+  const t=(a:string,b:string)=>lang==='ar'?a:b;
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState('');
+  const [issues,setIssues]=useState<string[]>([]);
+  const abort=useRef<AbortController|null>(null);
+  const trash=state.materials.filter(trashedAt);
+  const actions={trash:t('نقل للسلة','Trashed'),restore:t('استرجاع','Restored'),purge:t('حذف نهائي','Deleted permanently')};
+  async function act(m:Material,permanent:boolean){
+    if(permanent&&!confirm(t('حذف نهائي لا يمكن التراجع عنه؟ ','Permanently delete? ')+m.title))return;
+    setBusy(true);
+    try{
+      const result=await (permanent?purge:restore)(m.id);
+      setStatus(result.deleted?(permanent?actions.purge:actions.restore):result.error||t('لم يتم التغيير','No changes'));
+    }finally{setBusy(false)}
+  }
+  const catalog=()=>new Blob([JSON.stringify({at:new Date().toISOString(),settings:state.settings,subjects:state.subjects,materials:state.materials,announcements:state.announcements},null,2)],{type:'application/json'});
+  function exportCatalog(){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(catalog());link.download='EngHub-catalog.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  async function scan(backup:boolean){
+    const controller=new AbortController();
+    abort.current=controller;
+    setBusy(true);setIssues([]);setStatus('');
+    const failures:string[]=[];
+    const token=crypto.randomUUID();
+    let ok=0,skipped=0;
+    try{
+      const folder=backup&&pick?await pick.call(window,{mode:'readwrite'}):null;
+      async function write(name:string,body:ReadableStream){
+        if(!folder)return;
+        const handle=await folder.getFileHandle(token+'-'+name,{create:true});
+        await body.pipeTo(await handle.createWritable(),{signal:controller.signal});
+      }
+      if(folder)await write('catalog.json',catalog().stream());
+      for(const m of state.materials){
+        if(controller.signal.aborted)break;
+        if(!trusted(m)||m.fileType==='link'){skipped++;continue}
+        try{
+          const response=await fetch(m.fileUrl,{method:folder?'GET':'HEAD',credentials:'omit',redirect:'error',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(folder?300000:15000)])});
+          if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw Error();
+          if(folder){
+            if(!response.body)throw Error();
+            const ext=m.fileUrl.split('?')[0].match(/\.([a-z0-9]{1,7})$/i)?.[1]||'bin';
+            await write(m.id.replace(/[^a-z0-9_-]/gi,'_')+'.'+ext,response.body);
+          }
+          ok++;
+        }catch{if(!controller.signal.aborted)failures.push(m.title)}
+        setStatus((ok+skipped+failures.length)+' / '+state.materials.length);
+      }
+      setIssues(failures);
+      setStatus((controller.signal.aborted?t('توقف','Stopped'):t('اكتمل','Finished'))+' · '+t('نجح','OK')+' '+ok+' · '+t('تعذّر','Failed')+' '+failures.length+' · '+t('مستثنى','Skipped')+' '+skipped);
+    }catch{setStatus(t('أُلغي الاختيار أو تعذّر الوصول للمجلد','Cancelled or folder unavailable'))}
+    finally{setBusy(false);abort.current=null}
+  }
+  return <details className="desk-summary"><summary>{t('حماية الملفات وصحة المنصة','File recovery & health')} · {trash.length}</summary>
+    <p role="status">{status}</p>
+    <h3>{t('سلة المحاضرات','Lecture trash')}</h3>
+    {trash.map(m=><div key={m.id} className="desk-row">
+      <strong>{m.title}</strong><small>{new Date(trashedAt(m)).toLocaleString(lang)}</small>
+      <button className="btn" disabled={busy} onClick={()=>void act(m,false)}>{actions.restore}</button>
+      <button className="btn" disabled={busy} onClick={()=>void act(m,true)}>{actions.purge}</button>
+    </div>)}
+    <details><summary>{t('آخر 100 عملية للسلة بهذا المتصفح','Last 100 trash actions on this browser')}</summary>
+      {historyFor(user).map((x,i)=><p key={i}>{actions[x.action]} · {x.title} · {new Date(x.time).toLocaleString(lang)}</p>)}
+    </details>
+    <p>{t('الحجم المسجّل شاملاً السلة','Listed size including trash')} · {(state.materials.reduce((a,m)=>a+(m.fileSizeKb||0),0)/1024).toFixed(1)} MB</p>
+    <p>{t('الفحص والنسخ يشملان الملفات المستضافة المدعومة فقط. تعذّر الفحص قد يكون بسبب قيود الخادم. النسخ يستهلك بيانات الإنترنت. احفظ المجلد بمكان خاص.','Only supported hosted files are checked or copied. Server restrictions can prevent checks. Backups use bandwidth. Keep the folder private.')}</p>
+    <div className="desk-line">
+      <button className="btn" disabled={busy} onClick={()=>void scan(false)}>{t('فحص الملفات','Check files')}</button>
+      <button className="btn" onClick={exportCatalog}>{t('تنزيل الفهرس','Download catalog')}</button>
+      {pick&&<button className="btn" disabled={busy} onClick={()=>void scan(true)}>{t('نسخ الفهرس والملفات لمجلد','Back up catalog and files to folder')}</button>}
+      {busy&&abort.current&&<button className="btn" onClick={()=>abort.current?.abort()}>{t('إيقاف','Stop')}</button>}
+    </div>
+    {issues.map((title,i)=><p key={i}>{title}</p>)}
+  </details>
+}

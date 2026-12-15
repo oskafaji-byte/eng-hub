@@ -3,6 +3,7 @@ import type { Lang,Material } from '../types';
 
 export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:Material[]}) {
   const [term,setTerm]=useState('');
+  const [backlog,setBacklog]=useState(['','','']);
   const [usage,setUsage]=useState('');
   const terms=['Force · القوة · F = ma','Pressure · الضغط · P = F/A','Density · الكثافة · ρ = m/V','Stress · الإجهاد','Strain · الانفعال','Torque · عزم الدوران','Momentum · الزخم · p = mv','Acceleration · التسارع','Velocity · السرعة المتجهة','Voltage · فرق الجهد','Current · التيار الكهربائي','Resistance · المقاومة','Capacitance · السعة الكهربائية','Inductance · المحاثة','Frequency · التردد · f = 1/T','Power · القدرة','Derivative · المشتقة','Integral · التكامل','Differential equation · معادلة تفاضلية','Viscosity · اللزوجة','Thermal conductivity · الموصلية الحرارية'];
   const t=(a:string,b:string)=>lang==='ar'?a:b;
@@ -39,6 +40,10 @@ export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:M
       <h3>{t('ملفات تشترك بالرابط نفسه','Files sharing a URL')}</h3>
       {files.filter((m,i)=>m.fileUrl&&files.findIndex(f=>f.fileUrl===m.fileUrl)!==i).map(m=><p key={m.id}>{m.title} · {files.find(f=>f.fileUrl===m.fileUrl)?.title}</p>)}
     </details>}
+    <details className="desk-summary"><summary>{t('حاسبة التراكم','Backlog calculator')}</summary>
+      <div className="desk-line">{[t('عدد المحاضرات','Lectures'),t('دقائق لكل محاضرة','Minutes each'),t('دقائق يومياً','Minutes per day')].map((l,i)=>field(l,backlog[i],v=>setBacklog(backlog.map((x,j)=>i===j?v:x))))}</div>
+      {valid(backlog)&&Number.isInteger(+backlog[0])&&+backlog[1]>0&&+backlog[2]>0&&<p>{fmt(+backlog[0]*+backlog[1]/60)} {t('ساعة','hours')} · {Math.ceil(+backlog[0]*+backlog[1]/+backlog[2])} {t('يوم','days')}</p>}
+    </details>
     <h3>{t('مؤقت التركيز','Focus timer')}</h3>
     <div className="desk-line">{[5,10,20,25,60].map(n=><button key={n} className="btn" onClick={()=>{setNow(Date.now());setEnd(Date.now()+60000*n)}}>{n} {t('د','min')}</button>)}
     {!!end && <><strong dir="ltr">{seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):t('انتهى الوقت','Time up')}</strong><button className="btn" onClick={()=>setEnd(0)}>{t('إيقاف','Stop')}</button></>}</div>

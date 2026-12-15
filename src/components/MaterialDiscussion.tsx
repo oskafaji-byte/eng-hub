@@ -5,11 +5,14 @@ import { discussionDate, discussionError, discussionPreference, discussionReques
   type DiscussionAccess, type DiscussionPost, type DiscussionQuestion, type DiscussionThread } from '../lib/discussions';
 import { prepareQuestionImage } from '../lib/studyQuestionImage';
 import './discussion.css';
+import {useContext} from 'react';
+import {ToggleContext} from './ToolOptions';
 
 type Reference = { id: string; title: string };
 type PendingMessage = { thread: string | null; body: string; sent: boolean };
 const imageOnlyMessage = 'صورة مرفقة';
 const lectureOnlyMessage = 'محاضرة مرفقة';
+const topics=[['#مساهمة','مكتبة الطلاب','Contributions'],['#مقترح','مقترحات','Suggestions'],['#مذاكرة','مجموعات مذاكرة','Study groups']];
 type Props = { viewer: UserProfile; lang: Lang } & (
   { material: Material; pageCount?: number; channel?: never }
   | { material?: never; pageCount?: never; channel: {
@@ -43,6 +46,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const [quoted, setQuoted] = useState<Pick<DiscussionPost, 'id' | 'author' | 'body'> | null>(null);
   const [reactionPicker, setReactionPicker] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const showTopics=useContext(ToggleContext).topics;
   const [searchOpen, setSearchOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [entries, setEntries] = useState<DiscussionQuestion[]>([]);
@@ -293,6 +297,11 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
             saveDiscussionPreference(`${deviceKey}:mute`, mutedAlerts ? '0' : '1');
           }}>{mutedAlerts ? <BellOff size={17} /> : <Bell size={17} />}</button>}
       </div>
+      {showTopics&&channel&&!selected&&<div className="desk-line">
+        {topics.map(([tag,ar,en])=><button className="btn" type="button" key={tag} aria-pressed={query===tag}
+          onClick={()=>{setSearchOpen(query!==tag);setOffset(0);setQuery(query===tag?'':tag)}}>
+          {query===tag?'✓ ':''}{label(ar,en)}</button>)}
+      </div>}
       {channel && !selected && searchOpen && <label className="discussion-search discussion-channel-search"><Search size={17} />
         <input type="search" value={query} aria-label={label('ابحث في رسائل القناة', 'Search channel messages')}
           placeholder={label('ابحث في الرسائل', 'Search messages')} maxLength={130} autoFocus
@@ -376,6 +385,9 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
               })}>{label('عرض الصورة', 'View image')}</button>)}
             <div className="discussion-tools">
               {post.accepted && <span className="discussion-accepted"><Check size={16} /> {label('أفادت صاحب السؤال', 'Helped the question author')}</span>}
+              {showTopics&&channel&&post.id===selected&&post.body.startsWith('#مقترح')&&<button type="button" className="btn" disabled={!canReply||busy}
+                aria-pressed={post.reactions?.some(r=>r.emoji==='👍'&&r.mine)??false} onClick={()=>changePost('react',post.id,'👍')}>
+                {label('أؤيد المقترح','Upvote')} · {post.reactions?.find(r=>r.emoji==='👍')?.count??0}</button>}
               {!channel && !post.mine && canReply &&
                 <button className="btn" type="button" disabled={busy}
                   aria-pressed={post.reactions?.some(r=>r.emoji===(post.id===selected?'❓':'✅')&&r.mine)??false}
@@ -457,6 +469,8 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [fileName, setFileName] = useState('');
   const [referenceId, setReferenceId] = useState('');
+  const [topic,setTopic]=useState('');
+  const showTopics=useContext(ToggleContext).topics;
   const extrasId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const sending = useRef(false);
@@ -484,10 +498,12 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
       if (hasImage) {
         image = (await prepareQuestionImage(file, access.attachment_kb * 1024)).split(',')[1];
       }
-      const message = body || (image ? imageOnlyMessage : lectureOnlyMessage);
+      const message = (topic?topic+' ':'')+(body || (image ? imageOnlyMessage : lectureOnlyMessage));
+      if(message.length>4000){setProblem(label('اختصر الرسالة لتتسع للتصنيف','Shorten the message to include the topic'));return}
       const generatedTitle = newMessage ? Array.from(message.replace(/\s+/g, ' ')).slice(0, 120).join('').trim() : undefined;
       if (await onSend({ title: question ? title : generatedTitle, body: message, page, reference, image })) {
         form.reset();
+        setTopic('');
         setExtrasOpen(false);
         setFileName('');
         setReferenceId('');
@@ -502,11 +518,16 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
   }
 
   if (chat) {
-    const canAttach = access.attachment_kb > 0 || Boolean(references?.length);
+    const canAttach = (showTopics&&newMessage) || access.attachment_kb > 0 || Boolean(references?.length);
     const linkedLecture = references?.find(reference => reference.id === referenceId);
     const messageLabel = newMessage ? label('اكتب رسالة', 'Write a message') : label('اكتب الرد', 'Write a reply');
     return <form className="discussion-chat-composer" onSubmit={event => void submit(event)}>
       {canAttach && <div id={extrasId} className="discussion-composer-extras" hidden={!extrasOpen}>
+        {showTopics&&newMessage&&<label>{label('نوع المشاركة','Post type')}
+          <select className="select" value={topic} onChange={e=>setTopic(e.target.value)} disabled={busy||preparing}>
+            <option value="">{label('رسالة عادية','Message')}</option>
+            {topics.map(([tag,ar,en])=><option value={tag} key={tag}>{label(ar,en)}</option>)}
+          </select></label>}
         {!!references?.length && <label><Link2 size={16} />{label('ربط محاضرة', 'Link a lecture')}
           <select className="select" name="reference" value={referenceId} onChange={event => setReferenceId(event.target.value)} disabled={busy || preparing}>
             <option value="">{label('اختر المحاضرة', 'Choose a lecture')}</option>
@@ -521,7 +542,8 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
             onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} />
         </>}
       </div>}
-      {(fileName || linkedLecture) && <div className="discussion-attachments">
+      {(fileName || linkedLecture || topic) && <div className="discussion-attachments">
+        {topic&&<span>{topic}<button type="button" className="btn btn-icon btn-ghost" disabled={busy||preparing} aria-label={label('إزالة التصنيف','Remove topic')} onClick={()=>setTopic('')}><X size={14}/></button></span>}
         {fileName && <span><bdi>{fileName}</bdi><button type="button" className="btn btn-icon btn-ghost" disabled={busy || preparing}
           aria-label={label('إزالة الصورة', 'Remove image')} onClick={() => {
             if (fileInput.current) fileInput.current.value = '';
@@ -534,7 +556,7 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
         {canAttach && <button type="button" className="btn btn-icon" aria-label={label('إضافة مرفق', 'Add attachment')}
           title={label('إضافة مرفق', 'Add attachment')} aria-controls={extrasId} aria-expanded={extrasOpen}
           onClick={() => setExtrasOpen(!extrasOpen)} disabled={busy || preparing}><Plus size={21} /></button>}
-        <textarea className="input" name="body" aria-label={messageLabel} placeholder={messageLabel} dir="auto"
+        <textarea className="input" name="body" aria-label={messageLabel} placeholder={topic||messageLabel} dir="auto"
           maxLength={4000} rows={1} readOnly={busy || preparing}
           onChange={() => { if (problem) setProblem(''); }}
           onKeyDown={event => {

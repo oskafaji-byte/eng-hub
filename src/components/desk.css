@@ -30,4 +30,13 @@
 .desk .desk-filters :is(input,select){box-sizing:border-box;width:100%!important;height:42px;min-height:42px;margin:0;padding:0 8px;font-size:.9rem;text-overflow:ellipsis}
 .desk .desk-line:has(>label){align-items:flex-end}
 .desk .desk-line:has(>label) :is(input,select,button){height:42px}
+.eng-options summary,.desk-summary summary{cursor:pointer;font-weight:700}
+.eng-options .btn[aria-pressed=true]{background:#4338ca;color:#fff}
+.eng-options .btn{white-space:normal;overflow-wrap:anywhere}
+.eng-quiet *,.eng-quiet *::before,.eng-quiet *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.eng-contrast .app-shell{--text-muted:var(--text);--border:color-mix(in srgb,var(--text) 55%,transparent)}
+.eng-contrast :focus-visible{outline:3px solid #db7500!important;outline-offset:3px}
+.eng-focus .app-shell:not(.sidebar-is-open)>.sidebar,.eng-focus .main-area>.topbar,.eng-focus .mobile-nav{display:none!important}
+.eng-focus .main-area{width:100%;margin:0}
+.eng-exam .app-content-tools,.eng-exam .eng-options,.eng-exam .reading-resume{display:none}
 @media(max-width:420px){.desk .desk-filters :is(input,select){padding-inline:4px;font-size:.8rem}.desk-body{padding-inline:10px}}
