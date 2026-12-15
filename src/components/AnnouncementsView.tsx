@@ -1,3 +1,4 @@
+import { karbalaZone, karbalaInput, karbalaInstant } from '../lib/karbalaTime';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -51,10 +52,7 @@ interface AnnouncementsViewProps {
   onResendAnnouncement: (ann: Announcement) => Promise<boolean>;
 }
 
-function toLocalDateTime(iso: string): string {
-  const date = new Date(iso);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
+
 
 function AnnouncementExpiryField({ lang, value, onChange, minimum }: {
   lang: Lang;
@@ -70,7 +68,7 @@ function AnnouncementExpiryField({ lang, value, onChange, minimum }: {
       </label>
       {value !== null && (
         <label className="announcement-expiry-date">
-          <span>{lang === 'ar' ? 'تاريخ ووقت الانتهاء (بتوقيت جهازك)' : 'Expiration date and time (local time)'}</span>
+          <span>{lang === 'ar' ? 'تاريخ ووقت الانتهاء (بتوقيت كربلاء المقدسة)' : 'Expiration date and time (Karbala time)'}</span>
           <input className="input" type="datetime-local" value={value} min={minimum}
             onChange={(e) => onChange(e.target.value)} required />
         </label>
@@ -207,7 +205,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   }, [announcements, stageFilter, priorityFilter, currentUser.stage]);
 
   const activeIds = useMemo(() => new Set(activeAnnouncements.map((ann) => ann.id)), [activeAnnouncements]);
-  const earliestExpiry = toLocalDateTime(new Date(Date.now() + 60000).toISOString());
+  const earliestExpiry = karbalaInput(new Date(Date.now() + 60000).toISOString());
   const unreadCount = useMemo(
     () => activeAnnouncements.filter((a) => !readIds.includes(a.id)).length,
     [activeAnnouncements, readIds]
@@ -224,7 +222,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         priority,
         stage: stage === 'all' ? null : Number(stage),
         isPinned,
-        expiresAt: expiry === null ? null : new Date(expiry).toISOString(),
+        expiresAt: expiry === null ? null : karbalaInstant(expiry).toISOString(),
       });
       if (!saved) return;
       setTitle('');
@@ -245,16 +243,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setEditPriority(ann.priority);
     setEditStage(ann.stage ? String(ann.stage) : 'all');
     setEditPinned(ann.isPinned);
-    setEditExpiry(ann.expiresAt ? toLocalDateTime(ann.expiresAt) : null);
+    setEditExpiry(ann.expiresAt ? karbalaInput(ann.expiresAt) : null);
     setConfirmDeleteId(null);
   };
 
   const handleSaveEdit = (e: React.FormEvent, ann: Announcement) => {
     e.preventDefault();
     if (!editTitle.trim() || !editBody.trim()) return;
-    const previousExpiry = ann.expiresAt ? toLocalDateTime(ann.expiresAt) : null;
+    const previousExpiry = ann.expiresAt ? karbalaInput(ann.expiresAt) : null;
     onUpdateAnnouncement(ann.id, {
-      ...(editExpiry !== previousExpiry && { expiresAt: editExpiry === null ? null : new Date(editExpiry).toISOString() }),
+      ...(editExpiry !== previousExpiry && { expiresAt: editExpiry === null ? null : karbalaInstant(editExpiry).toISOString() }),
       title: editTitle.trim(),
       body: editBody.trim(),
       priority: editPriority,
@@ -278,7 +276,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     try {
       return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en-US', {
         dateStyle: 'medium',
-        timeStyle: 'short',
+        timeStyle: 'short', timeZone: karbalaZone,
       }).format(new Date(iso));
     } catch {
       return iso;
@@ -504,7 +502,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   </label>
                 </div>
                 <AnnouncementExpiryField lang={lang} value={editExpiry} onChange={setEditExpiry}
-                  minimum={ann.expiresAt && editExpiry === toLocalDateTime(ann.expiresAt) ? undefined : earliestExpiry} />
+                  minimum={ann.expiresAt && editExpiry === karbalaInput(ann.expiresAt) ? undefined : earliestExpiry} />
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                   <button type="button" className="btn" onClick={() => setEditingId(null)}>
                     {lang === 'ar' ? 'إلغاء' : 'Cancel'}

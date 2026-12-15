@@ -1,3 +1,4 @@
+import { karbalaZone, karbalaDay as day } from '../lib/karbalaTime';
 import {useEffect,useRef,useState} from 'react';
 import { CalendarDays, Search, Calculator, X } from 'lucide-react';
 import type {Lang, Material, Subject, Announcement, PlatformSettings, UserProfile} from '../types';
@@ -14,11 +15,7 @@ import {LocalLibrary} from './LocalLibrary';
 import {PageGuide} from './PageGuide';
 import './desk.css';
 
-const baghdad=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'});
-function day(value:string|number){
-  const d=new Date(value);
-  return Number.isFinite(+d)?baghdad.format(d):'';
-}
+
 type Props={visible:boolean;lang:Lang;user:UserProfile;subjects:Subject[];materials:Material[];notices:Announcement[];settings:PlatformSettings;
   onOpen:(id:string,page?:number)=>void; onStudy:(stage:number,id:string)=>void;onSaved:(id:string)=>void};
 type Tab='day'|'library'|'review'|'tools';
@@ -140,7 +137,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       <input className="input desk-search" autoFocus type="search" placeholder={t('مادة، ملف، ملخص، ملاحظة أو تبليغ…','Subject, file, summary, note or notice…')} value={query} onChange={e=>setQuery(e.target.value)}/>
       <div className="desk-line">{Object.entries({all:t('الكل','All'),fav:t('المفضلة','Favorites'),read:t('سبق فتحها','Opened'),notes:t('ملاحظاتي','Notes')}).map(([k,v])=><button key={k} className="btn" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</div>
     </>:<>
-      <div className="desk-bar"><small>{sync?t('آخر تحديث للجدول','Schedule updated')+' · '+new Date(sync).toLocaleString(lang,{timeZone:'Asia/Baghdad'}):t('افتح مسار الدراسة لتحميل الجدول والأسئلة','Open Study plan to load classes and questions')}</small>
+      <div className="desk-bar"><small>{sync?t('آخر تحديث للجدول','Schedule updated')+' · '+new Date(sync).toLocaleString(lang,{timeZone:karbalaZone}):t('افتح مسار الدراسة لتحميل الجدول والأسئلة','Open Study plan to load classes and questions')}</small>
         <button className="btn" onClick={()=>study('')}>{t('مسار الدراسة','Study plan')}</button></div>
       {exams.slice(0,3).map(l=><div key={l.id} className="desk-summary">{findTimetableSubject(l,list)?name(findTimetableSubject(l,list)!):l.subject} · {l.exam_date} · {Math.round((Date.parse(l.exam_date!)-Date.parse(today))/86400000)} {t('يوم للامتحان','days until exam')}</div>)}
     </>}

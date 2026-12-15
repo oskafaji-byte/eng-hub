@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'karbala-time-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['توقيت كربلاء المقدسة', 'تُعرض المواعيد والتبليغات والمراجعات وفق توقيت كربلاء المقدسة، حتى لو كان جهازك مضبوطاً على توقيت آخر.'],
+    en: ['Karbala time', 'Schedules, notices and reviews use Karbala time, even if your device uses a different time zone.'],
+  }],
+}, {
   id: 'study-and-recovery-2026-12-15',
   date: '2026-12-15',
   features: [{
@@ -76,8 +83,8 @@ const releases = [{
     ar: ['وقت المزامنة وتغييرات المواعيد', 'يظهر وقت مزامنة المواد والتبليغات أعلى الصفحات، وفي «آخر التغييرات» داخل مسار الدراسة يظهر وقت مزامنة الجدول والموعد والقاعة قبل التعديل وبعده.'],
     en: ['Sync times and timetable changes', 'Find the materials and notices sync time above page content. Study plan’s Recent changes shows the last timetable sync and previous and current times and rooms.'],
   }, {
-    ar: ['أضف الامتحان إلى تقويمك', 'من بطاقة الامتحان في «الجدول والقاعات»، نزّل الموعد بتوقيت بغداد وافتحه في تطبيق التقويم.'],
-    en: ['Add exams to your calendar', 'From an exam card in Timetable and rooms, download the Baghdad-time event and open it in your calendar app.'],
+    ar: ['أضف الامتحان إلى تقويمك', 'من بطاقة الامتحان في «الجدول والقاعات»، نزّل الموعد بتوقيت كربلاء المقدسة وافتحه في تطبيق التقويم.'],
+    en: ['Add exams to your calendar', 'From an exam card in Timetable and rooms, download the Karbala-time event and open it in your calendar app.'],
   }],
 }, {
   id: 'online-count-2026-12-13',

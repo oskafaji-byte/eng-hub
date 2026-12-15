@@ -1,3 +1,4 @@
+import { karbalaDay } from '../lib/karbalaTime';
 import {useState} from 'react';
 import type {Lang,Material} from '../types';
 import {notesKey} from './ReaderNotes';
@@ -34,7 +35,7 @@ export function PersonalBackup({user,lang,files}:{user:string;lang:Lang;files:Ma
       const entries=Object.keys(localStorage).filter(allowed()).map(k=>[k,localStorage.getItem(k)]);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,user,entries})],{type:'application/json'}));
-      a.download='EngHub-private-'+new Date().toISOString().slice(0,10)+'.json';
+      a.download='EngHub-private-'+karbalaDay(Date.now())+'.json';
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
       setStatus(t('عدد السجلات في النسخة','Records in export')+' · '+entries.length);
     }catch{setStatus(t('تعذّر التصدير','Export failed'))}

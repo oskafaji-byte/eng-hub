@@ -1,3 +1,4 @@
+import { karbalaZone } from './lib/karbalaTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -700,7 +701,7 @@ export function App() {
   const openMaterial: Material | undefined = library.find((m) => m.id === openMaterialId);
   const readingMaterial = reading && library.find(material => material.id === reading.materialId && material.fileUrl === reading.url);
   const syncTime = lastCloudSync && Number.isFinite(lastCloudSync) && new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
+    dateStyle: 'medium', timeStyle: 'short', timeZone: karbalaZone,
   }).format(lastCloudSync);
   const syncLabel = lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices';
   const waitingForSync = lang === 'ar' ? 'بانتظار أول مزامنة' : 'Waiting for first sync';

@@ -1,3 +1,4 @@
+import { karbalaInstant } from './karbalaTime';
 type CalendarExam = {
   id: string;
   exam_date: string | null;
@@ -29,13 +30,13 @@ function foldCalendarLine(line: string) {
 
 export function examCalendarFile(exam: CalendarExam, title: string, now = new Date()) {
   if (!exam.exam_date || !/^\d{4}-\d{2}-\d{2}$/.test(exam.exam_date)) return null;
-  // Exam dates and times in the planning table are expressed in Baghdad time (UTC+03:00).
-  const asBaghdadTime = (time: string) => {
+  // Exam dates and times in the planning table are expressed in Karbala time (UTC+03:00).
+  const asKarbalaTime = (time: string) => {
     const clock = /^\d{2}:\d{2}(?::\d{2})?/.exec(time)?.[0];
-    return new Date(`${exam.exam_date}T${clock?.length === 5 ? `${clock}:00` : clock}+03:00`);
+    return karbalaInstant(`${exam.exam_date}T${clock}`);
   };
-  const start = asBaghdadTime(exam.starts_at);
-  const end = asBaghdadTime(exam.ends_at);
+  const start = asKarbalaTime(exam.starts_at);
+  const end = asKarbalaTime(exam.ends_at);
   if (!Number.isFinite(+start) || !Number.isFinite(+end) || +end <= +start) return null;
 
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eng Hub//Exam timetable//EN', 'CALSCALE:GREGORIAN',

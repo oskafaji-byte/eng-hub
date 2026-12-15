@@ -122,7 +122,7 @@ Active signed-in pages report activity every 30 seconds while visible. The onlin
 
 ## Announcement expiration and storage indicator
 
-Apply `supabase/migrations/20261206120000_announcement_expiration.sql` after the staff accounts migration and before deploying the updated frontend. The nullable `announcements.expires_at` timestamp represents a future deadline when set and open-ended visibility when null. Existing announcements remain open-ended. The editor interprets dates and times in the device's local timezone and stores them as UTC timestamps.
+Apply `supabase/migrations/20261206120000_announcement_expiration.sql` after the staff accounts migration and before deploying the updated frontend. The nullable `announcements.expires_at` timestamp represents a future deadline when set and open-ended visibility when null. Existing announcements remain open-ended. The editor interprets dates and times in Karbala time (UTC+03:00) and stores them as UTC timestamps.
 
 At the deadline, the app removes the announcement from the regular list, unread counts, and live toasts. Users with announcement management permission can still edit expired notices and reopen them. Resending preserves the existing deadline and requires an active notice. The SQL function preserves the deadline within the existing transactional resend operation. Expiration controls visibility in the app. Database read permissions stay governed by the existing announcement policies.
 
@@ -248,7 +248,7 @@ File downloads use `redirect: 'manual'` and reject non-success responses before 
 
 Apply `supabase/migrations/20261206200000_academic_planning.sql` after the existing migrations and before deploying the updated Pages app. The new announcement categories are `schedule` and `rooms`. Existing `schedule` announcements retain their type and content. Review older room notices and reclassify them individually when appropriate.
 
-In Announcements → Schedule, select the stage and add a class with its weekday, time, subject, type, room and instructor. Sunday is day 0 and Thursday is day 4. Times are campus-local in Baghdad. The database rejects overlapping times for the same stage and day. The timetable refreshes when the window regains focus and every 30 seconds while visible.
+In Announcements → Schedule, select the stage and add a class with its weekday, time, subject, type, room and instructor. Sunday is day 0 and Thursday is day 4. Times are campus-local in Karbala. The database rejects overlapping times for the same stage and day. The timetable refreshes when the window regains focus and every 30 seconds while visible.
 
 Apply `20261206213000_exam_timetable.sql` after the academic planning migration. The timetable offers a weekly overview, a daily view of the same recurring classes, and an exam calendar organized by actual date. Exam dates are restricted to Sunday through Thursday. The database checks exam overlaps for each stage and date separately from recurring classes. The Schedule and Rooms choices in the new notice form open their respective planning workspaces. The notice filter and the edit form still support those categories for existing notices.
 

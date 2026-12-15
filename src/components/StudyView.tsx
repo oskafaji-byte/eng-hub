@@ -1,3 +1,4 @@
+import { karbalaZone } from '../lib/karbalaTime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Bookmark, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -315,7 +316,7 @@ function StudyStage({
   const lessonOptions = lesson && !recent.some(item => item.id === lesson.id) ? [lesson, ...recent] : recent;
   const weekdays = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', { weekday: 'long', timeZone: 'UTC' });
   const syncDate = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
+    dateStyle: 'medium', timeStyle: 'short', timeZone: karbalaZone,
   });
   const updateDetails = (item: ReturnType<typeof studyUpdates>[number]) =>
     item.weekday === undefined ? item.details : `${weekdays.format(new Date(Date.UTC(2026, 0, 4 + item.weekday)))} · ${item.details}`;

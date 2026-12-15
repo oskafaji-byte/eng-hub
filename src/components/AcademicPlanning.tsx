@@ -1,3 +1,4 @@
+import { karbalaZone } from '../lib/karbalaTime';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarClock, CalendarDays, CalendarPlus, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -576,7 +577,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       positions.add(position);
     }
   }
-  const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'Asia/Baghdad' }).format(new Date()));
+  const today = days.en.indexOf(new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: karbalaZone }).format(new Date()));
   const subjects = new Map<string, string>();
   const lessonSubjects = new Map(lessons.map(lesson => [lesson.id, findTimetableSubject(lesson, courseSubjects)]));
   const lessonSubjectName = (lesson: Lesson) => {
@@ -702,7 +703,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         <div className="academic-heading"><span className="academic-symbol"><HeadingIcon size={26} /></span><div>
           <h2>{schedule ? exams ? label('جدول الامتحانات', 'Exam timetable') : scheduleMode === 'daily'
             ? label('الجدول اليومي', 'Daily timetable') : label('الجدول الأسبوعي', 'Weekly timetable') : label('القاعات والمقاعد', 'Rooms & seating')}</h2>
-          <p>{schedule ? label(`${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · توقيت بغداد`, `${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · Baghdad time`)
+          <p>{schedule ? label(`${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · توقيت كربلاء المقدسة`, `${dayOptions[0]?.name ?? days[lang][0]} – ${dayOptions[dayOptions.length - 1]?.name ?? days[lang][4]} · Karbala time`)
             : mayEdit ? label('تخصيص المقاعد وإدارة رموز الاستعلام', 'Assign seats and manage lookup codes')
               : label('اعرف قاعتك ومقعدك بالرمز الذي سلّمته لك الإدارة.', 'Find your room and seat with the code provided by administration.')}</p>
         </div></div>

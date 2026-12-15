@@ -1,3 +1,4 @@
+import { karbalaZone } from '../lib/karbalaTime';
 import {useState} from 'react';
 import type {Lang} from '../types';
 import {readStudyData,saveStudyData,type StudyGuide} from '../lib/study';
@@ -27,6 +28,6 @@ export function ReviewCards({guides,base,lang}:{guides:StudyGuide[];base:string;
     {reveal?<><p>{t('حسب المفتاح، وقد يخطئ','According to the potentially incorrect key')} · {g.question.choices[g.question.answer!]}</p>
       <div className="desk-line"><button className="btn" onClick={()=>rate(false)}>{t('أراجع بعد 10 دقائق','Retry in 10 min')}</button>
         <button className="btn btn-primary" onClick={()=>rate(true)}>{t('تذكّرتها','Recalled')}</button></div></>:
-      <button className="btn" onClick={()=>setReveal(true)}>{t('أظهر المفتاح','Reveal key')}</button>}</>:<p>{t('المراجعة القادمة','Next review')} · {new Date(Math.min(...cards.map(c=>history[key(c)].due))).toLocaleString(lang)}</p>}
+      <button className="btn" onClick={()=>setReveal(true)}>{t('أظهر المفتاح','Reveal key')}</button>}</>:<p>{t('المراجعة القادمة','Next review')} · {new Date(Math.min(...cards.map(c=>history[key(c)].due))).toLocaleString(lang,{timeZone:karbalaZone})}</p>}
   </details>;
 }

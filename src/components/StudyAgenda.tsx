@@ -41,7 +41,7 @@ export function StudyAgenda({base,lang,date,subjects}:{base:string;lang:Lang;dat
     }}>
       <input className="input" list="desk-subjects" placeholder={t('عنوان الجلسة أو الواجب','Session or task title')} required maxLength={120} value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/>
       <datalist id="desk-subjects">{subjects.map(s=><option key={s.id} value={timetableSubjectTitle(s,lang)}/>)}</datalist>
-      <div className="desk-line">{(['date','start','end'] as const).map((field,i)=><label key={field}>{[t('التاريخ','Date'),t('من · بغداد','From · Baghdad'),t('إلى','To')][i]}<input required className="input" type={i?'time':'date'} value={editing[field]} onChange={e=>setEditing({...editing,[field]:e.target.value})}/></label>)}</div>
+      <div className="desk-line">{(['date','start','end'] as const).map((field,i)=><label key={field}>{[t('التاريخ','Date'),t('من · كربلاء المقدسة','From · Karbala'),t('إلى','To')][i]}<input required className="input" type={i?'time':'date'} value={editing[field]} onChange={e=>setEditing({...editing,[field]:e.target.value})}/></label>)}</div>
       <button className="btn btn-primary">{t('حفظ','Save')}</button>
       <button type="button" className="btn" onClick={()=>setEditing(undefined)}>{t('إلغاء','Cancel')}</button>
     </form>}
@@ -53,7 +53,7 @@ export function StudyAgenda({base,lang,date,subjects}:{base:string;lang:Lang;dat
         <button className="btn" onClick={()=>setEditing(x)}>{t('تعديل','Edit')}</button>
         <button className="btn" onClick={()=>calendar(x)}>{t('تقويم','Calendar')}</button>
         <button className="btn" onClick={async()=>{
-          const text=x.title+' · '+x.date+' · '+x.start+' – '+x.end+t(' بتوقيت بغداد',' Baghdad time');
+          const text=x.title+' · '+x.date+' · '+x.start+' – '+x.end+t(' بتوقيت كربلاء المقدسة',' Karbala time');
           try{await navigator.clipboard.writeText(text);setMsg(t('انسخنا الموعد. الصقه في الدردشة لدعوة زملائك.','Copied. Paste in chat to invite classmates.'))}catch{setMsg(text)}
         }}>{t('نسخ الدعوة','Copy invitation')}</button>
         <button className="btn" onClick={()=>save({...x,deleted:true})}>{t('للسلة','Trash')}</button>

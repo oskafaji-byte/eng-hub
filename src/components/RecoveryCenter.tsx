@@ -1,3 +1,4 @@
+import { karbalaZone } from '../lib/karbalaTime';
 import {useRef,useState} from 'react';
 import type {AppState} from '../lib/store';
 import type {Lang,Material,MaterialDeletionResult} from '../types';
@@ -75,12 +76,12 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
     <p role="status">{status}</p>
     <h3>{t('سلة المحاضرات','Lecture trash')}</h3>
     {trash.map(m=><div key={m.id} className="desk-row">
-      <strong>{m.title}</strong><small>{new Date(trashedAt(m)).toLocaleString(lang)}</small>
+      <strong>{m.title}</strong><small>{new Date(trashedAt(m)).toLocaleString(lang,{timeZone:karbalaZone})}</small>
       <button className="btn" disabled={busy} onClick={()=>void act(m,false)}>{actions.restore}</button>
       <button className="btn" disabled={busy} onClick={()=>void act(m,true)}>{actions.purge}</button>
     </div>)}
     <details><summary>{t('آخر 100 عملية للسلة بهذا المتصفح','Last 100 trash actions on this browser')}</summary>
-      {historyFor(user).map((x,i)=><p key={i}>{actions[x.action]} · {x.title} · {new Date(x.time).toLocaleString(lang)}</p>)}
+      {historyFor(user).map((x,i)=><p key={i}>{actions[x.action]} · {x.title} · {new Date(x.time).toLocaleString(lang,{timeZone:karbalaZone})}</p>)}
     </details>
     <p>{t('الحجم المسجّل شاملاً السلة','Listed size including trash')} · {(state.materials.reduce((a,m)=>a+(m.fileSizeKb||0),0)/1024).toFixed(1)} MB</p>
     <p>{t('الفحص والنسخ يشملان الملفات المستضافة المدعومة فقط. تعذّر الفحص قد يكون بسبب قيود الخادم. النسخ يستهلك بيانات الإنترنت. احفظ المجلد بمكان خاص.','Only supported hosted files are checked or copied. Server restrictions can prevent checks. Backups use bandwidth. Keep the folder private.')}</p>

@@ -1,3 +1,4 @@
+import { karbalaZone } from './karbalaTime';
 import type { Announcement, Material, Subject } from '../types';
 import { findTimetableSubject } from './timetableSubjects';
 
@@ -72,7 +73,7 @@ export function studyReviewFlag(storageKey: string, guide: StudyGuide, saved?: S
 }
 
 const clock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit',
+  timeZone: karbalaZone, year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 

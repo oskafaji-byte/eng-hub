@@ -1,3 +1,4 @@
+import { karbalaZone } from './karbalaTime';
 import type { Lang, UserProfile } from '../types';
 import { supabase } from './supabase';
 
@@ -153,7 +154,7 @@ export function discussionError(error: unknown, lang: Lang) {
 
 export function discussionDate(value: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad',
+    dateStyle: 'medium', timeStyle: 'short', timeZone: karbalaZone,
   }).format(new Date(value));
 }
 
