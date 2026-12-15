@@ -98,7 +98,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const mode = access?.mode;
   const latest = access?.latest;
   useEffect(() => {
-    if (!latest || (!open && seen)) return;
+    if (!latest || (!open && seen) || (channel && document.visibilityState !== 'visible')) return;
     setSeen(latest);
     saveDiscussionPreference(`${deviceKey}:seen`, latest);
   }, [deviceKey, latest, open, seen]);

@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'program-chat-unread-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['عداد رسائل الدردشة', 'الرقم بجانب «الدردشة العامة» في القائمة يبيّن عدد الرسائل والردود الجديدة في القنوات غير المكتومة.'],
+    en: ['Unread chat count', 'The number beside Program chat in the menu shows new messages and replies from unmuted channels.'],
+  }],
+}, {
   id: 'subject-sync-and-compact-headers-2026-12-13',
   date: '2026-12-13',
   features: [{

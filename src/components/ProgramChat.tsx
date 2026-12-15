@@ -1,15 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Bell, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
 import type { Lang, Material, Subject, UserProfile } from '../types';
-import { discussionChannels, discussionPreference, type DiscussionChannels } from '../lib/discussions';
+import { discussionChannels, discussionPreference, saveDiscussionPreference, type DiscussionChannels } from '../lib/discussions';
+import { supabase } from '../lib/supabase';
 import { DiscussionAdmin } from './DiscussionAdmin';
 import { MaterialDiscussion } from './MaterialDiscussion';
 import { GuideDialog } from './GuideDialog';
 
 export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
-  const [result, setResult] = useState<{ viewer: string; channels: DiscussionChannels | null }>();
+  const [result, setResult] = useState<{ viewer: string; channels: DiscussionChannels | null; unread: Record<number, number> }>();
   useEffect(() => {
-    if (!viewerId) return;
+    if (!viewerId || !supabase) return;
+    const client = supabase;
     let request: AbortController | undefined;
     const refresh = async () => {
       if (document.visibilityState === 'hidden') return;
@@ -18,7 +20,24 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
       request = current;
       try {
         const channels = await discussionChannels({ id: viewerId, cloudAccount }, current.signal);
-        if (!current.signal.aborted) setResult({ viewer: viewerId, channels });
+        if (current.signal.aborted) return;
+        let unread: Record<number, number> = {};
+        if (channels?.notifications) {
+          const stages = channels.general ? [0, ...channels.stages] : channels.stages;
+          const since = Array<string | null>(7).fill(null);
+          for (const stage of stages) {
+            const key = `enghub-discussion:${viewerId}:channel:${stage}`;
+            if (discussionPreference(`${key}:mute`) === '1') continue;
+            const seen = discussionPreference(`${key}:seen`);
+            if (seen) since[stage] = seen;
+            else saveDiscussionPreference(`${key}:seen`, channels.activity[stage] ?? new Date().toISOString());
+          }
+          const count = await client.rpc('enghub_program_chat_unread', {
+            device: cloudAccount ? null : viewerId, since,
+          }).abortSignal(current.signal);
+          if (!count.error) unread = count.data ?? {};
+        }
+        if (!current.signal.aborted) setResult({ viewer: viewerId, channels, unread });
       } catch {
         // Keep the previous access state during a temporary failure.
       }
@@ -26,17 +45,28 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
     void refresh();
     const timer = window.setInterval(refresh, 15_000);
     document.addEventListener('visibilitychange', refresh);
+    let update: number | undefined;
+    const preferencesChanged = (event: Event) => {
+      if (event instanceof StorageEvent && !event.key?.startsWith(`enghub-discussion:${viewerId}:channel:`)) return;
+      window.clearTimeout(update);
+      update = window.setTimeout(refresh, 250);
+    };
+    window.addEventListener('enghub-discussion-preference', preferencesChanged);
+    window.addEventListener('storage', preferencesChanged);
     window.addEventListener('enghub-discussion-settings', refresh);
     window.addEventListener('online', refresh);
     return () => {
       request?.abort();
       window.clearInterval(timer);
+      window.clearTimeout(update);
+      window.removeEventListener('enghub-discussion-preference', preferencesChanged);
+      window.removeEventListener('storage', preferencesChanged);
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('enghub-discussion-settings', refresh);
       window.removeEventListener('online', refresh);
     };
   }, [viewerId, cloudAccount]);
-  return result?.viewer === viewerId ? result?.channels ?? null : null;
+  return result?.viewer === viewerId ? result : undefined;
 }
 
 export function ProgramChat({ viewer, channels, materials, subjects, lang, syncInfo, onOpenReference }: {
@@ -102,6 +132,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, syncI
             <dd>{label('لسؤال عن فكرة أو صفحة محددة. افتح المحاضرة وانزل إلى «نقاش المحاضرة».', 'For a question about a specific concept or page. Open the lecture and scroll to “Lecture discussion.”')}</dd>
           </dl>
           <h3>{label('النشر والرد', 'Posting and replying')}</h3>
+          <p>{label('الرقم بجانب «الدردشة العامة» يحسب الرسائل والردود الجديدة بالقنوات غير المكتومة. عند فتح القناة تُزال رسائلها من العدّاد.', 'The number beside Program chat counts new messages and replies in unmuted channels. Opening a channel clears its messages from the count.')}</p>
           <p>{label('اكتب رسالتك أسفل القناة واضغط إرسال. إذا احتجت تربط محاضرة أو ترفق صورة، افتح علامة «+» بجانب خانة الكتابة. اضغط على رسالة لقراءة ردودها، أو استخدم زر «بحث» للعثور على رسالة قديمة. داخل الردود تقدر تقتبس رسالة وتعدّل ردّك وتتفاعل معها.', 'Type a message at the bottom of the channel and send it. Select “+” beside the composer to link a lecture or attach an image if enabled. Select a message to read its replies, or use Search to find an earlier message. Within a thread, you can quote a message, edit your own reply, and react.')}</p>
           <p>{label('تظهر رسالتك فور الضغط على إرسال مع حالة الإرسال، وتتحدث الرسائل والردود تلقائيًا ما دامت القناة مفتوحة ومتّصلة بالإنترنت.', 'Your message appears as soon as you send it with its delivery status. Messages and replies update automatically while the channel is open and online.')}</p>
           <p>{label('يظهر الطالب باسم مستعار ثابت على متصفحه مثل «طالب ‎#A12BC3‎». يظهر المدير والممثل بالاسم المسجّل وصفتهما. استخدم الجرس لكتم تنبيه القناة و«إبلاغ» عند وجود إساءة. المحادثة المغلقة تبقى للقراءة.', 'Students appear under a browser pseudonym, such as “Student #A12BC3.” Administrators and representatives appear by their account name and role. Use the bell to mute a channel and “Report” to report abuse. Closed conversations remain readable.')}</p>

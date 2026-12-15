@@ -245,7 +245,9 @@ export function App() {
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
   const temporaryPassword = state.currentUser?.temporaryPassword;
-  const chat = useProgramChat(temporaryPassword ? undefined : viewerId, cloudAccount);
+  const programChat = useProgramChat(temporaryPassword ? undefined : viewerId, cloudAccount);
+  const chat = programChat?.channels;
+  const unreadChatCount = Object.values(programChat?.unread ?? {}).reduce((total, count) => total + count, 0);
   useEffect(() => {
     if (!viewerId || !studyCloudReady || temporaryPassword) return;
     const files = changedStudyPackFiles(viewerId, state.materials, state.offlineMaterialIds);
@@ -684,7 +686,7 @@ export function App() {
     },
     { id: 'planning', label: lang === 'ar' ? 'الجدول والقاعات' : 'Timetable and rooms', icon: <CalendarClock size={18} /> },
     { id: 'study', label: lang === 'ar' ? 'مسار الدراسة' : 'Study plan', icon: <GraduationCap size={18} /> },
-    ...(chat ? [{ id: 'chat' as const, label: lang === 'ar' ? 'الدردشة العامة' : 'Program chat', icon: <MessageCircle size={18} /> }] : []),
+    ...(chat ? [{ id: 'chat' as const, label: lang === 'ar' ? 'الدردشة العامة' : 'Program chat', icon: <MessageCircle size={18} />, badge: unreadChatCount || undefined }] : []),
     { id: 'offline', label: dict.offlineSaved, icon: <BookmarkCheck size={18} /> },
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
