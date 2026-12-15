@@ -64,6 +64,7 @@ import { StudyView } from './components/StudyView';
 import { ProgramChat, useProgramChat } from './components/ProgramChat';
 import { ReleaseNotes } from './components/ReleaseNotes';
 import { PageGuide } from './components/PageGuide';
+import { ContactLink } from './components/ContactLink';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
 
@@ -754,6 +755,7 @@ export function App() {
           </button>
         ))}
 
+        <ContactLink lang={lang} sidebar />
         <div className="sidebar-account">
           {state.currentUser.cloudAccount && !ordinaryUser && <ChangePassword lang={lang} username={currentUser.username} />}
           <div

@@ -5,6 +5,7 @@ import { usernameEmail } from '../lib/accountIdentity';
 import { createTransientAuthClient, getCloudAccount, supabase } from '../lib/supabase';
 import type { Lang, PlatformSettings, UserProfile, UserRole } from '../types';
 import { PageGuide } from './PageGuide';
+import { ContactLink } from './ContactLink';
 
 type SignInRole = Extract<UserRole, 'student' | 'admin' | 'chapter_representative' | 'teacher'>;
 
@@ -121,6 +122,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
               setError('');
             }}>{labels[option]}</button>
           ))}
+          <ContactLink lang={lang} />
         </div>
       </div>
     </div>

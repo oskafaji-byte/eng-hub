@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'contact-us-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['تواصل معنا', 'من القائمة الجانبية أو شاشة الدخول، افتح رسالة بريد لطلب المساعدة أو اقتراح تطوير.'],
+    en: ['Contact us', 'Open an email from the sidebar or sign-in screen to ask for help or suggest an improvement.'],
+  }],
+}, {
   id: 'program-chat-unread-2026-12-15',
   date: '2026-12-15',
   features: [{

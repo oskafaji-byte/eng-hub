@@ -13,6 +13,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       { ar: 'لشرح الأزرار، افتح «دليل الاستخدام» من الصفحة التي تعمل عليها. زر «ما الجديد؟» يعرّفك بالتحديثات.', en: 'Open “User guide” on the page you are using to learn its controls. “What’s new” lists recent changes.' },
       { ar: 'عداد «متصل» في الشريط العلوي يعرض الحسابات والمتصفحات التي سجلت نشاطًا خلال آخر ٩٠ ثانية. فتح أكثر من تبويب في المتصفح نفسه يُحسب مرة واحدة.', en: '“Online” in the top bar counts accounts and browser profiles active in the last 90 seconds. Multiple tabs in the same browser profile count once.' },
       { ar: '«آخر مزامنة للمواد والتبليغات» يعرض وقت آخر تحديث ناجح بتوقيت بغداد.', en: '“Last sync for materials and notices” shows the last successful update in Baghdad time.' },
+      { ar: 'من القائمة الجانبية، اضغط «تواصل معنا» لفتح رسالة بريد إذا عندك مشكلة أو اقتراح لتطوير البرنامج.', en: 'Choose “Contact us” in the sidebar to email us about a problem or suggest an improvement.' },
     ],
   },
   courses: {
@@ -80,6 +81,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   login: {
     title: { ar: 'دليل تسجيل الدخول', en: 'Sign-in guide' },
     steps: [
+      { ar: 'زر «تواصل معنا» في شاشة الدخول يفتح رسالة بريد لطلب المساعدة.', en: 'Choose “Contact us” on the sign-in screen to ask for help by email.' },
       { ar: 'إذا أنت طالب، اكتب رمز الدعوة الذي استلمته من الإدارة واضغط زر الدخول.', en: 'Students enter the invitation code received from the administrator and sign in.' },
       { ar: 'إذا عندك حساب إدارة أو ممثل أو أستاذ، اختر نوع حسابك وأدخل اسم المستخدم وكلمة المرور.', en: 'For an administrator, representative, or teacher account, choose your role and enter your username and password.' },
       { ar: 'إذا تعذّر الدخول، راجع نوع الحساب والبيانات المدخلة أو تواصل مع إدارة المنصة.', en: 'If you cannot sign in, check your account type and credentials or contact the platform administrator.' },
