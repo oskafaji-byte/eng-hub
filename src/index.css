@@ -184,6 +184,20 @@ button, input, select, textarea {
   align-items: center;
   gap: 8px;
 }
+.topbar .btn.display-mode {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+}
+.topbar .display-mode:hover { color: white; background: var(--primary); }
+.topbar-mobile-controls .display-mode { padding-inline: 8px; font-size: .8rem; }
+@media (max-width: 420px) {
+  .topbar-mobile-controls .btn-icon { width: 32px; min-width: 32px; padding-inline: 4px; }
+  .topbar-mobile-controls .presence-count { font-size: .68rem; }
+}
 
 .content-scroll {
   flex: 1;

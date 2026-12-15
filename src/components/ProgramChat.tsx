@@ -138,6 +138,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, syncI
           <p>{label('يظهر الطالب باسم مستعار ثابت على متصفحه مثل «طالب ‎#A12BC3‎». يظهر المدير والممثل بالاسم المسجّل وصفتهما. استخدم الجرس لكتم تنبيه القناة و«إبلاغ» عند وجود إساءة. المحادثة المغلقة تبقى للقراءة.', 'Students appear under a browser pseudonym, such as “Student #A12BC3.” Administrators and representatives appear by their account name and role. Use the bell to mute a channel and “Report” to report abuse. Closed conversations remain readable.')}</p>
         </div>
           <p>{label('من + اختر نوع المشاركة وأرسلها. أزرار مكتبة الطلاب والمقترحات ومجموعات المذاكرة تبحث بالوسم داخل القناة. اضغط الزر مرة أخرى للإلغاء. افتح المقترح واضغط «أؤيد المقترح» للتصويت أو سحبه بنفس تفاعل 👍. مجموعات المذاكرة نقاشات يراها أعضاء القناة.', 'Choose a post type under + before sending. Contributions, Suggestions and Study groups filter by channel tag. Press again to clear. Open a suggestion and toggle Upvote using the same 👍 reaction. Study group threads are visible to channel members.')}</p>
+          <p>{label('لإظهار تصنيفات المشاركات عند تفعيلها، اختر «متقدم» من الشريط الرئيسي.', 'Select Advanced in the main bar to see enabled post categories.')}</p>
       </GuideDialog>
     </header>
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}

@@ -70,6 +70,7 @@ import { trashedAt, setTrashed, recordChange, stillInTrash } from './lib/recover
 import { RecoveryCenter } from './components/RecoveryCenter';
 import { StudentPreferences } from './components/StudentPreferences';
 import {ToggleContext,ToolOptions,useOptions} from './components/ToolOptions';
+import {AdvancedMode,ModeButton,useDisplayMode} from './components/DisplayMode';
 import { ContactLink } from './components/ContactLink';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
@@ -107,7 +108,9 @@ export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const library=useMemo(()=>state.materials.filter(m=>!trashedAt(m)),[state.materials]);
   const options=useOptions();
-  const flags=options.config?.flags??{desk:true,reader:true,downloads:true,topics:true};
+  const {advanced,toggle}=useDisplayMode(state.currentUser?.id);
+  const flags=advanced ? options.config?.flags??{desk:true,reader:true,downloads:true,topics:true}
+    : {desk:false,reader:false,downloads:false,topics:false};
   const [lang, setLang] = useState<Lang>(() => {
     try {
       return localStorage.getItem('enghub_lang') === 'en' ? 'en' : 'ar';
@@ -165,6 +168,9 @@ export function App() {
     return 'courses';
   });
   const [planningSection, setPlanningSection] = useState<'schedule' | 'rooms'>('schedule');
+  useEffect(()=>{
+    if(state.currentUser && !advanced && activeTab==='study')setActiveTab('courses');
+  },[state.currentUser,advanced,activeTab]);
   const openPlanning = (section: 'schedule' | 'rooms') => {
     setPlanningSection(section);
     setActiveTab('planning');
@@ -739,10 +745,14 @@ export function App() {
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
 
-  const visibleNav = navItems.filter((n) => !n.adminOnly || state.currentUser?.role === 'admin');
+  const visibleNav = navItems.filter(n => (advanced||n.id!=='study')&&(!n.adminOnly||currentUser.role==='admin'));
+  const modeButton=<ModeButton advanced={advanced} lang={lang} onClick={()=>{
+    if(advanced&&activeTab==='study')setActiveTab('courses');
+    toggle();
+  }}/>;
 
   return (
-    <ToggleContext.Provider value={flags}><div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
+    <AdvancedMode.Provider value={advanced}><ToggleContext.Provider value={flags}><div className={`app-shell${sidebarOpen ? ' sidebar-is-open' : ''}`}
       style={{
         fontFamily: interfaceFonts[appearance.font],
         '--interface-zoom': appearance.zoom / 100,
@@ -862,6 +872,7 @@ export function App() {
               <RefreshCw size={19} />
             </button>
             {presenceLabel}
+            {modeButton}
             <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
             <PageGuide lang={lang} page="program" iconOnly />
             <button
@@ -934,6 +945,7 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
+              <div className="app-desktop-guide">{modeButton}</div>
               <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
               <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
@@ -1220,7 +1232,7 @@ export function App() {
                   settings={state.settings}
                   user={currentUser}
                   courseSubjects={state.subjects}
-                  onPrepareLesson={(lesson) => {
+                  onPrepareLesson={!advanced?undefined:(lesson) => {
                     setStudyTarget({ id: lesson.id, stage: lesson.stage });
                     setActiveTab('study');
                   }}
@@ -1231,7 +1243,7 @@ export function App() {
                 />
             )}
 
-            {activeTab === 'study' && <StudyView key={currentUser.id}
+            {advanced && activeTab === 'study' && <StudyView key={currentUser.id}
               lang={lang}
               user={currentUser}
               settings={state.settings}
@@ -1490,7 +1502,7 @@ export function App() {
           onDeleteMaterial={deleteMaterial}
         />
       )}
-    </div></ToggleContext.Provider>
+    </div></ToggleContext.Provider></AdvancedMode.Provider>
   );
 }
 

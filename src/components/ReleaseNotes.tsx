@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'display-mode-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['افتراضي ومتقدم', 'تبدأ بالأساسيات. اضغط «متقدم» في الشريط العلوي لفتح مسار الدراسة وأدوات الطالب، و«افتراضي» للرجوع. يحفظ المتصفح اختيار كل حساب.'],
+    en: ['Default and Advanced', 'Start with essentials. Choose Advanced in the top bar for Study plan and student tools, then Default to return. This browser remembers each account’s choice.'],
+  }],
+}, {
   id: 'karbala-time-2026-12-15',
   date: '2026-12-15',
   features: [{

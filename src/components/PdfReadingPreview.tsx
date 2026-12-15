@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import {AdvancedMode} from './DisplayMode';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { loadPdfLibrary } from '../lib/pdfMetadata';
 import type { Lang } from '../types';
@@ -18,6 +19,7 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [page, setPage] = useState(initialPage);
+  const advanced=useContext(AdvancedMode);
   const [draft, setDraft] = useState(String(initialPage));
   const [readyPage, setReadyPage] = useState<number>();
   const [failed, setFailed] = useState(false);
@@ -102,12 +104,12 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
       <button className="btn" type="button" disabled={page >= pdf.numPages} onClick={() => go(page + 1)}>{label('التالي', 'Next')}</button>
     </form>}
     {readyPage !== page && <p className="pdf-reading-status" role="status">{label('جارٍ تحميل الصفحة…', 'Loading page…')}</p>}
-    {pdf && <ReaderNotes key={noteId} id={noteId} page={page} go={go} lang={lang} />}
+    {advanced && pdf && <ReaderNotes key={noteId} id={noteId} page={page} go={go} lang={lang} />}
     {pdf && <ReadingAssistant key={page} lang={lang} page={page} pdf={pdf}/>}
     <div ref={viewer} className="pdf-reading-scroll" aria-busy={readyPage !== page} tabIndex={0} aria-label={title}>
       <div className="desk-sheet">
         <div className="desk-canvas" ref={surface} hidden={readyPage !== page} />
-        {readyPage===page && <PageMarker key={page} id={noteId+':highlight:'+page} lang={lang}/>}
+        {advanced && readyPage===page && <PageMarker key={page} id={noteId+':highlight:'+page} lang={lang}/>}
       </div>
     </div>
   </div>;
