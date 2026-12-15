@@ -64,6 +64,7 @@ import { StudyView } from './components/StudyView';
 import { ProgramChat, useProgramChat } from './components/ProgramChat';
 import { ReleaseNotes } from './components/ReleaseNotes';
 import { PageGuide } from './components/PageGuide';
+import { StudentDesk } from './components/StudentDesk';
 import { ContactLink } from './components/ContactLink';
 
 type Tab = 'courses' | 'planning' | 'announcements' | 'offline' | 'admin' | 'study' | 'chat';
@@ -1043,6 +1044,11 @@ export function App() {
                 <PageGuide lang={lang} page={activeTab} />
               </div>}
             </div>}
+            <StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
+              subjects={state.subjects} materials={state.materials} notices={activeAnnouncements} settings={state.settings}
+              onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
+              onStudy={(stage,id)=>{setStudyTarget({id,stage});setActiveTab('study')}}
+              onSaved={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>

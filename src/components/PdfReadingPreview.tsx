@@ -3,7 +3,10 @@ import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { loadPdfLibrary } from '../lib/pdfMetadata';
 import type { Lang } from '../types';
 
-export function PdfReadingPreview({ url, title, initialPage, lang, onRead, onDocument }: {
+import { ReaderNotes } from './ReaderNotes';
+import { PageMarker } from './PageMarker';
+export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRead, onDocument }: {
+  noteId: string;
   url: string;
   title: string;
   initialPage: number;
@@ -98,8 +101,12 @@ export function PdfReadingPreview({ url, title, initialPage, lang, onRead, onDoc
       <button className="btn" type="button" disabled={page >= pdf.numPages} onClick={() => go(page + 1)}>{label('التالي', 'Next')}</button>
     </form>}
     {readyPage !== page && <p className="pdf-reading-status" role="status">{label('جارٍ تحميل الصفحة…', 'Loading page…')}</p>}
+    {pdf && <ReaderNotes key={noteId} id={noteId} page={page} go={go} lang={lang} />}
     <div ref={viewer} className="pdf-reading-scroll" aria-busy={readyPage !== page} tabIndex={0} aria-label={title}>
-      <div ref={surface} hidden={readyPage !== page} />
+      <div className="desk-sheet">
+        <div className="desk-canvas" ref={surface} hidden={readyPage !== page} />
+        {readyPage===page && <PageMarker key={page} id={noteId+':highlight:'+page} lang={lang}/>}
+      </div>
     </div>
   </div>;
 }

@@ -17,6 +17,7 @@ import { t } from '../i18n';
 import { MaterialDiscussion } from './MaterialDiscussion';
 import { PageGuide } from './PageGuide';
 import { PdfReadingPreview } from './PdfReadingPreview';
+import { notesKey } from './ReaderNotes';
 import { askMaterialAiTutor, generateMaterialAiSummary } from '../lib/ai';
 import { readRememberedJob, readSummaryJob, rememberSummaryJob, startSummaryJob } from '../lib/aiSummaryJobs';
 import { getOfflineCachedBlobUrl } from '../lib/offlineCache';
@@ -685,6 +686,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
           ) : material.fileType === 'pdf' ? (
             <div>
               <PdfReadingPreview key={JSON.stringify([resolvedFileUrl, startPage])} url={resolvedFileUrl} title={material.title}
+                noteId={notesKey(currentUser.id, material.id, material.fileUrl)}
                 initialPage={startPage} lang={lang} onRead={recordPage} onDocument={recordPdfDocument} />
               <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <small style={{ color: 'var(--text-muted)' }}>

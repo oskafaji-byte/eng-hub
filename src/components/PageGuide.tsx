@@ -2,11 +2,26 @@ import type { Lang } from '../types';
 import { GuideDialog } from './GuideDialog';
 
 type Localized = { ar: string; en: string };
-type GuidePage = 'program' | 'courses' | 'schedule' | 'rooms' | 'announcements' | 'offline' | 'admin' | 'lecture' | 'login' | 'password' | 'chat';
+type GuidePage = 'program' | 'courses' | 'schedule' | 'rooms' | 'announcements' | 'offline' | 'admin' | 'lecture' | 'login' | 'password' | 'chat' | 'desk';
 const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
+  desk: {
+    title: {ar:'دليل أدوات الطالب',en:'Student tools guide'},
+    steps:[
+      {ar:'فعّل «المقارنة دون إنترنت فقط» لمنع تحميل ملفات المقارنة من الشبكة. اختر المرحلة والمادة ثم صدّر ملاحظاتها كملف نصي خاص. اختيار كل المواد يصدّر ملاحظات المرحلة كلها بصرف النظر عن عبارة البحث. التظليل غير مشمول.',en:'Enable Compare offline only to prevent network downloads for comparisons. Select a stage and subject to export private notes as text. All subjects exports the entire stage regardless of the search phrase. Highlights are excluded.'},
+      {ar:'في البحث والمفضلة، افتح بحث داخل PDF. اكتب عبارة واضغط بحث لفحص النص في الملفات المحفوظة أوفلاين فقط، ثم اضغط نتيجة لفتح الصفحة. الصور غير مشمولة. للمقارنة اختر ملفين من القائمتين، وقد يحتاج فتحهما للإنترنت.',en:'In Search & favorites expand PDF search. Enter a phrase and search text in offline PDFs only, then open a matching page. Images are excluded. Pick two files to compare them, which may require internet.'},
+      {ar:'من حقيبة الامتحان افتح المراجعة المتباعدة للأسئلة ذات المفتاح. حاول الإجابة ثم أظهر المفتاح. اختر إعادة بعد عشر دقائق أو «تذكّرتها» لتتباعد المراجعات إلى يوم و٣ و٧ و١٤ و٣٠ يوماً. المؤشر تقييم ذاتي وليس درجة.',en:'In Exam pack expand Spaced review for keyed questions. Try answering, reveal the key and retry in ten minutes or choose Recalled for intervals of 1, 3, 7, 14 and 30 days. Progress is self-assessed, not a grade.'},
+      {ar:'ابحث بالعربية أو الإنكليزية في القاموس المصغّر بأدوات الطالب. للمدير قسم إدارة التخزين يعرض مجموع أحجام الملفات المسجلة والروابط المتكررة وتقدير تخزين الموقع في هذا المتصفح فقط.',en:'Search the mini glossary in English or Arabic in Student tools. Admins can see listed file sizes, duplicate URLs and estimated local browser storage for this site.'},
+      {ar:'في «يومي» اختر المرحلة وتاريخ الغياب بتوقيت بغداد. ستجد الملفات المضافة والتبليغات التي ما زالت سارية وحصص اليوم وفق الجدول الحالي، وليس نسخة تاريخية منه. افتح «مسار الدراسة» لتحديث الجدول والأسئلة ثم ارجع إلى «يومي».',en:'In My day select a stage and a date in Baghdad time. View files added that day, still-active notices and classes based on the current timetable. Open Study plan to refresh the timetable and exercises, then return.'},
+      {ar:'اضغط Ctrl+K أو ⌘K للبحث في أسماء المواد والملفات والوصف والوسوم والملخصات والملاحظات. اختر كل المواد والكل للبحث في التبليغات أيضاً. اضغط النجمة للمفضلة أو رقم الصفحة لفتح الملاحظة.',en:'Press Ctrl+K or ⌘K to search subject names, file titles, descriptions, tags, summaries and notes. Select All subjects and All to include notices. Star a file or click a page note to open it.'},
+      {ar:'في «حقيبة الامتحان» اختر المادة ووقت المراجعة. دفتر أخطائي يعرض الإجابات المختلفة عن المفتاح اليدوي أو المولّد، وقد يكون المفتاح خاطئاً. اضغط السؤال لفتح حصته. راجع الحجم قبل حفظ الملفات، وتأكد من العدد المحفوظ. الروابط الخارجية مستثناة.',en:'In Exam pack select a subject and time budget. Mistakes lists differences from a manual or generated key that may itself be incorrect. Click a question to open its class. Check size before saving files and verify the saved count. External links are excluded.'},
+      {ar:'داخل قارئ PDF افتح «ملاحظاتي وعلاماتي». اكتب ملاحظة أو ميّز الصفحة بنجمة أو لون. لاسترجاع ملاحظة محذوفة افتح السلة في نفس القائمة. الملاحظات والمفضلة محلية لهذا الحساب وقد تفقدها بمسح بيانات المتصفح.',en:'In the PDF reader expand Notes & bookmarks. Add a note, star or color. Restore deleted notes from Trash in the same list. Notes and favorites are per account on this browser and can be lost if browser data is cleared.'},
+      {ar:'في أدوات الطالب اضغط مدة لبدء المؤقت. للمعدل أدخل كل درجة ووحداتها، أو معدل كل فصل ومجموع وحداته بنفس المقياس. للنجاح أدخل النقاط المكتسبة والهدف والمتاح. للغياب أدخل ساعات الغياب والمجموع. للتحويل اختر الوحدات وأدخل القيمة. الحاسبات مؤقتة وتقديرية.',en:'In Student tools pick a duration to start a timer. Enter grades and credits or term averages and total credits on one scale. For passing enter earned, target and available points. Enter missed and total hours for absence. Select conversion units and enter a value. Calculations are temporary estimates.'}
+    ]
+  },
   program: {
     title: { ar: 'دليل البرنامج المختصر', en: 'Quick program guide' },
     steps: [
+      {ar:'من المحاضرات والمواد افتح «يومي» و«حقيبة الامتحان» وأدوات الطالب. اضغط Ctrl+K للبحث. داخل كل أداة دليل مفصل.',en:'From Lectures & Subjects open My day, Exam pack and Student tools. Press Ctrl+K for search. Open the guide inside for details.'},
       { ar: 'ابدأ من «المحاضرات والمواد». اختر مرحلتك والمادة، ثم افتح المحاضرة. احفظ ما تحتاجه لتجده في «المحفوظة أوفلاين».', en: 'Start in “Lectures & Subjects.” Pick your stage and subject, then open a lecture. Save files you need in “Saved Offline.”' },
       { ar: 'راجع المواعيد في «الجدول والقاعات»، والرسائل المهمة في «التبليغات الرسمية».', en: 'Check class times in “Timetable and rooms” and important notices in “Announcements.”' },
       { ar: 'استخدم «مسار الدراسة» لمراجعة أسئلة الحصة. إذا ظهرت «الدردشة العامة»، تگدر تسأل زملاءك في القناة المناسبة.', en: 'Use “Study plan” to review class questions. If “Program chat” is available, ask classmates in the relevant channel.' },
@@ -19,6 +34,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   courses: {
     title: { ar: 'دليل المحاضرات والمواد', en: 'Lectures and subjects guide' },
     steps: [
+      {ar:'اختر «يومي» لمراجعة يوم الغياب، «البحث والمفضلة» لتمييز الملفات، «حقيبة الامتحان» لحفظ ملفات مادة، أو «أدوات الطالب» للحاسبات والمؤقت. افتح دليل الاستخدام داخلها للخطوات.',en:'Choose My day to review absences, Search & favorites to star files, Exam pack to save subject files, or Student tools for calculators and a timer. Open the guide inside for steps.'},
       { ar: 'اختر المرحلة والفصل، أو استخدم البحث للعثور على مادة أو محاضرة.', en: 'Select a stage and semester, or search for a subject or lecture.' },
       { ar: 'اضغط بطاقة المادة لتشوف ملفاتها. استخدم «البحث والفلاتر» داخل المادة لتصفية المحاضرات حسب النوع.', en: 'Open a subject card to view its files. Use “Search and filters” within the subject to filter lectures by category.' },
       { ar: 'افتح المحاضرة للقراءة أو الحفظ أو سؤال المساعد عنها. غيّر عرض البطاقات من زر العرض إذا تحتاج تفاصيل أكثر.', en: 'Open a lecture to read it, save it, or ask the AI about it. Use the view button when you want more card details.' },
@@ -72,6 +88,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   lecture: {
     title: { ar: 'دليل عارض المحاضرة', en: 'Lecture viewer guide' },
     steps: [
+      {ar:'داخل قارئ PDF اختر لوناً واسحب فوق الجزء المهم، ثم اضغط «إنهاء التظليل» للتمرير أو «تراجع» لإزالة آخر تظليل. من «ملاحظاتي وعلاماتي» اكتب ملاحظة أو ضع نجمة للصفحة. استرجع المحذوف من السلة بنفس القائمة. تُحفظ محلياً دون تغيير الملف الأصلي.',en:'In the PDF reader choose a color and drag over a passage. Finish highlighting to scroll, or Undo the last mark. In Notes & bookmarks write a note, star a page or restore a deleted note from Trash. Changes stay local and leave the original intact.'},
       { ar: 'اعرض الملف هنا أو افتحه خارجيًا. لقراءته لاحقًا من نفس الجهاز، اختر «حفظ أوفلاين».', en: 'View the file here or open it externally. Choose “Save Offline” to read it later on this device.' },
       { ar: 'استخدم «السابق» و«التالي»، أو اكتب رقم الصفحة واضغط «انتقال». عارض PDF داخل البرنامج يحفظ آخر صفحة فتگدر ترجع إلها من «كمّل من وين وقفت» على نفس المتصفح.', en: 'Use “Previous” and “Next,” or enter a page number and select “Go.” The in-app PDF viewer remembers your last page for “Continue reading” in this browser.' },
       { ar: 'اقرأ الملخص إذا متوفر. اكتب سؤالك عن المحاضرة واضغط «اسأل AI» إذا كان المساعد متاحًا.', en: 'Read the summary when available. Type a lecture question and choose “Ask AI” when the tutor is available.' },

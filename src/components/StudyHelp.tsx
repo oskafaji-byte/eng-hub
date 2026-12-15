@@ -6,6 +6,7 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help">
         <section>
           <h3>{label('المراجعة الشخصية', 'Personal review')}</h3>
+          <p>{label('بعد تحديث الجدول، افتح «يومي» في المحاضرات والمواد لعرض الحصص المحفوظة، أو «حقيبة الامتحان» لمراجعة الأسئلة التي اختلفت إجاباتك فيها عن المفتاح وحفظ ملفات المادة.', 'After syncing, open My day in Lectures & Subjects for saved classes or Exam pack to review answers differing from the key and save subject files.')}</p>
           <ol>
             <li>{label('استخدم القائمة بجانب «اختر الحصة»، أو افتح الحصة من زر «تهيّأ للحصة» في الجدول. تجد «ملف الحصة» بجانب عنوان «أسئلة الحصة».', 'Use the selector beside “Choose a class,” or use “Prepare for class” in the timetable. The class file is next to “Class questions.”')}</li>
             <li>{label('الحصة المرتبطة بمادة تعرض اسمها الحالي كما يظهر في «المحاضرات والمواد»، ويظل ملف الحصة مرتبطًا بها بعد تغيير الاسم.', 'A class linked to a subject shows its current name from Lectures & Subjects. Its class file stays linked after renaming.')}</li>

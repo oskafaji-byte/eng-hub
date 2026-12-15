@@ -4,6 +4,19 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'student-desk-2026-12-15',
+  date: '2026-12-15',
+  features: [{
+    ar: ['قراءة ومراجعة', 'ظلّل صفحات PDF، قارن ملفين وابحث داخل الملفات المحفوظة من البحث والمفضلة. افتح المراجعة المتباعدة في حقيبة الامتحان والقاموس وإحصاءات التخزين للمدير في أدوات الطالب.'],
+    en: ['Reading and review', 'Highlight PDFs, compare files and search saved PDFs in Search & favorites. Find spaced review in Exam pack and a glossary and admin storage overview in Student tools.'],
+  },{
+    ar: ['يومي وحقيبة الامتحان', 'من المحاضرات والمواد، راجع يوم غيابك واحفظ ملفات المادة وراجع أخطاءك. استخدم أدوات الطالب للمعدل والغياب والتحويل والمؤقت.'],
+    en: ['My day and Exam pack', 'In Lectures & Subjects review missed days, save course files and revisit mistakes. Find calculators, conversions and a timer in Student tools.'],
+  },{
+    ar: ['ملاحظات الصفحات والمفضلة', 'افتح ملاحظاتي وعلاماتي داخل قارئ PDF. استخدم Ctrl+K للبحث وتصدير ملاحظاتك وتفعيل المقارنة دون إنترنت وتمييز المفضلة بنجمة.'],
+    en: ['Page notes and favorites', 'Open Notes & bookmarks in the PDF reader. Use Ctrl+K to search, export notes, compare offline and star favorites.'],
+  }],
+}, {
   id: 'contact-us-2026-12-15',
   date: '2026-12-15',
   features: [{
