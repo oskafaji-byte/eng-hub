@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'security-alerts-2026-12-16',
+  date: '2026-12-16',
+  features: [{
+    ar: ['تنبيهات الإدارة', 'من إدارة المنصة افتح «الأمان والتنبيهات» لمراجعة تغييرات الإعدادات والحذف غير المعتاد.'],
+    en: ['Admin alerts', 'Open Security & alerts in Admin to review settings changes and unusual deletions.'],
+  }],
+},{
   id: 'compact-guides-2026-12-16',
   date: '2026-12-16',
   features: [{

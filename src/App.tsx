@@ -1,3 +1,4 @@
+import {SecurityAlerts} from './components/SecurityAlerts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -1089,6 +1090,8 @@ export function App() {
             <button type="button" className="btn btn-primary" autoFocus onClick={()=>deletion.finish(false)}>{lang==='ar'?'تراجع عن الحذف':'Undo deletion'}</button>
           </dialog>}
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword &&
+              <SecurityAlerts key={currentUser.id} account={currentUser.id} lang={lang} admin={activeTab==='admin'} openAdmin={()=>navigate('admin')}/>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
             {flags.desk&&<StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
