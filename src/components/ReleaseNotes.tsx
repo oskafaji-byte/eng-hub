@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'admin-verification-2026-12-16',
+  date: '2026-12-16',
+  features: [{
+    ar: ['حماية حساب المدير', 'افتح إدارة المنصة لربط تطبيق المصادقة ومراجعة تنبيهات طلبات الإدارة المرفوضة في «الأمان والتنبيهات».'],
+    en: ['Admin protection', 'Open Admin to link your authenticator and review repeated request denials in Security & alerts.'],
+  }],
+},{
   id: 'security-alerts-2026-12-16',
   date: '2026-12-16',
   features: [{

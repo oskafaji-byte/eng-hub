@@ -186,6 +186,12 @@ export class SubjectWriteError extends Error {
   }
 }
 
+async function adminSessionHeaders() {
+  const session = (await supabase?.auth.getSession())?.data.session;
+  if (!session) throw new Error('Sign-in required');
+  return { 'X-EngHub-Session': session.access_token };
+}
+
 async function writeSubject(
   action: 'add' | 'edit' | 'delete',
   id: string,
@@ -195,7 +201,7 @@ async function writeSubject(
   if (!supabase) return;
   const response = await fetch('/api/subjects', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
+    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
     body: JSON.stringify({ action, id, details }),
     signal: AbortSignal.timeout(15000),
   });
@@ -371,7 +377,7 @@ async function directR2Request(method: 'POST' | 'DELETE', data: object, passphra
   if (!passphrase) throw new LargeFilePassphraseError('Large file upload passphrase required.');
   const response = await fetch(directUploadPath, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(30000),
   });
@@ -465,7 +471,7 @@ export async function cloudSaveMaterialOrder(subjectId: string, order: MaterialO
   if (!supabase) return;
   const response = await fetch('/api/material-order', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
     body: JSON.stringify({ subjectId, ...order }),
     signal: AbortSignal.timeout(15000),
   });

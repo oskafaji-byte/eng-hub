@@ -1,3 +1,5 @@
+import {AdminMfa} from './components/AdminMfa';
+import {sessionLevel} from './lib/sessionLevel';
 import {SecurityAlerts} from './components/SecurityAlerts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -106,6 +108,7 @@ export function App() {
     document.body.style.fontFamily = interfaceFonts[appearance.font];
     try { localStorage.setItem('enghub_appearance', JSON.stringify(appearance)); } catch { /* Storage can be unavailable. */ }
   }, [appearance]);
+  const [mfa,setMfa]=useState<{pending:boolean;factors:{id:string;name:string}[]}>({pending:false,factors:[]});
   const [state, setState] = useState<AppState>(() => loadState());
   const library=useMemo(()=>state.materials.filter(m=>!trashedAt(m)),[state.materials]);
   const options=useOptions();
@@ -245,8 +248,12 @@ export function App() {
   useEffect(() => {
     if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const account = getCloudAccount(session?.user);
+      const factors = account?.role==='admin' ? (session?.user.factors??[]).filter(f=>f.factor_type==='totp'&&f.status==='verified').map(f=>({id:f.id,name:f.friendly_name||'TOTP'})) : [];
+      const pending = factors.length>0 && sessionLevel(session?.access_token||'')!=='aal2';
+      setMfa({pending,factors});
       setState((prev) => {
-        const account = getCloudAccount(session?.user);
+        if(pending)return {...prev,currentUser:null};
         if (account) return { ...prev, currentUser: account };
         return prev.currentUser && prev.currentUser.role !== 'student' ? { ...prev, currentUser: null } : prev;
       });
@@ -664,7 +671,7 @@ export function App() {
   };
 
   const logout = async () => {
-    if (state.currentUser?.cloudAccount && supabase) {
+    if ((mfa.pending || state.currentUser?.cloudAccount) && supabase) {
       try {
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) throw error;
@@ -681,6 +688,7 @@ export function App() {
     setState((prev) => ({ ...prev, currentUser: null }));
   };
 
+  if (mfa.pending) return <AdminMfa lang={lang} factors={mfa.factors} logout={logout}/>;
   if (!state.currentUser) {
     return (
       <AuthGate
@@ -1334,6 +1342,7 @@ export function App() {
             )}
 
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
               restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}

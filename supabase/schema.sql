@@ -104,7 +104,7 @@ alter table public.announcements enable row level security;
 
 -- القراءة والكتابة عبر بوابة رمز الدعوة (بدون تسجيل دخول Supabase Auth)
 create policy "Public read settings" on public.platform_settings for select using (true);
-create policy "Public write settings" on public.platform_settings for all using (true) with check (true);
+-- Administrative writes are granted by the admin security migration.
 
 create policy "Public read invite_codes" on public.invite_codes for select using (true);
 create policy "Public write invite_codes" on public.invite_codes for all using (true) with check (true);
@@ -112,7 +112,7 @@ create policy "Public write invite_codes" on public.invite_codes for all using (
 create policy "Public read subjects" on public.subjects for select using (true);
 
 create policy "Public read materials" on public.materials for select using (true);
-create policy "Public write materials" on public.materials for all using (true) with check (true);
+-- Administrative writes are granted by the admin security migration.
 
 create policy "Public read comments" on public.comments for select using (true);
 create policy "Public write comments" on public.comments for all using (true) with check (true);
@@ -152,21 +152,7 @@ begin
       using (bucket_id = 'materials');
   end if;
 
-  if not exists (
-    select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Public upload materials bucket'
-  ) then
-    create policy "Public upload materials bucket"
-      on storage.objects for insert
-      with check (bucket_id = 'materials');
-  end if;
 
-  if not exists (
-    select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Public delete materials bucket'
-  ) then
-    create policy "Public delete materials bucket"
-      on storage.objects for delete
-      using (bucket_id = 'materials');
-  end if;
 end $$;
 create or replace function public.delete_empty_subject(target_id uuid)
 returns void

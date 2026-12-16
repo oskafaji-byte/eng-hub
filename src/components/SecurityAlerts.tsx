@@ -53,7 +53,7 @@ export function SecurityAlerts({lang,account,admin,openAdmin}:{lang:Lang;account
     {state==='ready'&&!alerts.length&&<p>{t('ماكو مؤشرات مطابقة ضمن العمليات المعروضة.','No matching indicators in this sample.')}</p>}
     {!!alerts.length&&<p>{t('إذا ما تعرف العملية، احتفظ برقمها ووقتها، راجع سجل الإدارة، وألغِ جلسات الحساب المتأثر وغيّر كلمة مروره من جهاز موثوق.','For unexpected changes, preserve the event number and time, check admin activity, revoke affected sessions and change the password from a trusted device.')}</p>}
     {alerts.map(({row,count,kind})=><div key={row.entry} className="desk-row" style={{overflowWrap:'anywhere'}}>
-      <strong>{row.entry>seen?'● ':''}{kind==='burst'?t('حذف متكرر خلال ٥ دقائق','Deletes within 5 minutes')+' · '+count:kind==='subject'?t('حذف مادة','Subject deleted'):t('تغيير إعدادات','Settings change')}</strong>
+      <strong>{row.entry>seen?'● ':''}{kind==='denied'?t('٥ طلبات إدارة مرفوضة خلال دقيقة','5 denied admin requests within a minute'):kind==='burst'?t('حذف متكرر خلال ٥ دقائق','Deletes within 5 minutes')+' · '+count:kind==='subject'?t('حذف مادة','Subject deleted'):t('تغيير إعدادات','Settings change')}</strong>
       <time>{new Date(row.happened_at).toLocaleString(lang,{timeZone:karbalaZone})}</time>
       <small>#{row.entry} · {row.area} · {row.action} · {t('السجل','Record')} {row.record_id||'—'} · {t('الحساب','Account')} {row.actor||t('غير محدد','Unknown')}</small>
     </div>)}

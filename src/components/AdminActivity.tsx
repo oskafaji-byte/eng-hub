@@ -40,7 +40,7 @@ export function AdminActivity({lang}:{lang:Lang}){
     </div>
     <p role="status">{loading?'…':status}</p>
     {rows.map(row=><div className="desk-row" key={row.entry}>
-      <strong>{row.area} · {row.action==='INSERT'?t('إضافة','Added'):row.action==='UPDATE'?t('تعديل','Updated'):t('حذف','Deleted')}</strong>
+      <strong>{row.area} · {row.action==='DENIED_BURST'?t('طلبات مرفوضة','Denied requests'):row.action==='INSERT'?t('إضافة','Added'):row.action==='UPDATE'?t('تعديل','Updated'):t('حذف','Deleted')}</strong>
       <time>{new Date(row.happened_at).toLocaleString(lang,{timeZone:karbalaZone})}</time>
       <small style={{overflowWrap:'anywhere'}}>{t('السجل','Record')} {row.record_id||'—'} · {t('الحساب','Account')} {row.actor||t('غير محدد','Unspecified')}</small>
     </div>)}
