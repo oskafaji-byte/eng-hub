@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'backup-check-2026-12-16',
+  date: '2026-12-16',
+  features: [{
+    ar: ['التحقق من نسخ المحاضرات', 'من الإدارة ← حماية الملفات وصحة المنصة، افحص النسخ الجديدة محلياً لمعرفة الملفات المفقودة والمتغيّرة. تجد تعليمات نسخ قاعدة البيانات في دليل الإدارة.'],
+    en: ['Lecture backup verification', 'Under Admin → File recovery & health, check new backups locally for missing or changed files. The Admin guide also covers database backups.'],
+  }],
+}, {
   id: 'display-mode-2026-12-15',
   date: '2026-12-15',
   features: [{

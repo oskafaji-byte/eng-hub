@@ -2,6 +2,10 @@
 node_modules/
 
 # Build output
+*.dump
+*.dump.sha256
+*.dump.partial
+EngHub-private/
 dist/
 *.tsbuildinfo
 

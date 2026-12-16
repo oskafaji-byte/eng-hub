@@ -3,9 +3,10 @@ import {useRef,useState} from 'react';
 import type {AppState} from '../lib/store';
 import type {Lang,Material,MaterialDeletionResult} from '../types';
 import {historyFor,trashedAt} from '../lib/recovery';
+import {describePart,verifyParts,type BackupIndex} from '../lib/backupCheck';
 
 type Action=(id:string)=>Promise<MaterialDeletionResult>;
-type Directory={getFileHandle:(name:string,options:{create:boolean})=>Promise<{createWritable:()=>Promise<WritableStream>}>};
+type Directory={keys:()=>AsyncIterable<string>;getFileHandle:(name:string,options?:{create:boolean})=>Promise<{getFile:()=>Promise<File>;createWritable:()=>Promise<WritableStream>}>};
 const pick=(window as Window & {showDirectoryPicker?:(options:{mode:string})=>Promise<Directory>}).showDirectoryPicker;
 function trusted(m:Material){
   try{
@@ -20,7 +21,39 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [issues,setIssues]=useState<string[]>([]);
+  const [archives,setArchives]=useState<{folder:Directory;names:string[]}>();
   const abort=useRef<AbortController|null>(null);
+  async function choose(){
+    if(!pick)return;
+    setArchives(undefined);setIssues([]);setBusy(true);setStatus('');
+    try{
+      const folder=await pick.call(window,{mode:'read'});
+      const names:string[]=[];
+      for await(const name of folder.keys())if(/^[a-f0-9-]{36}-check\.json$/.test(name))names.push(name);
+      if(!names.length)setStatus(t('لا يوجد ملف تحقق. اختر مجلد نسخة جديدة.','No verification file. Select a newer backup folder.'));
+      else setArchives({folder,names});
+    }catch{setStatus(t('لم يتم اختيار مجلد قابل للقراءة','No readable folder selected'))}
+    finally{setBusy(false)}
+  }
+  async function check(name:string){
+    if(!archives)return;
+    const controller=new AbortController();
+    abort.current=controller;
+    setBusy(true);setIssues([]);setStatus('');
+    try{
+      const read=async (file:string)=>(await archives.folder.getFileHandle(file)).getFile();
+      const manifest=await read(name);
+      if(manifest.size>32*1024*1024)throw Error();
+      const index:BackupIndex=JSON.parse(await manifest.text());
+      const result=await verifyParts(index,name.slice(0,36),read,controller.signal,(n,total)=>setStatus(n+' / '+total));
+      const bad=result.missing.length+result.changed.length;
+      setIssues([...result.missing.map(n=>t('مفقود أو غير مقروء','Missing or unreadable')+' · '+n),...result.changed.map(n=>t('متغيّر','Changed')+' · '+n)]);
+      setStatus((index.stopped||index.failed||bad?t('نسخة ناقصة أو متغيّرة','Incomplete or changed backup'):t('تطابق محتوى الملفات المفحوصة','Checked files match'))+
+        ' · '+t('مطابق مع الفهرس','Matching including catalog')+' '+(index.parts.length-bad)+' / '+index.parts.length+
+        ' · '+t('مستثنى أثناء النسخ','Skipped during backup')+' '+index.skipped+' · '+t('تعذّر نسخه','Not copied')+' '+index.failed);
+    }catch{setStatus(controller.signal.aborted?t('توقف الفحص','Verification stopped'):t('تعذّر قراءة ملف التحقق','Cannot read verification file'))}
+    finally{setBusy(false);abort.current=null}
+  }
   const trash=state.materials.filter(trashedAt);
   const actions={trash:t('نقل للسلة','Trashed'),restore:t('استرجاع','Restored'),purge:t('حذف نهائي','Deleted permanently')};
   async function act(m:Material,permanent:boolean){
@@ -43,6 +76,7 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
     setBusy(true);setIssues([]);setStatus('');
     const failures:string[]=[];
     const token=crypto.randomUUID();
+    const parts:BackupIndex['parts']=[];
     let ok=0,skipped=0;
     try{
       const folder=backup&&pick?await pick.call(window,{mode:'readwrite'}):null;
@@ -50,6 +84,7 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
         if(!folder)return;
         const handle=await folder.getFileHandle(token+'-'+name,{create:true});
         await body.pipeTo(await handle.createWritable(),{signal:controller.signal});
+        parts.push(await describePart(token+'-'+name,await handle.getFile(),controller.signal));
       }
       if(folder)await write('catalog.json',catalog().stream());
       for(const m of state.materials){
@@ -66,6 +101,13 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
           ok++;
         }catch{if(!controller.signal.aborted)failures.push(m.title)}
         setStatus((ok+skipped+failures.length)+' / '+state.materials.length);
+      }
+      if(folder){
+        const index:BackupIndex={format:'enghub-files-1',parts,failed:failures.length,skipped,stopped:controller.signal.aborted,total:state.materials.length};
+        const name=token+'-check.json';
+        const handle=await folder.getFileHandle(name,{create:true});
+        await new Blob([JSON.stringify(index)]).stream().pipeTo(await handle.createWritable());
+        setArchives({folder,names:[name]});
       }
       setIssues(failures);
       setStatus((controller.signal.aborted?t('توقف','Stopped'):t('اكتمل','Finished'))+' · '+t('نجح','OK')+' '+ok+' · '+t('تعذّر','Failed')+' '+failures.length+' · '+t('مستثنى','Skipped')+' '+skipped);
@@ -89,8 +131,10 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
       <button className="btn" disabled={busy} onClick={()=>void scan(false)}>{t('فحص الملفات','Check files')}</button>
       <button className="btn" onClick={exportCatalog}>{t('تنزيل الفهرس','Download catalog')}</button>
       {pick&&<button className="btn" disabled={busy} onClick={()=>void scan(true)}>{t('نسخ الفهرس والملفات لمجلد','Back up catalog and files to folder')}</button>}
+      {pick&&<button className="btn" disabled={busy} onClick={()=>void choose()}>{t('فحص نسخة محلية','Verify local backup')}</button>}
       {busy&&abort.current&&<button className="btn" onClick={()=>abort.current?.abort()}>{t('إيقاف','Stop')}</button>}
     </div>
-    {issues.map((title,i)=><p key={i}>{title}</p>)}
+    {archives&&<div className="desk-line">{archives.names.map(name=><button className="btn" disabled={busy} key={name} onClick={()=>void check(name)}>{t('تحقق من النسخة','Check backup')} · {name.slice(0,8)}</button>)}</div>}
+    {issues.map((title,i)=><p key={i} style={{overflowWrap:'anywhere'}}>{title}</p>)}
   </details>
 }
