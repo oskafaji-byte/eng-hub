@@ -1,0 +1,48 @@
+import {useState} from 'react';
+import {usageToday} from '../lib/usage';
+import {karbalaZone} from '../lib/karbalaTime';
+import {supabase} from '../lib/supabase';
+import type {Lang} from '../types';
+
+type Row={entry:number;area:string;action:string;actor:string|null;record_id:string|null;happened_at:string};
+export function AdminActivity({lang}:{lang:Lang}){
+  const t=(a:string,b:string)=>lang==='ar'?a:b;
+  const [rows,setRows]=useState<Row[]>([]);
+  const [status,setStatus]=useState('');
+  const [usage,setUsage]=useState(usageToday);
+  const [space,setSpace]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [offset,setOffset]=useState(0);
+  async function load(start:number){
+    setLoading(true);setStatus('');setUsage(usageToday());
+    try{
+      const {usage,quota}=await navigator.storage.estimate();
+      setSpace([usage,quota].map(n=>n?(n/1048576).toFixed(1):'—').join(' / ')+' MB');
+    }catch{setSpace('—')}
+    try{
+      if(!supabase)throw Error();
+      const {data,error}=await supabase.from('enghub_admin_activity').select('entry,area,action,actor,record_id,happened_at').order('entry',{ascending:false}).range(start,start+49);
+      if(error)throw error;
+      setRows(data);setOffset(start);
+      if(!data.length)setStatus(t('لا توجد عمليات هنا.','No entries here.'));
+    }catch{setStatus(t('السجل غير متاح. تحقق من الاتصال وصلاحية المدير وتطبيق تحديث السجل.','Activity unavailable. Check connectivity, admin permissions and the activity migration.'))}
+    finally{setLoading(false)}
+  }
+  return <details className="desk-summary" onToggle={e=>{if(e.currentTarget.open)void load(0)}}>
+    <summary>{t('الاستهلاك وسجل الإدارة','Usage & admin activity')}</summary>
+    <p>{t('طلبات Gemini المباشرة اليوم من هذا المتصفح','Direct Gemini calls today from this browser')} · {usage.requests} · {t('فشل','Failed')} {usage.failed}</p>
+    <p>{t('وحدات الاستخدام المبلّغ عنها','Reported tokens')} · {usage.tokens} ({usage.reported} {t('استجابة','responses')})</p>
+    <p>{t('تخزين الموقع في المتصفح · مستخدم / متاح إجمالاً','Browser site storage · used / quota')} · <bdi>{space}</bdi></p>
+    <div className="desk-line">
+      <button className="btn" disabled={loading} onClick={()=>void load(0)}>{t('تحديث','Refresh')}</button>
+      <button className="btn" disabled={loading||!offset} onClick={()=>void load(offset-50)}>{t('أحدث','Newer')}</button>
+      <button className="btn" disabled={loading||rows.length<50} onClick={()=>void load(offset+50)}>{t('أقدم','Older')}</button>
+    </div>
+    <p role="status">{loading?'…':status}</p>
+    {rows.map(row=><div className="desk-row" key={row.entry}>
+      <strong>{row.area} · {row.action==='INSERT'?t('إضافة','Added'):row.action==='UPDATE'?t('تعديل','Updated'):t('حذف','Deleted')}</strong>
+      <time>{new Date(row.happened_at).toLocaleString(lang,{timeZone:karbalaZone})}</time>
+      <small style={{overflowWrap:'anywhere'}}>{t('السجل','Record')} {row.record_id||'—'} · {t('الحساب','Account')} {row.actor||t('غير محدد','Unspecified')}</small>
+    </div>)}
+  </details>
+}

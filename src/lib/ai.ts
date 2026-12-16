@@ -364,6 +364,7 @@ async function discoverFlashModels(apiKey: string): Promise<string[]> {
   }
 }
 
+import {recordUsage} from './usage';
 async function callGemini(
   parts: GeminiPart[],
   maxOutputTokens = 8192,
@@ -394,8 +395,12 @@ async function callGemini(
   };
 
   const canTryAnotherModel = (status: number) => status === 404 || status === 408 || status === 429 || status >= 500;
-  const attempt = (model: string) => sendWithModel(model)
-    .catch(() => new Response(null, { status: 504 }));
+  const attempt = async (model: string) => {
+    recordUsage('request');
+    const response=await sendWithModel(model).catch(()=>new Response(null,{status:504}));
+    if(!response.ok)recordUsage('failed');
+    return response;
+  };
   const preferred = resolvedGeminiModel;
   let res = await attempt(preferred);
 
@@ -429,8 +434,10 @@ async function callGemini(
   }
 
   const data = (await res.json()) as {
+    usageMetadata?: {totalTokenCount?:number};
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
+  recordUsage('tokens',data.usageMetadata?.totalTokenCount);
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim();
   if (!text) {
     throw new Error('Empty response from Gemini');

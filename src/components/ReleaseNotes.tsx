@@ -4,6 +4,16 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'local-review-usage-2026-12-16',
+  date: '2026-12-16',
+  features: [{
+    ar: ['مراجعة الحل المصوّر', 'في العرض المتقدم، أرفق صورة حلّك داخل مساعد صفحة PDF إذا كان المتصفح يدعم نموذج الصور المحلي.'],
+    en: ['Handwritten review', 'In Advanced view attach a solution photo in the PDF page assistant on browsers with a ready local vision model.'],
+  },{
+    ar: ['متابعة الاستهلاك', 'من الإدارة افتح «الاستهلاك وسجل الإدارة» لمتابعة طلبات المتصفح والتغييرات المسجلة بعد تفعيل السجل.'],
+    en: ['Usage tracking', 'In Admin open Usage & admin activity for browser requests and tracked changes after activity logging is enabled.'],
+  }],
+}, {
   id: 'backup-check-2026-12-16',
   date: '2026-12-16',
   features: [{

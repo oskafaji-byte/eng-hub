@@ -68,6 +68,7 @@ import { PageGuide } from './components/PageGuide';
 import { StudentDesk } from './components/StudentDesk';
 import { trashedAt, setTrashed, recordChange, stillInTrash } from './lib/recovery';
 import { RecoveryCenter } from './components/RecoveryCenter';
+import {AdminActivity} from './components/AdminActivity';
 import { StudentPreferences } from './components/StudentPreferences';
 import {ToggleContext,ToolOptions,useOptions} from './components/ToolOptions';
 import {AdvancedMode,ModeButton,useDisplayMode} from './components/DisplayMode';
@@ -1351,6 +1352,7 @@ export function App() {
             )}
 
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
               restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (

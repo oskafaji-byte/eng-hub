@@ -1,5 +1,17 @@
 # النسخ الاحتياطي لقاعدة Eng Hub
 
+## المتابعة الأسبوعية على جهاز الإدارة
+
+من PowerShell داخل مجلد المشروع، شغّل الأمر التالي مرة واحدة لتفعيل النسخ الدوري وسجل الإدارة معاً. هذا الخيار يحفظ كلمة المرور مشفرة بحساب Windows الحالي ويضيف سجل تغييرات للقاعدة. احمِ حساب الجهاز، فأي برنامج يعمل بصلاحياته قد يستطيع فك التشفير. لا ترسل كلمة المرور أو ملف الإعداد.
+
+```powershell
+.\scripts\weekly-backup.ps1 -Configure -InstallActivity
+```
+
+استخدم ‎-InstallActivity وحده لتفعيل السجل دون حفظ كلمة المرور، أو ‎-Configure وحده لإعداد النسخ. يعتمد التشغيل الأسبوعي على متابعة Codex على الجهاز نفسه. لإلغاء حفظ بيانات الدخول احذف ملف db-password.dpapi من مجلد EngHub في LocalAppData وأوقف المتابعة. تعتمد الأداة على الشهادة في EngHub-private. تحفظ ملفات المحاضرات في LectureFiles، ومعها فهرس HTML لكل نسخة. يعاد استخدام الملف عند ثبات المعرّف والرابط وتطابق البصمة المحلية، لذلك قد يفوتك استبدال محتوى الرابط نفسه. لا تحذف ملفات المجلد المشتركة بين النسخ. راقب مساحة القرص.
+
+For weekly operation on this Windows PC run the command above once. Configure stores a DPAPI-protected database password for the current account. Programs running as that account may decrypt it. InstallActivity applies the admin activity migration. Use either switch separately if preferred. The device automation runs the script without switches. Keep the certificate in EngHub-private. LectureFiles contains shared copies and per-archive HTML indexes. Unchanged IDs and URLs with valid local hashes are reused, so in-place replacements may be missed. Monitor disk space and keep the files private.
+
 شغّل الأداة على جهاز الإدارة فقط من مجلد المشروع. تحتاج Node.js وأدوات PostgreSQL بإصدار متوافق مع الخادم. الأداة تستخدم أدوات Laragon 17 إن توفرت، أو حدد مسار مجلد bin بمتغير ENGHUB_PG_BIN.
 
 ## إنشاء نسخة
