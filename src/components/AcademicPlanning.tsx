@@ -166,60 +166,74 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const [code, setCode] = useState('');
   const [seat, setSeat] = useState<Seat | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<number | null>(null);
+  const retryAfter = useRef(0);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const editorRef = useRef<HTMLFormElement>(null);
   const table = schedule ? 'weekly_classes' : 'room_seats';
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
-    if (!supabase) { setLoadError(true); setLoading(false); return; }
+    const client = supabase;
+    if (!client) { setLoadError(-1); setLoading(false); return; }
+    const auth = client.auth;
+    async function read<T extends {status: number; error: unknown}>(request: () => PromiseLike<T>) {
+      let result = await request();
+      if (result.status === 401 && user.cloudAccount && !signal?.aborted && Date.now() >= retryAfter.current) {
+        retryAfter.current = Date.now() + 60000;
+        const {data, error} = await auth.refreshSession();
+        if (!error && data.session && !signal?.aborted) result = await request();
+      }
+      if (result.error) throw result.status;
+      return result;
+    }
+    function failed(error: unknown) {
+      if (!signal?.aborted) setLoadError(typeof error === 'number' && error > 0 ? error : -2);
+    }
     if (!schedule && !mayEdit) {
       try {
-        const query = supabase.from('room_layouts').select('room,room_key,row_count,column_count').order('room');
-        const result = await (signal ? query.abortSignal(signal) : query);
+        const query = client.from('room_layouts').select('room,room_key,row_count,column_count').order('room');
+        const result = await read(() => signal ? query.abortSignal(signal) : query);
         if (signal?.aborted) return;
         if (result.error) throw result.error;
         setLayouts(result.data);
-        setLoadError(false);
-      } catch {
-        if (!signal?.aborted) setLoadError(true);
+        setLoadError(null);
+      } catch (error) { failed(error);
       } finally {
         if (!signal?.aborted) setLoading(false);
       }
       return;
     }
     const query = schedule
-      ? supabase.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
-      : supabase.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
+      ? client.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
+      : client.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
     try {
       const pageSize = 500;
       const data = [];
       query.order('id');
       if (signal) query.abortSignal(signal);
       for (let offset = 0; ; offset += pageSize) {
-        const page = await query.range(offset, offset + pageSize - 1);
+        const page = await read(() => query.range(offset, offset + pageSize - 1));
         if (signal?.aborted) return;
         if (page.error) throw page.error;
         data.push(...page.data);
         if (page.data.length < pageSize) break;
       }
-      setLoadError(false);
+      setLoadError(null);
       if (schedule) setLessons(data as Lesson[]);
       else {
-        const layoutQuery = supabase.from('room_layouts').select('*').order('room');
-        const result = await (signal ? layoutQuery.abortSignal(signal) : layoutQuery);
+        const layoutQuery = client.from('room_layouts').select('*').order('room');
+        const result = await read(() => signal ? layoutQuery.abortSignal(signal) : layoutQuery);
         if (signal?.aborted) return;
         if (result.error) throw result.error;
         setSeats(data as AssignedSeat[]);
         setLayouts(result.data as RoomLayout[]);
       }
-    } catch {
-      if (!signal?.aborted) setLoadError(true);
+    } catch (error) { failed(error);
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [schedule, mayEdit, stage]);
+  }, [schedule, mayEdit, stage, user.cloudAccount]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -749,7 +763,12 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
     {message && <p className="academic-message" data-error={message.error} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
     {loadError && <p className="academic-message" data-error="true" role="alert">
-      {label('تعذّر تحميل البيانات.', 'Could not load the data.')} <button className="btn" type="button" onClick={() => void refresh()}>{label('إعادة المحاولة', 'Retry')}</button>
+      {loadError === 401 ? label('رُفض طلب الدخول (401). سجّل الخروج ثم ادخل من جديد.', 'Access rejected (401). Sign out and sign back in.')
+        : loadError === 403 ? label('صلاحيات الحساب لا تسمح بعرض البيانات (403).', 'Permission denied (403).')
+        : loadError === -1 ? label('الاتصال بقاعدة البيانات غير مهيّأ.', 'Database connection is not configured.')
+        : loadError === -2 ? label('تعذّر الاتصال بالخادم. تحقّق من الإنترنت وأعد المحاولة.', 'Cannot reach the server. Check your connection and retry.')
+        : label('تعذّر تحميل البيانات.', 'Could not load the data.') + ' (' + loadError + ')'}{' '}
+      <button className="btn" type="button" onClick={() => void refresh()}>{label('إعادة المحاولة', 'Retry')}</button>
     </p>}
 
     {layoutEditor && mayEdit && <form className="card academic-editor" onSubmit={saveLayout}>
