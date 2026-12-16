@@ -1198,16 +1198,13 @@ button, input, select, textarea {
 .pdf-reading-status { padding-inline: .75rem; }
 .pdf-reading-scroll { max-block-size: min(60dvh, 42rem); overflow: auto; }
 .pdf-reading-scroll canvas { display: block; inline-size: 100%; max-inline-size: 1000px; block-size: auto; margin-inline: auto; background: white; }
-.cloud-last-sync { color: var(--text-muted); font-size: .8rem; margin: .1rem 0 .65rem; }
 .app-content-tools { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; }
 .app-content-tools:not(:empty) { margin-block-end: .65rem; }
-.app-content-tools .cloud-last-sync { margin: 0; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-content-guide { flex: none; margin-inline-start: auto; }
 .app-tools-title { flex: none; margin: 0; white-space: nowrap; font-size: 1.14rem; }
 .announcements-header { display: grid; gap: .5rem; min-inline-size: 0; }
 .announcements-row { display: flex; flex-wrap: nowrap; align-items: center; gap: .5rem; min-inline-size: 0; overflow-x: auto; padding-block: .12rem; }
 .announcements-row > .btn { flex: none; }
-.announcements-main-row .cloud-last-sync { margin: 0; white-space: nowrap; margin-inline-end: auto; }
 .announcements-heading { display: flex; flex: none; align-items: center; gap: .45rem; white-space: nowrap; }
 .announcements-heading h2 { margin: 0; font-size: 1.15rem; }
 .announcements-heading .icon-box { color: var(--primary); background: var(--primary-soft); }

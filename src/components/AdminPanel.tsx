@@ -10,7 +10,6 @@ import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai
 interface AdminPanelProps {
   lang: Lang;
   canManageAccounts: boolean;
-  syncInfo?: React.ReactNode;
   settings: PlatformSettings;
   inviteCodes: InviteCode[];
   materials: Material[];
@@ -23,7 +22,6 @@ interface AdminPanelProps {
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   lang,
   canManageAccounts,
-  syncInfo,
   settings,
   inviteCodes,
   materials,
@@ -96,7 +94,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div className="app-content-tools admin-content-tools">
-        {syncInfo}
         {canManageAccounts && <>
           <button className="btn" type="button" aria-expanded={discussionPanel === 'lectures'} aria-controls="admin-lecture-discussions"
             onClick={() => setDiscussionPanel(current => current === 'lectures' ? null : 'lectures')}>

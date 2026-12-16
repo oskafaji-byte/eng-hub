@@ -182,7 +182,6 @@
   background: linear-gradient(120deg, var(--surface), var(--surface-2));
 }
 .program-chat-header > * { flex: none; }
-.program-chat-header .cloud-last-sync { margin-block: 0; margin-inline-start: auto; white-space: nowrap; }
 .program-chat-title { display: flex; align-items: center; gap: .45rem; white-space: nowrap; }
 .program-chat-title h2, .program-chat-guide h3 { margin: 0; }
 .program-chat-title h2 { font-size: 1.1rem; }

@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'compact-guides-2026-12-16',
+  date: '2026-12-16',
+  features: [{
+    ar: ['دليل الصفحة', 'اضغط علامة الاستفهام داخل شريط الصفحة لفتح دليلها. تستمر مزامنة المواد والتبليغات بالخلفية من دون عرض الوقت أعلى الصفحة.'],
+    en: ['Page guide', 'Select the question mark in the page toolbar for help. Materials and notices still sync in the background without a timestamp above the page.'],
+  }],
+},{
   id: 'local-review-usage-2026-12-16',
   date: '2026-12-16',
   features: [{

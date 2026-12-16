@@ -3,7 +3,7 @@ import { CircleHelp, X } from 'lucide-react';
 import type { Lang } from '../types';
 import './guide.css';
 
-export function GuideDialog({ lang, title, buttonLabel, iconOnly = false, className, children }: {
+export function GuideDialog({ lang, title, buttonLabel, iconOnly = true, className, children }: {
   lang: Lang;
   title: string;
   buttonLabel?: string;

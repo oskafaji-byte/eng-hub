@@ -1,4 +1,3 @@
-import { karbalaZone } from './lib/karbalaTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -29,7 +28,7 @@ import { isTypingTarget } from './lib/keyboard';
 import { cacheMaterialForOffline, removeMaterialFromOfflineCache } from './lib/offlineCache';
 import { changedStudyPackFiles, saveStudyPackFile } from './lib/studyPack';
 import { readReadingProgress, readingProgressEvent, type ReadingProgress } from './lib/readingProgress';
-import { readStudyData, saveStudyData } from './lib/study';
+import { saveStudyData } from './lib/study';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
 import { ChangePassword } from './components/AccountManagement';
 import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
@@ -187,11 +186,9 @@ export function App() {
   const [openPdfPage, setOpenPdfPage] = useState<number>();
   const [studyTarget, setStudyTarget] = useState<{ id: string; stage: number } | null>(null);
   const [studyCloudReady, setStudyCloudReady] = useState(false);
-  const [lastCloudSync, setLastCloudSync] = useState(() => readStudyData<number | null>('enghub-last-cloud-sync', null));
   const [reading, setReading] = useState<ReadingProgress | null>(null);
   const markCloudSync = useCallback(() => {
     const syncedAt = Date.now();
-    setLastCloudSync(syncedAt);
     saveStudyData('enghub-last-cloud-sync', syncedAt);
   }, []);
   const navigate = (tab: Tab) => {
@@ -707,16 +704,6 @@ export function App() {
   const currentUser = state.currentUser;
   const openMaterial: Material | undefined = library.find((m) => m.id === openMaterialId);
   const readingMaterial = reading && library.find(material => material.id === reading.materialId && material.fileUrl === reading.url);
-  const syncTime = lastCloudSync && Number.isFinite(lastCloudSync) && new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: karbalaZone,
-  }).format(lastCloudSync);
-  const syncLabel = lang === 'ar' ? 'آخر مزامنة للمواد والتبليغات' : 'Last sync for materials and notices';
-  const waitingForSync = lang === 'ar' ? 'بانتظار أول مزامنة' : 'Waiting for first sync';
-  const syncInfo = isCloudConfigured && <p className="cloud-last-sync" dir={lang === 'ar' ? 'rtl' : 'ltr'}
-    title={`${syncLabel} · ${syncTime || waitingForSync}`}>
-    {syncLabel}{' · '}
-    {syncTime && lastCloudSync ? <time dateTime={new Date(lastCloudSync).toISOString()}>{syncTime}</time> : waitingForSync}
-  </p>;
   const roleLabels = {
     admin: dict.roleAdmin,
     chapter_representative: dict.roleChapterRepresentative,
@@ -1102,13 +1089,6 @@ export function App() {
             <button type="button" className="btn btn-primary" autoFocus onClick={()=>deletion.finish(false)}>{lang==='ar'?'تراجع عن الحذف':'Undo deletion'}</button>
           </dialog>}
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {activeTab !== 'planning' && activeTab !== 'admin' && activeTab !== 'announcements' && !(activeTab === 'chat' && chat) && <div className="app-content-tools" dir="rtl">
-              {activeTab === 'offline' && <h2 className="app-tools-title" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{dict.offlineSaved}</h2>}
-              {syncInfo}
-              {activeTab !== 'study' && <div className="app-content-guide" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-                <PageGuide lang={lang} page={activeTab} />
-              </div>}
-            </div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
             {flags.desk&&<StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
@@ -1227,7 +1207,6 @@ export function App() {
                 <AcademicPlanning
                   key={planningSection}
                   section={planningSection}
-                  syncInfo={syncInfo}
                   onSectionChange={setPlanningSection}
                   lang={lang}
                   settings={state.settings}
@@ -1264,12 +1243,13 @@ export function App() {
               })}
             />}
 
-            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={library} syncInfo={syncInfo}
+            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={library}
               subjects={state.subjects} lang={lang} onOpenReference={id => {
                 setOpenInEditMode(false);
                 setOpenPdfPage(undefined);
                 setOpenMaterialId(id);
               }} /> : <div className="card discussion-notice">
+              <PageGuide lang={lang} page="chat" />
               <p>{lang === 'ar' ? 'الدردشة العامة غير متاحة حاليًا.' : 'Program chat is currently unavailable.'}</p>
               <button className="btn" type="button" onClick={() => navigate('courses')}>{dict.courses}</button>
             </div>)}
@@ -1277,7 +1257,6 @@ export function App() {
               <AnnouncementsView
                 onOpenPlanning={openPlanning}
                 lang={lang}
-                syncInfo={syncInfo}
                 announcements={canManageAnnouncements(currentUser) ? state.announcements : activeAnnouncements}
                 activeAnnouncements={activeAnnouncements}
                 settings={state.settings}
@@ -1358,7 +1337,6 @@ export function App() {
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
               <AdminPanel
                 canManageAccounts={Boolean(state.currentUser.cloudAccount)}
-                syncInfo={syncInfo}
                 lang={lang}
                 settings={state.settings}
                 inviteCodes={state.inviteCodes}

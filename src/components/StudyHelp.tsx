@@ -3,7 +3,7 @@ import { GuideDialog } from './GuideDialog';
 
 export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help">
+  return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help" iconOnly>
         <section>
           <h3>{label('المراجعة الشخصية', 'Personal review')}</h3>
           <p>{label('يظهر مسار الدراسة في العرض المتقدم. احفظ التعديلات قبل الضغط على «افتراضي» للرجوع إلى المواد. للعودة اضغط «متقدم» ثم «مسار الدراسة».', 'Study plan appears in Advanced view. Save edits before choosing Default to return to Subjects. Choose Advanced then Study plan to return.')}</p>

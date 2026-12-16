@@ -38,7 +38,6 @@ interface AnnouncementsViewProps {
   currentUser: UserProfile;
   readIds: string[];
   notifPermission: NotificationPermission | 'unsupported';
-  syncInfo?: React.ReactNode;
   onRequestNotifPermission: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
@@ -127,7 +126,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   currentUser,
   readIds,
   notifPermission,
-  syncInfo,
   onRequestNotifPermission,
   onMarkRead,
   onMarkAllRead,
@@ -292,7 +290,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <h2>{dict.announcements}</h2>
             {unreadCount > 0 && <span className="unread-pill">{unreadCount}</span>}
           </div>
-          {syncInfo}
           {unreadCount > 0 && (
             <button type="button" className="btn" onClick={onMarkAllRead}>
               <CheckCheck size={16} color="var(--success)" />

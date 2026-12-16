@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
 import type { Lang, Material, Subject, UserProfile } from '../types';
 import { discussionChannels, discussionPreference, saveDiscussionPreference, type DiscussionChannels } from '../lib/discussions';
@@ -69,13 +69,12 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
   return result?.viewer === viewerId ? result : undefined;
 }
 
-export function ProgramChat({ viewer, channels, materials, subjects, lang, syncInfo, onOpenReference }: {
+export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpenReference }: {
   viewer: UserProfile;
   channels: DiscussionChannels;
   materials: Material[];
   subjects: Subject[];
   lang: Lang;
-  syncInfo?: ReactNode;
   onOpenReference: (id: string) => void;
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
@@ -119,7 +118,6 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, syncI
           {hasUnseen(stage) && <span className="discussion-unread"><Bell size={14} />{label('جديد', 'New')}</span>}
         </button>)}
       </nav>
-      {syncInfo}
       <GuideDialog lang={lang} title={label('دليل الدردشة العامة', 'Program chat guide')}>
         <div className="program-chat-guide">
           <h3>{label('وين تكتب سؤالك؟', 'Where should you ask?')}</h3>

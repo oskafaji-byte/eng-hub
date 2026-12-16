@@ -1,3 +1,4 @@
+import { GuideDialog } from './GuideDialog';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Bell, BellOff, BookOpen, Check, ChevronDown, ChevronUp, Flag, ImagePlus, Link2, LockKeyhole, MessageCircle, Pencil, Pin, Plus, Reply, Search, Send, Smile, X } from 'lucide-react';
 import type { Lang, Material, UserProfile } from '../types';
@@ -274,11 +275,11 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
       {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
     </button>}
     {open && <div className="discussion-content">
-      {!channel && <details className="discussion-admin-detail"><summary>{label('دليل الاستخدام', 'User guide')}</summary>
+      <div className="discussion-tools">
+      {!channel && <GuideDialog lang={lang} title={label("دليل نقاش المحاضرة", "Lecture discussion guide")}>
         <p>{label('عندي نفس السؤال يضيف ❓ وجواب مفيد يضيف ✅. اضغط مجدداً لإلغاء تفاعلك.','Same question adds ❓ and Helpful answer adds ✅. Press again to undo.')}</p>
         <p>{label('اسأل عن فكرة أو صفحة في هذه المحاضرة. اختر «ردّ على هذه الرسالة» للاقتباس، أو الابتسامة للتفاعل، أو «تعديل الرد» لتصحيح ردّك. تقدر تبلغ عن الإساءة أو تكتم تنبيه المحاضرة.', 'Ask about a concept or page in this lecture. Use “Reply to this message” to quote it, the smile button to react, or “Edit reply” to correct your own response. You can report abuse or mute lecture alerts.')}</p>
-      </details>}
-      <div className="discussion-tools">
+      </GuideDialog>}
         {selected ? <button className="btn" type="button" disabled={busy} onClick={() => choose(null)}>
           {channel ? label('الرجوع للدردشة', 'Back to chat') : label('كل الأسئلة', 'All questions')}</button>
           : channel ? <button className="btn" type="button" aria-expanded={searchOpen} onClick={() => {

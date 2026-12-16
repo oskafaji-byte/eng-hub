@@ -1,3 +1,4 @@
+import { PageGuide } from './PageGuide';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -733,6 +734,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   if (onlyOffline) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <header className="app-content-tools"><h2 className="app-tools-title">{dict.offlineSaved}</h2><div className="app-content-guide"><PageGuide lang={lang} page="offline" /></div></header>
         <div className="grid-cards">
           {visibleMaterials.length === 0 && (
             <div className="card" style={{ color: 'var(--text-muted)' }}>
@@ -805,6 +807,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           >
             <SlidersHorizontal size={16} />
           </button>
+          <PageGuide lang={lang} page="courses" />
           <div id="subject-filters" className="subject-filters">
             <input
               className="input"
@@ -1144,6 +1147,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             <FolderPlus size={16} />
           </button>
         )}
+        <PageGuide lang={lang} page="courses" />
         {overviewDetailsOpen && (
           <div className="material-size-summary overview-totals" id="overview-totals">
             <span>{lang === 'ar' ? 'مجموع المرحلة' : 'Stage total'} <bdi>{formatSize(totalSize(stageSubjects))}</bdi></span>
