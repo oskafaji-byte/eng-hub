@@ -3,7 +3,11 @@ import { GuideDialog } from './GuideDialog';
 
 export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help" iconOnly>
+  return <GuideDialog mayEdit={mayEdit} topic="study" lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help" iconOnly>
+        <section>
+          <h3>{label('تعلّم بالمثال','Learn by example')}</h3>
+          <p>{label('اضغط «اسمع وشوف» حتى تشوف مراجعة سريعة، أو «جرّب وياي» حتى تتدرّب على تأشير سؤال. تگدر تبدّل الشرح من القائمة. التدريب ما يسجّل إجابات ولا يغيّر خطّتك.','Choose Watch & listen for a quick review, or Try with me to practise marking a question. Switch lessons in the list. Practice records no answers and leaves your plan unchanged.')}</p>
+        </section>
         <section>
           <h3>{label('من الجدول إلى خطتك اليومية','From timetable to daily plan')}</h3>
           <p>{label('بعد تحميل الحصص والأسئلة ارجع إلى المحاضرات والمواد ← يومي. اختر وقتك واضغط اسم المادة لمراجعة الأخطاء أو «ابدأ» للقراءة. حدّد «أنجزت» من حقيبة الامتحان لتحديث التراكم. تقدير الاستعداد محلي ويعتمد على المحاضرات والمختبرات والأسئلة المحمّلة وتقييمك للبطاقات.','After classes and questions load, return to Lectures & Subjects → My day. Pick your time and choose a subject to review mistakes or Start to read. Select Mark done in Exam pack to update backlog. Readiness is a local estimate based on lectures, labs, loaded questions and self-rated recall.')}</p>

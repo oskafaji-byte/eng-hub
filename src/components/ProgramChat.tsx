@@ -119,7 +119,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           {hasUnseen(stage) && <span className="discussion-unread"><Bell size={14} />{label('جديد', 'New')}</span>}
         </button>)}
       </nav>
-      <GuideDialog lang={lang} title={label('دليل الدردشة العامة', 'Program chat guide')}>
+      <GuideDialog topic="chat" lang={lang} title={label('دليل الدردشة العامة', 'Program chat guide')}>
         <div className="program-chat-guide">
           <h3>{label('وين تكتب سؤالك؟', 'Where should you ask?')}</h3>
           <dl>

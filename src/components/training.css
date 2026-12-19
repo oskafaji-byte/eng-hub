@@ -1,0 +1,273 @@
+.walk-modes,
+.walk-actions,
+.walk-top,
+.walk-welcome,
+.walk-finish,
+.walk-choices,
+.walk-slots {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.walk-welcome {
+  background: linear-gradient(115deg, #6851ee12, #0ea99b12);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.75rem;
+  margin-block-end: 0.75rem;
+  font-size: 0.9rem;
+}
+.walk-welcome strong {
+  flex: 1 1 180px;
+}
+.walk-welcome .app-guide-button.btn {
+  background: #4539c9;
+  color: #fff;
+}
+.walk-controls,
+.walk-player {
+  padding: 0.8rem 1rem;
+}
+.walk-controls {
+  border-block-end: 1px solid var(--border);
+}
+.walk-modes {
+  flex-wrap: nowrap;
+  padding: 4px;
+  border-radius: 14px;
+  background: #8888a216;
+}
+.walk-modes button,
+.walk-choices button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: transparent;
+}
+.walk-modes button[aria-pressed='true'],
+.walk-choices .walk-target {
+  background: #493dcc;
+  color: #fff;
+  box-shadow: 0 3px 9px #27259128;
+}
+.walk-controls select.select {
+  margin-block-start: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+}
+.walk-player {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.walk-top {
+  justify-content: space-between;
+  font-size: 0.82rem;
+  margin-block-end: 0.45rem;
+}
+.walk-top span {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 650;
+}
+.walk-progress {
+  display: flex;
+  gap: 5px;
+  margin-block-end: 0.8rem;
+}
+.walk-progress span {
+  height: 5px;
+  flex: 1;
+  background: var(--border);
+  border-radius: 5px;
+}
+.walk-progress [data-state='now'] {
+  background: #7763ed;
+}
+.walk-progress [data-state='past'] {
+  background: #1aa58c;
+}
+.walk-caption {
+  min-height: 5.2em;
+  padding-block: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.walk-caption small {
+  display: block;
+  font-weight: 400;
+  margin-bottom: 0.25rem;
+}
+.walk-scene,
+.walk-finish {
+  padding: 1.1rem 0.95rem;
+  background: linear-gradient(130deg, #7258ff12, #25b7aa10);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: center;
+}
+.walk-example {
+  display: block;
+  margin-bottom: 1rem;
+}
+.walk-choices {
+  justify-content: center;
+  gap: 12px;
+}
+.walk-choices button {
+  border-color: var(--border);
+  position: relative;
+  min-height: 48px;
+  background: var(--surface);
+  flex: 1 1 110px;
+}
+.walk-choices button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.walk-choices .walk-target {
+  outline: 3px solid #7961ff45;
+  outline-offset: 3px;
+}
+.walk-choices button:focus-visible,
+.walk-modes button:focus-visible {
+  outline: 3px solid #e7a525;
+  outline-offset: 2px;
+}
+.walk-cursor {
+  position: absolute;
+  bottom: -14px;
+  right: 14%;
+  fill: white;
+  color: #392ea6;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #29244b45);
+  animation: walk-point 1.8s ease-in-out infinite;
+}
+.walk-target[data-hit='true'] {
+  background: #067862;
+  transform: scale(0.97);
+}
+.walk-target[data-hit='true'] .walk-cursor {
+  animation: none;
+}
+.walk-scene small {
+  display: block;
+  margin-top: 1.3rem;
+}
+.walk-slots {
+  margin-bottom: 1rem;
+  gap: 5px;
+}
+.walk-slots span {
+  flex: 1 1 72px;
+  background: var(--surface);
+  border-radius: 9px;
+  padding: 0.35rem;
+  font-size: 0.8rem;
+}
+.walk-slots b {
+  display: block;
+}
+.walk-finish {
+  justify-content: center;
+}
+.walk-actions {
+  justify-content: center;
+  padding-block-start: 1rem;
+}
+.walk-actions .btn,
+.walk-actions select.select {
+  width: auto;
+  min-width: 36px;
+  padding: 0.5rem;
+  min-height: 40px;
+  font-size: 0.85rem;
+  justify-content: center;
+}
+@keyframes walk-point {
+  0%,
+  100% {
+    transform: translate(8px, 7px);
+  }
+  50% {
+    transform: translate(-2px, -3px);
+  }
+}
+@media (max-width: 520px) {
+  .walk-controls,
+  .walk-player {
+    padding: 0.6rem;
+  }
+  .walk-modes button {
+    flex-direction: column;
+    font-size: 0.79rem;
+  }
+  .walk-actions {
+    gap: 4px;
+  }
+  .walk-actions .btn,
+  .walk-actions select.select {
+    font-size: 0.78rem;
+    min-width: 32px;
+    padding: 0.37rem;
+  }
+  .walk-scene {
+    padding: 0.9rem 0.65rem;
+  }
+  .walk-caption {
+    font-size: 0.94rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-cursor {
+    animation: none;
+  }
+}
+.eng-quiet .walk-cursor,
+.walk-player[data-paused='true'] .walk-cursor {
+  animation: none;
+}
+
+.walk-choices[data-times='true'] button {
+  flex: 1 1 44px;
+  padding: 0.35rem 0.15rem;
+}
+.walk-choices[data-times='true'] {
+  gap: 7px;
+}
+.walk-modes button {
+  line-height: 1.4;
+}
+.app-guide-content section > p + ol {
+  margin-block-start: 0.8rem;
+}
+.walk-actions .btn:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 520px) {
+  .walk-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .walk-slots span {
+    padding: 0.2rem;
+  }
+  .walk-slots b {
+    display: inline;
+    margin-inline-start: 0.4rem;
+  }
+}

@@ -276,7 +276,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     </button>}
     {open && <div className="discussion-content">
       <div className="discussion-tools">
-      {!channel && <GuideDialog lang={lang} title={label("دليل نقاش المحاضرة", "Lecture discussion guide")}>
+      {!channel && <GuideDialog topic="discussion" lang={lang} title={label("دليل نقاش المحاضرة", "Lecture discussion guide")}>
         <p>{label('عندي نفس السؤال يضيف ❓ وجواب مفيد يضيف ✅. اضغط مجدداً لإلغاء تفاعلك.','Same question adds ❓ and Helpful answer adds ✅. Press again to undo.')}</p>
         <p>{label('اسأل عن فكرة أو صفحة في هذه المحاضرة. اختر «ردّ على هذه الرسالة» للاقتباس، أو الابتسامة للتفاعل، أو «تعديل الرد» لتصحيح ردّك. تقدر تبلغ عن الإساءة أو تكتم تنبيه المحاضرة.', 'Ask about a concept or page in this lecture. Use “Reply to this message” to quote it, the smile button to react, or “Edit reply” to correct your own response. You can report abuse or mute lecture alerts.')}</p>
       </GuideDialog>}

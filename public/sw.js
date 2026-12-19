@@ -1,4 +1,4 @@
-const CACHE_NAME = 'enghub-v8';
+const CACHE_NAME = 'enghub-v9';
 const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
@@ -78,6 +78,21 @@ self.addEventListener('fetch', (event) => {
         } catch {
           return (await caches.match('/', { ignoreSearch: true })) || Response.error();
         }
+      }
+
+      // Media elements usually request a byte range. Cache a whole short
+      // narration clip once and serve subsequent ranges offline.
+      if (url.pathname.startsWith('/guide-v1/') && url.pathname.endsWith('.mp3')) {
+        const cache = await caches.open(CACHE_NAME);
+        let clip = await cache.match(url.href);
+        if (!clip) {
+          clip = await fetch(url.href);
+          if (clip.status === 200 && clip.headers.get('Content-Type')?.startsWith('audio/')) {
+            try { await cache.put(url.href, clip.clone()); } catch { /* playback still works */ }
+          }
+        }
+        const range = event.request.headers.get('range');
+        return range && clip.status === 200 ? buildRangeResponse(clip, range) : clip;
       }
 
       // Hashed Vite assets: Cache-First for instant refresh

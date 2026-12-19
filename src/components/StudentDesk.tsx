@@ -58,7 +58,7 @@ export function StudentDesk(props:Props){
       {soundSwitch}
     </div>}
     <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={()=>setActive(false)}>
-      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line">{soundSwitch}<PageGuide page="desk" lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
+      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line">{soundSwitch}<PageGuide page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
         <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
         <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>

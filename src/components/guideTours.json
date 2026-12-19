@@ -1,0 +1,1624 @@
+{
+  "program": {
+    "name": [
+      "جولة بأول يوم",
+      "Your first day"
+    ],
+    "finish": [
+      "وصلت للمحاضرة وحفظتها. عاشت إيدك، هيچ أول يوم صار أسهل!",
+      "You found and saved a lecture. Nice start!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "المحاضرات والمواد",
+          "Lectures & Subjects"
+        ],
+        "other": [
+          "التبليغات الرسمية",
+          "Announcements"
+        ],
+        "line": [
+          "هلا بيك! خلّينا نلكه أول محاضرة سوا. اختار المحاضرات والمواد.",
+          "Welcome! Start with Lectures and Subjects to find your first lecture."
+        ]
+      },
+      {
+        "target": [
+          "الرياضيات",
+          "Mathematics"
+        ],
+        "other": [
+          "الفيزياء",
+          "Physics"
+        ],
+        "line": [
+          "گول عدنا رياضيات باچر. اختار الرياضيات حتى نشوف ملفاتها.",
+          "Imagine you have maths tomorrow. Choose Mathematics to see its files."
+        ]
+      },
+      {
+        "target": [
+          "المحاضرة الأولى",
+          "Lecture one"
+        ],
+        "other": [
+          "واجب الأسبوع",
+          "Weekly assignment"
+        ],
+        "line": [
+          "هسّه افتح المحاضرة الأولى. الواجب نخليه بعدين، لا تستعجل عليه!",
+          "Open lecture one. The homework can wait a minute!"
+        ]
+      },
+      {
+        "target": [
+          "حفظ أوفلاين",
+          "Save Offline"
+        ],
+        "other": [
+          "إغلاق",
+          "Close"
+        ],
+        "line": [
+          "وإذا النت أخذ إجازة؟ اضغط حفظ أوفلاين حتى تگدر تقراها على نفس الجهاز.",
+          "What if the internet takes a day off? Choose Save Offline to keep a copy on this device."
+        ]
+      }
+    ]
+  },
+  "desk": {
+    "name": [
+      "يومي · خطّة بساعة",
+      "My day · one hour"
+    ],
+    "finish": [
+      "عاشت إيدك! هسّه عرفت شلون ترتّب ساعتك. الإنجاز هنا للتجربة بس.",
+      "Great! You planned an hour. This practice does not count as real progress."
+    ],
+    "steps": [
+      {
+        "target": [
+          "60 د",
+          "60 min"
+        ],
+        "other": [
+          "30 د",
+          "30 min"
+        ],
+        "line": [
+          "اممم، عدنا ساعة قبل المحاضرة. من «ماذا أدرس اليوم؟» اختار ستين دقيقة.",
+          "We have an hour before class. Choose sixty minutes under What should I study today?"
+        ]
+      },
+      {
+        "target": [
+          "ابدأ · رياضيات",
+          "Start · Maths"
+        ],
+        "other": [
+          "لاحقاً",
+          "Later"
+        ],
+        "line": [
+          "شوف، ساعتك توزّعت على أربع مواد، ربع ساعة لكل وحدة. يلا نبدأ بالرياضيات، اضغط ابدأ.",
+          "Four subjects get fifteen minutes each. Select Start for maths."
+        ]
+      },
+      {
+        "target": [
+          "أنجزت",
+          "Mark done"
+        ],
+        "other": [
+          "المفضلة",
+          "Favorite"
+        ],
+        "line": [
+          "گول خلّصنا المحاضرة ورجعنا للحقيبة. بس فتح الملف ما يكفي، اضغط أنجزت.",
+          "Imagine you have finished reading and returned to the pack. Choose Mark done. Opening a file alone does not count."
+        ]
+      },
+      {
+        "target": [
+          "استعدادي والتراكم · تقرير الأسبوع",
+          "Readiness & backlog · weekly report"
+        ],
+        "other": [
+          "جلساتي وواجباتي",
+          "Sessions & tasks"
+        ],
+        "line": [
+          "ممتاز! هسّه ارجع ليومي وافتح تقرير الأسبوع. شوف شگد بقى عليك، مو شگد فتحت ملفات.",
+          "Back in My day, open the weekly report to see what is left."
+        ]
+      }
+    ]
+  },
+  "library": {
+    "name": [
+      "البحث والمفضلة · وين الصفحة؟",
+      "Search & favorites · find a page"
+    ],
+    "finish": [
+      "أحسنت، لگيت الصفحة بدون ما تگلب الملف كله!",
+      "You found the page without scrolling through the whole file!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "بحث داخل PDF ومقارنة ملفين",
+          "Search PDFs and compare files"
+        ],
+        "other": [
+          "المفضلة",
+          "Favorites"
+        ],
+        "line": [
+          "تتذكّر كلمة من المحاضرة بس ناسي يا صفحة؟ افتح البحث داخل الملف.",
+          "Remember a term but not its page? Open PDF search."
+        ]
+      },
+      {
+        "target": [
+          "بحث",
+          "Search"
+        ],
+        "other": [
+          "تصدير الملاحظات",
+          "Export notes"
+        ],
+        "line": [
+          "كتبنالك كلمة فولتيّة بالمثال. اضغط بحث. بالبرنامج تگدر تشمل الملفات غير المحفوظة، بس تنتبه للإنترنت.",
+          "We entered voltage for you. Choose Search. Including uncached files uses data."
+        ]
+      },
+      {
+        "target": [
+          "الدوائر · ص 7",
+          "Circuits · p. 7"
+        ],
+        "other": [
+          "الدوائر · ص 12",
+          "Circuits · p. 12"
+        ],
+        "line": [
+          "طلع عدنا نتيجتين. اختار صفحة سبعة حتى تروح إلها مباشرة.",
+          "Two results came up. Select page seven to go straight there."
+        ]
+      }
+    ]
+  },
+  "review": {
+    "name": [
+      "حقيبة الامتحان · تذكّر الجواب",
+      "Exam pack · recall"
+    ],
+    "finish": [
+      "عاشت إيدك! حتى لو نسيت، عادي. المهم تعرف شنو تراجع بعدين.",
+      "Well done. Forgetting is fine. Now you know what to revisit."
+    ],
+    "steps": [
+      {
+        "target": [
+          "المراجعة المتباعدة",
+          "Spaced review"
+        ],
+        "other": [
+          "ليلة الامتحان",
+          "Exam night"
+        ],
+        "line": [
+          "خلّ نجرب ذاكرتنا شويّة. من حقيبة الامتحان افتح المراجعة المتباعدة.",
+          "Let's try recall. In Exam pack, open Spaced review."
+        ]
+      },
+      {
+        "target": [
+          "أظهر المفتاح",
+          "Reveal key"
+        ],
+        "other": [
+          "حفظ أوفلاين",
+          "Save Offline"
+        ],
+        "line": [
+          "شنو وحدة المقاومة الكهربائية؟ فكّر بيها شويّة، وبعدين اضغط أظهر المفتاح.",
+          "What is the unit of electrical resistance? Think first, then reveal the key."
+        ]
+      },
+      {
+        "target": [
+          "أراجع بعد 10 دقائق",
+          "Retry in 10 min"
+        ],
+        "other": [
+          "تذكّرتها",
+          "Recalled"
+        ],
+        "line": [
+          "الجواب أوم. نفرض نسيناها، مو عيب! اختار أراجع بعد عشر دقايق. إذا عرفتها فعلاً، اختار تذكّرتها.",
+          "The answer is ohms. For practice, pretend you forgot and choose Retry in ten minutes. If you knew it, choose Recalled."
+        ]
+      }
+    ]
+  },
+  "tools": {
+    "name": [
+      "أدوات الطالب · جرّب الدوائر",
+      "Student tools · circuits"
+    ],
+    "finish": [
+      "ممتاز! خمسة فولت على ألف أوم، طلع التيار خمسة ملّي أمبير.",
+      "Correct! Five volts across a thousand ohms gives five milliamps."
+    ],
+    "steps": [
+      {
+        "target": [
+          "الدوائر والقوانين والرموز",
+          "Circuits, formulas & symbols"
+        ],
+        "other": [
+          "رسم الإشارات",
+          "Signal plot"
+        ],
+        "line": [
+          "خلّ نحسب تيار مقاومة سوا. من أدوات الطالب افتح الدوائر والقوانين والرموز.",
+          "Let's calculate current. Open Circuits, formulas and symbols."
+        ]
+      },
+      {
+        "target": [
+          "R₁ = 1000 Ω",
+          "R₁ = 1000 Ω"
+        ],
+        "other": [
+          "R₁ = 100 Ω",
+          "R₁ = 100 Ω"
+        ],
+        "line": [
+          "بالمثال نريد مقاومة ألف أوم. اختار الألف، وانتبه للأصفار، تحب تختفي وقت الامتحان!",
+          "Choose one thousand ohms. Watch those zeros. They like to vanish during exams!"
+        ]
+      },
+      {
+        "target": [
+          "V = 5 V",
+          "V = 5 V"
+        ],
+        "other": [
+          "V = 50 V",
+          "V = 50 V"
+        ],
+        "line": [
+          "هسّه اختار خمسة فولت. بالحاسبة الحقيقية تكتب القيم والنتيجة تطلع وحدها.",
+          "Choose five volts. In the real calculator, type the values and results update automatically."
+        ]
+      }
+    ]
+  },
+  "courses": {
+    "name": [
+      "أفتح محاضرتي",
+      "Open a lecture"
+    ],
+    "finish": [
+      "تمام، هسّه تگدر ترجع للملف من المحفوظة على نفس الجهاز.",
+      "Good. Find your saved file under Saved Offline on this device."
+    ],
+    "steps": [
+      {
+        "target": [
+          "المرحلة 2",
+          "Stage 2"
+        ],
+        "other": [
+          "المرحلة 1",
+          "Stage 1"
+        ],
+        "line": [
+          "خلّ نفرض إنت بالمرحلة الثانية. اختار مرحلتك من فوق.",
+          "Imagine you are in stage two. Choose your stage."
+        ]
+      },
+      {
+        "target": [
+          "الديناميك",
+          "Dynamics"
+        ],
+        "other": [
+          "الرياضيات",
+          "Mathematics"
+        ],
+        "line": [
+          "نريد نراجع الديناميك. اختار اسم المادة حتى تطلع محاضراتها.",
+          "Choose Dynamics to see its lectures."
+        ]
+      },
+      {
+        "target": [
+          "محاضرة 3",
+          "Lecture 3"
+        ],
+        "other": [
+          "محاضرة 1",
+          "Lecture 1"
+        ],
+        "line": [
+          "افتح المحاضرة الثالثة. إذا الملفات هواية، تگدر تبحث بالعنوان.",
+          "Open lecture three. In a long list you can also search by title."
+        ]
+      },
+      {
+        "target": [
+          "حفظ أوفلاين",
+          "Save Offline"
+        ],
+        "other": [
+          "إغلاق",
+          "Close"
+        ],
+        "line": [
+          "حتى تقراها بالطريق، اختار حفظ أوفلاين وانتظر يكتمل الحفظ.",
+          "Select Save Offline and wait for the download to finish."
+        ]
+      }
+    ]
+  },
+  "schedule": {
+    "name": [
+      "أتهيّأ للحصّة",
+      "Prepare for class"
+    ],
+    "finish": [
+      "هسّه عرفت وين تلكه أسئلة الحصّة قبل الدرس. عاشت إيدك!",
+      "Now you know where to find preparation questions before class."
+    ],
+    "steps": [
+      {
+        "target": [
+          "اليومي",
+          "Daily"
+        ],
+        "other": [
+          "الامتحانات",
+          "Exams"
+        ],
+        "line": [
+          "خلّ نشوف حصص يوم واحد. اختار العرض اليومي.",
+          "Choose Daily to see one day of classes."
+        ]
+      },
+      {
+        "target": [
+          "الرياضيات · 9:00",
+          "Maths · 9:00"
+        ],
+        "other": [
+          "الفيزياء · 11:00",
+          "Physics · 11:00"
+        ],
+        "line": [
+          "عدنا رياضيات بالساعة تسعة. اضغط على الحصّة حتى تشوف تفاصيلها.",
+          "Open the nine o'clock maths class for details."
+        ]
+      },
+      {
+        "target": [
+          "تهيّأ للحصة",
+          "Prepare for class"
+        ],
+        "other": [
+          "إغلاق",
+          "Close"
+        ],
+        "line": [
+          "بالعرض المتقدّم، اضغط تهيّأ للحصة. يودّيك لمسارها وملفّاتها.",
+          "In Advanced view, choose Prepare for class to open its study materials."
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "name": [
+      "ألكه مقعدي",
+      "Find my seat"
+    ],
+    "finish": [
+      "تمام! الصف الثاني، المقعد الثالث. راجع مخطّطك الحقيقي قبل الامتحان.",
+      "Row two, seat three. Check your real seating plan before the exam."
+    ],
+    "steps": [
+      {
+        "target": [
+          "قاعة 2",
+          "Room 2"
+        ],
+        "other": [
+          "قاعة 1",
+          "Room 1"
+        ],
+        "line": [
+          "بمثالنا الامتحان بالقاعة الثانية. اختار قاعة اثنين.",
+          "Our example exam is in room two. Select that room."
+        ]
+      },
+      {
+        "target": [
+          "احتواء على الشاشة",
+          "Fit to screen"
+        ],
+        "other": [
+          "رجوع",
+          "Back"
+        ],
+        "line": [
+          "المخطّط كبير؟ اضغط احتواء على الشاشة حتى تشوفه كامل.",
+          "Choose Fit to screen to see the entire layout."
+        ]
+      },
+      {
+        "target": [
+          "2 · 3",
+          "2 · 3"
+        ],
+        "other": [
+          "3 · 2",
+          "3 · 2"
+        ],
+        "line": [
+          "هسّه تمرين صغير. نريد الصف الثاني والمقعد الثالث. اختار اثنين، ثلاثة.",
+          "For practice, spot row two, seat three. Choose two, three."
+        ]
+      }
+    ]
+  },
+  "announcements": {
+    "name": [
+      "ألكه تبليغ مرحلتي",
+      "Filter notices"
+    ],
+    "finish": [
+      "أحسنت. قبل ما تعتبره مقروء، تأكد من الموعد بتوقيت كربلاء.",
+      "Well done. Check the time in Karbala before marking a notice read."
+    ],
+    "steps": [
+      {
+        "target": [
+          "تصفية التبليغات",
+          "Filter notices"
+        ],
+        "other": [
+          "تحديد الكل كمقروء",
+          "Mark All as Read"
+        ],
+        "line": [
+          "ورا هالتبليغات كلّها وين تبليغنا؟ خلّ نفتح تصفية التبليغات.",
+          "Where is our notice in this list? Open Filter notices."
+        ]
+      },
+      {
+        "target": [
+          "المرحلة 2",
+          "Stage 2"
+        ],
+        "other": [
+          "المرحلة 3",
+          "Stage 3"
+        ],
+        "line": [
+          "نريد تبليغات المرحلة الثانية. اختارها من القائمة.",
+          "Select stage two from the list."
+        ]
+      },
+      {
+        "target": [
+          "موعد المختبر",
+          "Lab time"
+        ],
+        "other": [
+          "تغيير قاعة",
+          "Room change"
+        ],
+        "line": [
+          "افتح تبليغ موعد المختبر واقرأ التفاصيل قبل ما تحدّد الكل كمقروء.",
+          "Read Lab time before marking everything as read."
+        ]
+      }
+    ]
+  },
+  "offline": {
+    "name": [
+      "أقرا بدون نت",
+      "Read offline"
+    ],
+    "finish": [
+      "هيچ ترجع لمحاضرتك حتّى لو النت راح يجيب چاي!",
+      "Now you can read even when the internet takes a tea break!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "المحفوظة أوفلاين",
+          "Saved Offline"
+        ],
+        "other": [
+          "التبليغات الرسمية",
+          "Announcements"
+        ],
+        "line": [
+          "گول حفظنا محاضرة قبل. خلّ نفتح المحفوظة أوفلاين بنفس المتصفّح.",
+          "Suppose you saved a lecture earlier. Open Saved Offline in the same browser."
+        ]
+      },
+      {
+        "target": [
+          "محاضرة 1",
+          "Lecture 1"
+        ],
+        "other": [
+          "محاضرة 2",
+          "Lecture 2"
+        ],
+        "line": [
+          "اختار المحاضرة الأولى من الملفات اللي نزلتها.",
+          "Choose the first lecture from your downloads."
+        ]
+      },
+      {
+        "target": [
+          "عرض",
+          "View"
+        ],
+        "other": [
+          "إزالة",
+          "Remove"
+        ],
+        "line": [
+          "اختار عرض حتى تقرا الملف. الإزالة تشيل النسخة من جهازك.",
+          "Choose View to read it. Remove deletes the copy from your device."
+        ]
+      }
+    ]
+  },
+  "study": {
+    "name": [
+      "مسار الدراسة · مراجعة سريعة",
+      "Study plan · quick review"
+    ],
+    "finish": [
+      "أحسنت! هسّه عندك سؤال ترجعله من أسئلة أراجعها.",
+      "Great! Revisit the question under Questions to review."
+    ],
+    "steps": [
+      {
+        "target": [
+          "15 دقيقة",
+          "15 min"
+        ],
+        "other": [
+          "5 دقائق",
+          "5 min"
+        ],
+        "line": [
+          "عدنا ربع ساعة قبل الدرس. من مراجعة سريعة اختار خمستعش دقيقة.",
+          "You have a quarter of an hour before class. Select fifteen minutes in Quick review."
+        ]
+      },
+      {
+        "target": [
+          "ابدأ المراجعة",
+          "Start studying"
+        ],
+        "other": [
+          "عرض الملفات",
+          "View files"
+        ],
+        "line": [
+          "الحصّة الجاية رياضيات. اضغط ابدأ المراجعة حتى تروح لتمرينها.",
+          "Maths is next. Choose Start studying to open the exercise."
+        ]
+      },
+      {
+        "target": [
+          "أحتاج أراجعها",
+          "Review later"
+        ],
+        "other": [
+          "التالي",
+          "Next"
+        ],
+        "line": [
+          "اممم، هذا السؤال يريدله قعدة! علّمه من أحتاج أراجعها، وارجعله بوقت أهدأ.",
+          "This one deserves another look. Select Review later to come back to it."
+        ]
+      }
+    ]
+  },
+  "lecture": {
+    "name": [
+      "أحوّل نص إلى بطاقة",
+      "Make a flashcard"
+    ],
+    "finish": [
+      "عاشت إيدك، سوّيت بطاقتك الأولى! تلكه بطاقاتك بحقيبة الامتحان، بليلة الامتحان.",
+      "Your first card! Find your own cards in Exam pack under Exam night."
+    ],
+    "steps": [
+      {
+        "target": [
+          "مساعد الصفحة المحلي",
+          "Local page assistant"
+        ],
+        "other": [
+          "نقاش المحاضرة",
+          "Lecture discussion"
+        ],
+        "line": [
+          "خلّ نحول قانون أوم إلى سؤال. بالعرض المتقدّم افتح مساعد الصفحة المحلّي.",
+          "Let's turn Ohm's law into a question. In Advanced view open the local page assistant."
+        ]
+      },
+      {
+        "target": [
+          "مقتطف أو بطاقة",
+          "Excerpt or card"
+        ],
+        "other": [
+          "اختبرني",
+          "Quiz me"
+        ],
+        "line": [
+          "اختار مقتطف أو بطاقة حتى يطلع نص الصفحة. إذا الصفحة صورة جرّب صفحة بيها نص.",
+          "Choose Excerpt or card to get the page text. If it is a scan try a text page."
+        ]
+      },
+      {
+        "target": [
+          "قانون",
+          "Formula"
+        ],
+        "other": [
+          "مهم",
+          "Key"
+        ],
+        "line": [
+          "حدّدنا القانون وكتبنا سؤال بالمثال. اختار اللون الأخضر، قانون، حتى تلكاه بدفتر القوانين.",
+          "We selected the formula and wrote a question. Choose green, Formula, to include it in the formula notebook."
+        ]
+      },
+      {
+        "target": [
+          "حفظ",
+          "Save"
+        ],
+        "other": [
+          "التالي",
+          "Next"
+        ],
+        "line": [
+          "اقرأ السؤال وتأكد من الجواب، وبعدين اضغط حفظ. هنا ما نخزّن شي.",
+          "Check the question and answer, then choose Save. This demo stores nothing."
+        ]
+      }
+    ]
+  },
+  "chat": {
+    "name": [
+      "صندوق الأسئلة",
+      "Question box"
+    ],
+    "finish": [
+      "عاشت إيدك، سؤالك واضح! هنا ما انبعث شي للدردشة الحقيقية.",
+      "Nicely asked! Nothing was sent to the real chat."
+    ],
+    "steps": [
+      {
+        "target": [
+          "+",
+          "+"
+        ],
+        "other": [
+          "بحث",
+          "Search"
+        ],
+        "line": [
+          "عندك سؤال ومحتار شلون تطرحه؟ افتح علامة الزائد يم الكتابة بالعرض المتقدّم.",
+          "Want to ask a question? In Advanced view open the plus beside the message field."
+        ]
+      },
+      {
+        "target": [
+          "صندوق الأسئلة",
+          "Question box"
+        ],
+        "other": [
+          "مقترحات",
+          "Suggestions"
+        ],
+        "line": [
+          "من نوع المشاركة اختار صندوق الأسئلة. زملائك يشوفون رمزك الثابت، فلا تكتب معلوماتك الشخصية.",
+          "Choose Question box. Students use a stable alias, so leave out personal details."
+        ]
+      },
+      {
+        "target": [
+          "إرسال",
+          "Send"
+        ],
+        "other": [
+          "رجوع",
+          "Back"
+        ],
+        "line": [
+          "كتبنا سؤال عن تجربة المختبر. خلّ نجرّب الإرسال هنا، محد راح يستلم الرسالة.",
+          "We drafted a lab question. Try Send here. Nobody will receive it."
+        ]
+      }
+    ]
+  },
+  "quiz": {
+    "name": [
+      "أشارك باختبار مباشر",
+      "Join a live quiz"
+    ],
+    "finish": [
+      "ممتاز! أول إجابة هي اللي تنحسب. الحل يطلع من تخلص الجولة.",
+      "Excellent! Only your first answer counts. The key appears when the round ends."
+    ],
+    "steps": [
+      {
+        "target": [
+          "اختبار مباشر",
+          "Live quiz"
+        ],
+        "other": [
+          "بحث",
+          "Search"
+        ],
+        "line": [
+          "من قناة مرحلتك، إذا مفعّلة، افتح اختبار مباشر.",
+          "In an enabled stage channel open Live quiz."
+        ]
+      },
+      {
+        "target": [
+          "انضم",
+          "Join"
+        ],
+        "other": [
+          "رجوع",
+          "Back"
+        ],
+        "line": [
+          "بالعادة تاخذ الرمز من صاحب الجولة. جهّزنالك رمز وهمي، اضغط انضم.",
+          "Normally the host shares a code. We filled in a practice one. Choose Join."
+        ]
+      },
+      {
+        "target": [
+          "أوم",
+          "Ohm"
+        ],
+        "other": [
+          "فولت",
+          "Volt"
+        ],
+        "line": [
+          "شنو وحدة المقاومة؟ اختار أوم. بالاختبار الحقيقي فكّر قبل ما تضغط لأن الإجابة مرّة وحدة.",
+          "What is the unit of resistance? Select ohm. In a real round you can only answer once."
+        ]
+      }
+    ]
+  },
+  "discussion": {
+    "name": [
+      "أسأل عن صفحة",
+      "Ask about a page"
+    ],
+    "finish": [
+      "تمام! خلي السؤال محدّد حتى زملائك يعرفون شلون يساعدوك.",
+      "Great. A specific question helps classmates answer."
+    ],
+    "steps": [
+      {
+        "target": [
+          "اسأل زملاءك",
+          "Ask classmates"
+        ],
+        "other": [
+          "كتم التنبيه",
+          "Mute alerts"
+        ],
+        "line": [
+          "قبل ما تسأل دَوّر بالنقاش، يمكن أحد سأل قبلك. ما لگيت؟ اختار اسأل زملاءك.",
+          "Search the discussion first. If your question is new, select Ask classmates."
+        ]
+      },
+      {
+        "target": [
+          "صفحة 7",
+          "Page 7"
+        ],
+        "other": [
+          "صفحة 1",
+          "Page 1"
+        ],
+        "line": [
+          "المثال اللي حيّرنا بالصفحة السابعة. حدّد رقمها ويا السؤال.",
+          "The tricky example is on page seven. Include the page number."
+        ]
+      },
+      {
+        "target": [
+          "نشر السؤال",
+          "Post question"
+        ],
+        "other": [
+          "إلغاء",
+          "Cancel"
+        ],
+        "line": [
+          "هسّه عدنا عنوان وسؤال ورقم الصفحة. جرّب نشر السؤال، هذا تمرين بس.",
+          "We have a title, question and page. Try Post question in this practice space."
+        ]
+      }
+    ]
+  },
+  "login": {
+    "name": [
+      "أدخل برمز الدعوة",
+      "Use an invitation code"
+    ],
+    "finish": [
+      "تمام، هاي خطوات الدخول. رجعتك للشاشة حتى تستخدم رمزك بنفسك.",
+      "Those are the steps. Close the guide to use your own code."
+    ],
+    "steps": [
+      {
+        "target": [
+          "رمز الدعوة",
+          "Invitation code"
+        ],
+        "other": [
+          "اسم المستخدم",
+          "Username"
+        ],
+        "line": [
+          "إذا إنت طالب، تحتاج رمز الدعوة من الإدارة. اختار خانة الرمز. هنا ما نحتاج بياناتك الحقيقية.",
+          "Students need an invitation code from the administrator. Choose the code field. No real credentials here."
+        ]
+      },
+      {
+        "target": [
+          "دخول المستخدم العادي",
+          "Ordinary user sign-in"
+        ],
+        "other": [
+          "دخول الأساتذة",
+          "Teacher sign-in"
+        ],
+        "line": [
+          "حطّينا رمز تدريبي. هسّه اضغط دخول المستخدم العادي. ما راح نسجّل دخول حقيقي.",
+          "We inserted a sample code. Choose Ordinary user sign-in. This cannot sign you in."
+        ]
+      }
+    ]
+  },
+  "password": {
+    "name": [
+      "أبدّل كلمة المرور",
+      "Change password"
+    ],
+    "finish": [
+      "اكتمل التدريب. كلمة مرورك الحقيقية ما تغيّرت.",
+      "Practice complete. Your real password is unchanged."
+    ],
+    "steps": [
+      {
+        "target": [
+          "كلمة المرور الجديدة",
+          "New password"
+        ],
+        "other": [
+          "تأكيد كلمة المرور",
+          "Confirm password"
+        ],
+        "line": [
+          "بالبداية اختار خانة كلمة المرور الجديدة. بالحساب الحقيقي استخدم كلمة خاصة بيك، ثمان خانات عالأقل.",
+          "Choose New password first. Use at least eight characters for your real password."
+        ]
+      },
+      {
+        "target": [
+          "تأكيد كلمة المرور",
+          "Confirm password"
+        ],
+        "other": [
+          "حفظ كلمة المرور",
+          "Save password"
+        ],
+        "line": [
+          "هسّه اختار التأكيد. بالحساب الحقيقي تعيد نفس الكلمة بالضبط.",
+          "Choose Confirm password. On the real form repeat the same password exactly."
+        ]
+      },
+      {
+        "target": [
+          "حفظ كلمة المرور",
+          "Save password"
+        ],
+        "other": [
+          "إلغاء",
+          "Cancel"
+        ],
+        "line": [
+          "بعد ما تتأكد إن الخانتين متطابقتين اضغط حفظ كلمة المرور.",
+          "After checking the two fields match, select Save password."
+        ]
+      }
+    ]
+  },
+  "admin": {
+    "name": [
+      "أراجع تنبيه أمني",
+      "Review a security alert"
+    ],
+    "finish": [
+      "تمّ التدريب. راجع السجل قبل أي إجراء. التنبيه وحده ما يثبت اختراق.",
+      "Training complete. Check activity before acting. An alert alone does not prove a breach."
+    ],
+    "steps": [
+      {
+        "target": [
+          "الأمان والتنبيهات",
+          "Security & alerts"
+        ],
+        "other": [
+          "إدارة التخزين",
+          "Storage overview"
+        ],
+        "line": [
+          "من إدارة المنصّة، افتح الأمان والتنبيهات. الأرقام هنا أمثلة تدريبية.",
+          "Open Security and alerts in Admin. All counts here are examples."
+        ]
+      },
+      {
+        "target": [
+          "تحديث",
+          "Refresh"
+        ],
+        "other": [
+          "راجعت الكل على هذا الجهاز",
+          "Mark all reviewed here"
+        ],
+        "line": [
+          "حدّث السجل قبل ما تعلّم التنبيهات كمقروءة. اضغط تحديث.",
+          "Refresh before marking anything reviewed. Select Refresh."
+        ]
+      },
+      {
+        "target": [
+          "سجل الإدارة",
+          "Admin activity"
+        ],
+        "other": [
+          "راجعت الكل على هذا الجهاز",
+          "Mark all reviewed here"
+        ],
+        "line": [
+          "احتفظ برقم الحدث ووقته. اختار سجل الإدارة حتى تقارن العمليات قبل ما تقرّر.",
+          "Note the event number and time. Check Admin activity to compare actions before deciding."
+        ]
+      }
+    ]
+  },
+  "report": {
+    "name": [
+      "تقرير المختبر",
+      "Lab report"
+    ],
+    "finish": [
+      "عاشت إيدك! هسّه عرفت شلون تسلّم تقرير مرتّب. ما نزّلنا ملف حقيقي.",
+      "Nice work! You can now prepare a lab report. No actual file was downloaded."
+    ],
+    "steps": [
+      {
+        "target": [
+          "تقرير المختبر",
+          "Lab report"
+        ],
+        "other": [
+          "رسم الإشارات",
+          "Signal plot"
+        ],
+        "line": [
+          "گول خلصنا تجربة المختبر. من أدوات الطالب افتح تقرير المختبر.",
+          "Imagine the experiment is finished. Open Lab report in Student tools."
+        ]
+      },
+      {
+        "target": [
+          "عنوان التجربة",
+          "Experiment"
+        ],
+        "other": [
+          "المراجع",
+          "References"
+        ],
+        "line": [
+          "ابدأ بالعنوان. بالمثال سمّيناه قانون أوم. بالحقيقة كمّل القياسات والنتائج بكلامك إنت.",
+          "Start with Experiment. Our example is Ohm's law. Enter your own measurements and results in a real report."
+        ]
+      },
+      {
+        "target": [
+          "Word (.docx)",
+          "Word (.docx)"
+        ],
+        "other": [
+          "طباعة / حفظ PDF",
+          "Print / Save PDF"
+        ],
+        "line": [
+          "إذا تريد تعدّل التقرير بعدين اختار وورد. وللطباعة تگدر تختار الخيار الثاني.",
+          "Choose Word for an editable report. The other option is for printing."
+        ]
+      }
+    ]
+  },
+  "focus": {
+    "name": [
+      "أركّز بدون تشتيت",
+      "Focus without clutter"
+    ],
+    "finish": [
+      "هاي شلون سوّيتها بهالسرعة؟ عاشت إيدك، رجعت الأشرطة!",
+      "That was quick! Nice work bringing navigation back."
+    ],
+    "steps": [
+      {
+        "target": [
+          "تخصيص الدراسة والتنزيلات",
+          "Study preferences & downloads"
+        ],
+        "other": [
+          "البحث والمفضلة",
+          "Search & favorites"
+        ],
+        "line": [
+          "بالوضع المتقدّم افتح تخصيص الدراسة والتنزيلات، خلّ نقلّل الزحمة شويّة.",
+          "In Advanced view open Study preferences and downloads. Let's clear some clutter."
+        ]
+      },
+      {
+        "target": [
+          "تركيز",
+          "Focus"
+        ],
+        "other": [
+          "تباين أوضح",
+          "Higher contrast"
+        ],
+        "line": [
+          "اختار تركيز حتى تختفي أشرطة التصفّح وتبقى ويا محاضرتك.",
+          "Choose Focus to hide navigation while you study."
+        ]
+      },
+      {
+        "target": [
+          "إنهاء التركيز",
+          "Exit focus"
+        ],
+        "other": [
+          "آخر صفحة",
+          "Last page"
+        ],
+        "line": [
+          "خلصنا؟ اضغط إنهاء التركيز حتى ترجع القوائم.",
+          "Done? Choose Exit focus to bring the menus back."
+        ]
+      }
+    ]
+  },
+  "cheer": {
+    "name": [
+      "صح",
+      "Yes"
+    ],
+    "finish": [
+      "هيچ تمام، كمّل!",
+      "That's it, keep going!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "عاشت إيدك!",
+          "Nice work!"
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "أحسنت!",
+          "Well done!"
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "ممتاز!",
+          "Excellent!"
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "إي، بالضبط!",
+          "Exactly!"
+        ]
+      }
+    ]
+  },
+  "retry": {
+    "name": [
+      "جرّب",
+      "Retry"
+    ],
+    "finish": [
+      "حاول مرّة ثانية، اختار الزر المضيء.",
+      "Please try the highlighted button again."
+    ],
+    "steps": [
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "قريبة! جرّب الزر اللي عليه إشارة.",
+          "Almost! Try the marked button."
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "اممم، خلّينا نجرّب الاختيار الثاني.",
+          "Hmm, let's try the other option."
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "هَوّنها، عدنا ساعة بس! خلّ نجرّب الستّين.",
+          "Just an hour today! Try sixty minutes."
+        ]
+      },
+      {
+        "target": [
+          "✓",
+          "✓"
+        ],
+        "other": [
+          "×",
+          "×"
+        ],
+        "line": [
+          "ولا يهمّك، ماكو درجات هنا! جرّب مرّة ثانية.",
+          "No worries, there are no grades here. Try again."
+        ]
+      }
+    ]
+  },
+  "agenda": {
+    "name": [
+      "أضيف واجب",
+      "Plan a task"
+    ],
+    "finish": [
+      "هيچ الواجب ما يضيع بين الرسايل! بالبرنامج الحقيقي علّمه منجز من تخلّصه.",
+      "Now the task will not get lost in chat. Mark it done when you finish it."
+    ],
+    "steps": [
+      {
+        "target": [
+          "جلساتي وواجباتي",
+          "Sessions & tasks"
+        ],
+        "other": [
+          "تقرير الأسبوع",
+          "Weekly report"
+        ],
+        "line": [
+          "عدنا واجب نريد نتذكّره. من يومي اختار التاريخ وافتح جلساتي وواجباتي.",
+          "Pick a date in My day and open Sessions and tasks."
+        ]
+      },
+      {
+        "target": [
+          "+ جلسة أو واجب",
+          "+ Session or task"
+        ],
+        "other": [
+          "السلة",
+          "Trash"
+        ],
+        "line": [
+          "اضغط على الزائد حتى تضيف جلسة أو واجب جديد.",
+          "Use the plus to add a session or task."
+        ]
+      },
+      {
+        "target": [
+          "حفظ",
+          "Save"
+        ],
+        "other": [
+          "إلغاء",
+          "Cancel"
+        ],
+        "line": [
+          "سمّيناه واجب الرياضيات من الأربعة للخمسة بتوقيت كربلاء. راجع الوقت واختار حفظ.",
+          "Our maths task is from four to five in Karbala time. Check the time and choose Save."
+        ]
+      }
+    ]
+  },
+  "download": {
+    "name": [
+      "أنزّل ملفات دفعة وحدة",
+      "Queue downloads"
+    ],
+    "finish": [
+      "ممتاز! إذا تعذّر ملف، جرّب من يرجع النت.",
+      "Nice! If a download fails, retry when you are online."
+    ],
+    "steps": [
+      {
+        "target": [
+          "تخصيص الدراسة والتنزيلات",
+          "Study preferences & downloads"
+        ],
+        "other": [
+          "أدوات الطالب",
+          "Student tools"
+        ],
+        "line": [
+          "بالوضع المتقدّم افتح تخصيص الدراسة والتنزيلات. خلّ نجهّز ملفات باچر.",
+          "In Advanced view, open Study preferences and downloads. Let's pack for tomorrow."
+        ]
+      },
+      {
+        "target": [
+          "+ الديناميك",
+          "+ Dynamics"
+        ],
+        "other": [
+          "+ الرياضيات",
+          "+ Maths"
+        ],
+        "line": [
+          "بمركز التنزيلات بحثنا عن الديناميك. اضغط الزائد يم الملف حتى يدخل بالطابور.",
+          "We searched for Dynamics in Download center. Add that file with the plus button."
+        ]
+      },
+      {
+        "target": [
+          "حفظ المتبقي أوفلاين",
+          "Save remaining offline"
+        ],
+        "other": [
+          "إزالة",
+          "Remove"
+        ],
+        "line": [
+          "شوف الحجم قبل ما تنزّل. هسّه اختار حفظ المتبقّي أوفلاين. ما راح ننزّل محاضرات بالتدريب.",
+          "Check the size first. Select Save remaining offline. Training downloads no lectures."
+        ]
+      }
+    ]
+  },
+  "notes": {
+    "name": [
+      "أعلّم صفحة للامتحان",
+      "Bookmark a page"
+    ],
+    "finish": [
+      "عاشت إيدك، من هسّه ما تحتاج تتذكّر رقم الصفحة!",
+      "Nice work. No more memorizing page numbers!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "ملاحظاتي وعلاماتي",
+          "Notes & bookmarks"
+        ],
+        "other": [
+          "نقاش المحاضرة",
+          "Lecture discussion"
+        ],
+        "line": [
+          "هاي الصفحة مهمّة. بالعرض المتقدم افتح ملاحظاتي وعلاماتي.",
+          "This page matters. In Advanced view open Notes and bookmarks."
+        ]
+      },
+      {
+        "target": [
+          "☆ مهم للامتحان",
+          "☆ Exam bookmark"
+        ],
+        "other": [
+          "نقل للسلة",
+          "Move to trash"
+        ],
+        "line": [
+          "اضغط النجمة يم مهم للامتحان حتى تميّز الصفحة.",
+          "Select the star beside Exam bookmark."
+        ]
+      },
+      {
+        "target": [
+          "للمراجعة",
+          "Review"
+        ],
+        "other": [
+          "بدون لون",
+          "No color"
+        ],
+        "line": [
+          "كتبنا ملاحظة صغيرة. من لون الملاحظة اختار للمراجعة.",
+          "We wrote a short note. Choose Review from the note colors."
+        ]
+      }
+    ]
+  },
+  "grades": {
+    "name": [
+      "شگد أحتاج للنجاح؟",
+      "Points needed to pass"
+    ],
+    "finish": [
+      "بالضبط، تحتاج خمسطعش نقطة بهالمثال. تأكّد من ضوابط قسمك.",
+      "Exactly. You need fifteen points in this example. Check your department rules."
+    ],
+    "steps": [
+      {
+        "target": [
+          "المعدل والنجاح والغياب",
+          "Grades, pass target & absence"
+        ],
+        "other": [
+          "تحويل الوحدات",
+          "Unit conversion"
+        ],
+        "line": [
+          "اممم، شكد بعد نحتاج حتى ننجح؟ افتح المعدّل والنجاح والغياب بأدوات الطالب.",
+          "How many points are left? In Student tools open Grades, pass target and absence."
+        ]
+      },
+      {
+        "target": [
+          "المكتسب · 35",
+          "Earned · 35"
+        ],
+        "other": [
+          "المكتسب · 50",
+          "Earned · 50"
+        ],
+        "line": [
+          "بالمثال جمعنا خمسة وثلاثين نقطة. اختارها بخانة المكتسب.",
+          "We earned thirty five points. Pick that amount for Earned."
+        ]
+      },
+      {
+        "target": [
+          "15",
+          "15"
+        ],
+        "other": [
+          "25",
+          "25"
+        ],
+        "line": [
+          "هدفنا خمسين وباقي متاح أربعين. خمسين ناقص خمسة وثلاثين، شگد؟ اختار خمستعش.",
+          "Target fifty with forty available. Fifty minus thirty five gives fifteen. Pick fifteen."
+        ]
+      }
+    ]
+  },
+  "timer": {
+    "name": [
+      "أضبط مؤقّت التركيز",
+      "Set the focus timer"
+    ],
+    "finish": [
+      "ممتاز! وخلّي للاستراحة وقت همّين، إنت مو روبوت!",
+      "Excellent! Make time for breaks too. You are not a robot!"
+    ],
+    "steps": [
+      {
+        "target": [
+          "أدوات الطالب",
+          "Student tools"
+        ],
+        "other": [
+          "يومي",
+          "My day"
+        ],
+        "line": [
+          "خلّ نركّز خمس وعشرين دقيقة. بالمتقدّم افتح أدوات الطالب.",
+          "Let's focus for twenty five minutes. Open Student tools in Advanced view."
+        ]
+      },
+      {
+        "target": [
+          "25 د",
+          "25 min"
+        ],
+        "other": [
+          "60 د",
+          "60 min"
+        ],
+        "line": [
+          "من مؤقّت التركيز اختار خمس وعشرين دقيقة. بالبرنامج الحقيقي العد يبدأ فوراً.",
+          "Choose twenty five minutes under Focus timer. The real timer starts immediately."
+        ]
+      },
+      {
+        "target": [
+          "إيقاف",
+          "Stop"
+        ],
+        "other": [
+          "5 د",
+          "5 min"
+        ],
+        "line": [
+          "هنا سرّعنا الوقت، ما راح ننتظر خمس وعشرين دقيقة! إذا احتجت توقف اختار إيقاف.",
+          "We skipped the wait here! To stop early, select Stop."
+        ]
+      }
+    ]
+  },
+  "exam": {
+    "name": [
+      "أضيف امتحان للتقويم",
+      "Add an exam to calendar"
+    ],
+    "finish": [
+      "تمام، بالبرنامج الحقيقي افتح الملف بالتقويم واضبط التنبيه. هنا ما نزّلنا شي.",
+      "In the app, import the file into your calendar and set a reminder. Nothing downloaded here."
+    ],
+    "steps": [
+      {
+        "target": [
+          "الامتحانات",
+          "Exams"
+        ],
+        "other": [
+          "اليومي",
+          "Daily"
+        ],
+        "line": [
+          "من الجدول اختار الامتحانات حتى تشوف مواعيدها.",
+          "In Timetable choose Exams to see the dates."
+        ]
+      },
+      {
+        "target": [
+          "أضف إلى التقويم",
+          "Add to calendar"
+        ],
+        "other": [
+          "إعدادات الجدول",
+          "Timetable settings"
+        ],
+        "line": [
+          "تأكد من الموعد بتوقيت كربلاء وبعدين اضغط أضف إلى التقويم. إذا تغيّر الموعد حدّثه بتقويمك.",
+          "Check the Karbala time and choose Add to calendar. Update your calendar if the date changes."
+        ]
+      }
+    ]
+  },
+  "edit": {
+    "name": [
+      "أنشر تمرين",
+      "Publish an exercise"
+    ],
+    "finish": [
+      "تمّ المثال. ما نشرنا شي للطلبة.",
+      "Example complete. Nothing was published."
+    ],
+    "steps": [
+      {
+        "target": [
+          "إضافة سؤال",
+          "Add question"
+        ],
+        "other": [
+          "عرض الملفات",
+          "View files"
+        ],
+        "line": [
+          "إذا عندك صلاحية، افتح الحصّة واختار إضافة سؤال.",
+          "If authorized, open a class and select Add question."
+        ]
+      },
+      {
+        "target": [
+          "معاينة",
+          "Preview"
+        ],
+        "other": [
+          "حذف السؤال",
+          "Delete question"
+        ],
+        "line": [
+          "حدّدنا ملف الشرح والصفحة. اضغط معاينة وتأكّد من المصدر.",
+          "We chose a file and page. Preview them and verify the source."
+        ]
+      },
+      {
+        "target": [
+          "نشر السؤال",
+          "Publish question"
+        ],
+        "other": [
+          "رجوع",
+          "Back"
+        ],
+        "line": [
+          "كتبنا السؤال والشرح وراجعنا المفتاح. هسّه اختار نشر السؤال بالمثال فقط.",
+          "We wrote the question and explanation and checked the answer key. Try Publish question here."
+        ]
+      }
+    ]
+  }
+}

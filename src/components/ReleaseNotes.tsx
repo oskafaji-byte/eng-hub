@@ -4,6 +4,14 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'guided-practice-2026-12-19',
+  date:'2026-12-19',
+  features:[{
+    ar:['جرّب وياي','اضغط علامة الاستفهام بصفحتك. اختار «اسمع وشوف» لمثال بصوت عراقي أو «جرّب وياي» حتى تطبّق خطوة بخطوة. التدريب ما يحفظ إجاباتك وما يرسل رسائل.'],
+    en:['Try with me','Open the question mark on your page. Choose Watch & listen for a narrated example or Try with me to practise step by step. Practice saves no answers and sends no messages.']
+  }],
+},{
+
   id:'student-workspace-2026-12-19',
   date:'2026-12-19',
   features:[{

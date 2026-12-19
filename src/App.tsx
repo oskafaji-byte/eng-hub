@@ -1,3 +1,4 @@
+import {WelcomeTour} from './components/PageGuide'
 import {AdminMfa} from './components/AdminMfa';
 import {sessionLevel} from './lib/sessionLevel';
 import {SecurityAlerts} from './components/SecurityAlerts';
@@ -1100,6 +1101,7 @@ export function App() {
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword &&
               <SecurityAlerts key={currentUser.id} account={currentUser.id} lang={lang} admin={activeTab==='admin'} openAdmin={()=>navigate('admin')}/>}
+            {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
             {flags.desk&&<StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}

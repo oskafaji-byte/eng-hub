@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
+const dir = new URL('../public/guide-v1/', import.meta.url);
+const tours = JSON.parse(readFileSync(new URL('../src/components/guideTours.json', import.meta.url), 'utf8'));
+
+test('Each narrated example has bilingual labels, different choices and valid MP3 frames', () => {
+  const clips = new Set();
+  for (const [name, tour] of Object.entries(tours)) {
+    assert.ok(tour.steps.length >= 2);
+    for (const pair of [tour.name, tour.finish, ...tour.steps.flatMap((s) => [s.target, s.other, s.line])]) {
+      assert.equal(pair.length, 2);
+      assert.ok(pair.every((text) => text.trim().length));
+    }
+    for (const [l, lang] of ['ar', 'en'].entries()) {
+      for (const [i, step] of [...tour.steps, null].entries()) {
+        if (step) assert.notEqual(step.target[l], step.other[l]);
+        const file = lang + '-' + name + '-' + i + '.mp3';
+        const data = readFileSync(new URL(file, dir));
+        assert.ok(
+          data.length > 2500 &&
+            (data.subarray(0, 3).toString() === 'ID3' || (data.readUInt16BE(0) & 0xffe0) === 0xffe0),
+          file,
+        );
+        clips.add(file);
+      }
+    }
+  }
+  assert.deepEqual([...clips].sort(), readdirSync(dir).sort());
+});
+
+test('Practice player is isolated from account and persistence code', () => {
+  const source = readFileSync(new URL('../src/components/GuideTraining.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(
+    source,
+    /localStorage|sessionStorage|indexedDB|supabase|fetch\(|sendBeacon|document\.cookie|saveStudyData/,
+  );
+});
