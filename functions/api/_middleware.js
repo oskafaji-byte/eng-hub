@@ -1,6 +1,6 @@
 // Best-effort, per-isolate limit. Never trust caller-provided forwarding chains.
 const windows = new Map()
-let nextReport=0
+let reportWindow=0, reports=0
 const deny = status => Response.json({error:status===429?'Try later':'Session verification required'},{
   status,headers:{'Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:{})}
 })
@@ -14,13 +14,13 @@ function windowFor(ip){
   }
   return bucket
 }
-async function recordBurst(endpoint,key,reference){
+async function recordBurst(endpoint,key,event){
   try{
     const headers={apikey:key,'Content-Type':'application/json',Prefer:'return=minimal'}
     if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key
     const response=await fetch(endpoint+'/rest/v1/enghub_admin_activity',{
       method:'POST',headers,signal:AbortSignal.timeout(5000),
-      body:JSON.stringify({area:'admin_api',action:'DENIED_BURST',record_id:reference})
+      body:JSON.stringify({area:'admin_api',action:'DENIED_BURST',...event})
     })
     if(!response.ok)console.warn('Security event not recorded',response.status)
   }catch{console.warn('Security event unavailable')}
@@ -34,19 +34,34 @@ export async function onRequest({request,env,next,waitUntil}){
   const endpoint=(env.SUPABASE_URL||env.VITE_SUPABASE_URL||'').replace(/\/+$/,'')
   const key=env.SUPABASE_SERVICE_ROLE_KEY
   if(!endpoint||!key)return deny(503)
-  function refused(status){
-    if(bucket&&++bucket.failures===5){
+  let actor=null
+  function refused(status,reason=status===401?'session':'permission'){
+    if(bucket){
+      const operation=['accounts','subjects','material-order','r2-upload','student-tools','material-summary','ai-summary-jobs'].includes(route)?route:'other'
+      if(!bucket.failures){
+        bucket.operation=operation
+        bucket.reason=reason
+        bucket.actor=actor
+      }
+      if(bucket.operation!==operation)bucket.operation='mixed'
+      if(bucket.reason!==reason)bucket.reason='mixed'
+      if(bucket.actor!==actor)bucket.actor=null
+    }
+    if(bucket&&[5,12].includes(++bucket.failures)){
       console.warn('Repeated admin API denials',bucket.reference)
-      if(Date.now()>=nextReport){
-        nextReport=Date.now()+10000
-        waitUntil(recordBurst(endpoint,key,bucket.reference))
+      const now=Date.now()
+      if(now>=reportWindow){reportWindow=now+60000;reports=0}
+      // Bound writes per isolate without suppressing every other network for 10 seconds.
+      if(reports++<30){
+        const record_id=['v1',bucket.reference,bucket.failures,bucket.operation,bucket.reason].join('|')
+        waitUntil(recordBurst(endpoint,key,{record_id,...(bucket.actor?{actor:bucket.actor}:{})}))
       }
     }
     return deny(status)
   }
   const dual=['subjects','material-order','r2-upload'].includes(route)
   const token=dual?request.headers.get('X-EngHub-Session'):request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
-  if(!token||token.length>16384||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return refused(401)
+  if(!token||token.length>16384||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return refused(401,token?'invalid':'missing')
   try{
     const response=await fetch(endpoint+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)})
     if([401,403].includes(response.status))return refused(401)
@@ -55,11 +70,12 @@ export async function onRequest({request,env,next,waitUntil}){
     // Read claims only after Supabase authenticated this exact bearer.
     const claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))
     if(!user.id||claims.sub!==user.id)return refused(401)
+    actor=user.id
     const meta=user.app_metadata
-    if(user.factors?.some(f=>f.status==='verified')&&claims.aal!=='aal2')return refused(403)
-    if(dual && meta?.enghub_role!=='admin')return refused(403)
+    if(user.factors?.some(f=>f.status==='verified')&&claims.aal!=='aal2')return refused(403,'verification')
+    if(dual && meta?.enghub_role!=='admin')return refused(403,'role')
     if(meta?.enghub_temporary_password===true){
-      if(route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403)
+      if(route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403,'temporary')
     }
   }catch{return deny(503)}
   const result=await next()

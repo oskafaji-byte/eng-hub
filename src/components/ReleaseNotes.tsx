@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id: 'security-triage-2026-12-19',
+  date: '2026-12-19',
+  features: [{
+    ar: ['أولوية التنبيهات', 'من إدارة المنصة افتح «الأمان والتنبيهات» لمعرفة أولوية المراجعة وسبب الرفض والخدمة في السجلات الجديدة.'],
+    en: ['Alert priority', 'Open Admin → Security & alerts to see review priority, rejection reasons and affected services for new events.'],
+  }],
+},{
   id: 'admin-verification-2026-12-16',
   date: '2026-12-16',
   features: [{
