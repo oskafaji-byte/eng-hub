@@ -5,6 +5,11 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   return <GuideDialog lang={lang} title={label('دليل مسار الدراسة', 'Study plan guide')} className="study-help" iconOnly>
         <section>
+          <h3>{label('من الجدول إلى خطتك اليومية','From timetable to daily plan')}</h3>
+          <p>{label('بعد تحميل الحصص والأسئلة ارجع إلى المحاضرات والمواد ← يومي. اختر وقتك واضغط اسم المادة لمراجعة الأخطاء أو «ابدأ» للقراءة. حدّد «أنجزت» من حقيبة الامتحان لتحديث التراكم. تقدير الاستعداد محلي ويعتمد على المحاضرات والمختبرات والأسئلة المحمّلة وتقييمك للبطاقات.','After classes and questions load, return to Lectures & Subjects → My day. Pick your time and choose a subject to review mistakes or Start to read. Select Mark done in Exam pack to update backlog. Readiness is a local estimate based on lectures, labs, loaded questions and self-rated recall.')}</p>
+          <p>{label('من مساعد صفحة PDF احفظ «مقتطف أو بطاقة». اجمع الملاحظات والقوانين والبطاقات في حقيبة الامتحان ← ليلة الامتحان. افتح السؤال وقيّم تذكّرك لتحديد موعد المراجعة.','Use Excerpt or card in the PDF page assistant. Review notes, formulas and cards in Exam pack → Exam night. Open a question and rate recall to schedule review.')}</p>
+        </section>
+        <section>
           <h3>{label('المراجعة الشخصية', 'Personal review')}</h3>
           <p>{label('يظهر مسار الدراسة في العرض المتقدم. احفظ التعديلات قبل الضغط على «افتراضي» للرجوع إلى المواد. للعودة اضغط «متقدم» ثم «مسار الدراسة».', 'Study plan appears in Advanced view. Save edits before choosing Default to return to Subjects. Choose Advanced then Study plan to return.')}</p>
           <p>{label('لتقليل المشتتات افتح «تخصيص الدراسة والتنزيلات» من المواد، ثم «وضع الامتحان» واختر «مسار الدراسة». اضغط «إنهاء التركيز» للعودة للواجهة الكاملة.', 'From Subjects open Study preferences & downloads, select Exam mode and choose Study plan. Exit focus restores full navigation.')}</p>

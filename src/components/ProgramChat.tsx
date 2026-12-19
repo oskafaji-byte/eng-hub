@@ -1,3 +1,4 @@
+import {LiveQuiz} from './LiveQuiz'
 import { useEffect, useState } from 'react';
 import { Bell, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
 import type { Lang, Material, Subject, UserProfile } from '../types';
@@ -135,10 +136,12 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           <p>{label('تظهر رسالتك فور الضغط على إرسال مع حالة الإرسال، وتتحدث الرسائل والردود تلقائيًا ما دامت القناة مفتوحة ومتّصلة بالإنترنت.', 'Your message appears as soon as you send it with its delivery status. Messages and replies update automatically while the channel is open and online.')}</p>
           <p>{label('يظهر الطالب باسم مستعار ثابت على متصفحه مثل «طالب ‎#A12BC3‎». يظهر المدير والممثل بالاسم المسجّل وصفتهما. استخدم الجرس لكتم تنبيه القناة و«إبلاغ» عند وجود إساءة. المحادثة المغلقة تبقى للقراءة.', 'Students appear under a browser pseudonym, such as “Student #A12BC3.” Administrators and representatives appear by their account name and role. Use the bell to mute a channel and “Report” to report abuse. Closed conversations remain readable.')}</p>
         </div>
-          <p>{label('من + اختر نوع المشاركة وأرسلها. أزرار مكتبة الطلاب والمقترحات ومجموعات المذاكرة تبحث بالوسم داخل القناة. اضغط الزر مرة أخرى للإلغاء. افتح المقترح واضغط «أؤيد المقترح» للتصويت أو سحبه بنفس تفاعل 👍. مجموعات المذاكرة نقاشات يراها أعضاء القناة.', 'Choose a post type under + before sending. Contributions, Suggestions and Study groups filter by channel tag. Press again to clear. Open a suggestion and toggle Upvote using the same 👍 reaction. Study group threads are visible to channel members.')}</p>
+          <p>{label('من قناة المرحلة افتح «اختبار مباشر». ينشئ المدرس أو الممثل أو المدير سؤالاً ويشارك الرمز. أدخل الرمز واختر مرة واحدة. تظهر النتيجة عند الإنهاء أو بعد عشر دقائق.','In a stage channel open Live quiz. A teacher, representative or admin creates one question and shares its code. Join and choose once. Results appear on close or after ten minutes.')}</p>
+          <p>{label('من + اختر نوع المشاركة وأرسلها. أزرار صندوق الأسئلة ومكتبة الطلاب والمقترحات ومجموعات المذاكرة تبحث بالوسم داخل القناة. اضغط الزر مرة أخرى للإلغاء. افتح المقترح واضغط «أؤيد المقترح» للتصويت أو سحبه بنفس تفاعل 👍. مجموعات المذاكرة نقاشات يراها أعضاء القناة.', 'Choose a post type under + before sending. Question box, Contributions, Suggestions and Study groups filter by channel tag. Press again to clear. Open a suggestion and toggle Upvote using the same 👍 reaction. Study group threads are visible to channel members.')}</p>
           <p>{label('لإظهار تصنيفات المشاركات عند تفعيلها، اختر «متقدم» من الشريط الرئيسي.', 'Select Advanced in the main bar to see enabled post categories.')}</p>
       </GuideDialog>
     </header>
+    {!!active&&<LiveQuiz key={viewer.id+':'+active} viewer={viewer} stage={active} lang={lang}/>}
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}
       channel={{ stage: active, references, onOpenReference }} />
     {channels.moderator && <>

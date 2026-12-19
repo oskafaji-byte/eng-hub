@@ -1,3 +1,4 @@
+import {Capture} from './Clips'
 import {useContext,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import {ToggleContext} from './ToolOptions';
@@ -7,16 +8,18 @@ type Model={availability:(opts?:unknown)=>Promise<string>;create:(opts?:unknown)
 type Translator={availability:(opts:Pair)=>Promise<string>;create:(opts:Pair)=>Promise<{translate:(text:string)=>Promise<string>;destroy:()=>void}>};
 type Pair={sourceLanguage:string;targetLanguage:string};
 const local=window as Window&{LanguageModel?:Model;Translator?:Translator};
-export function ReadingAssistant({lang,pdf,page}:{lang:Lang;pdf:PDFDocumentProxy;page:number}){
+export function ReadingAssistant({lang,pdf,page,id}:{id:string;lang:Lang;pdf:PDFDocumentProxy;page:number}){
   const {reader}=useContext(ToggleContext);
+  const [clip,setClip]=useState('')
   const [result,setResult]=useState('');
   const [answer,setAnswer]=useState('');
+  const [phrase,setPhrase]=useState('')
   const [photo,setPhoto]=useState<File>();
   const [busy,setBusy]=useState(false);
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   if(!reader)return null;
-  async function run(mode:'laws'|'translate'|'review'|'quiz'){
-    setBusy(true);setResult('');
+  async function run(mode:'excerpt'|'laws'|'translate'|'review'|'quiz'){
+    setBusy(true);setClip('');setResult('');
     try{
       const p=await pdf.getPage(page);
       const lines:string[]=[];
@@ -27,18 +30,22 @@ export function ReadingAssistant({lang,pdf,page}:{lang:Lang;pdf:PDFDocumentProxy
         if(part.hasEOL){lines.push(line.trim());line=''}
       }
       if(line.trim())lines.push(line.trim());
-      const text=lines.join('\n').trim();
+      const text=mode==='translate'&&phrase.trim()?phrase.trim():lines.join('\n').trim();
       const image=mode==='review'?photo:undefined;
       if(!text&&!image){setResult(t('الصفحة مصوّرة أو لا تحتوي نصاً مقروءاً.','No extractable page text.'));return}
+      if(mode==='excerpt'){setClip(text);return}
       if(mode==='laws'){
-        setResult(lines.filter(l=>/[=≈≤≥∑∫≠±∝]/.test(l)).join('\n')||t('لم أجد سطوراً برموز رياضية.','No formula lines found.'));return;
+        const formulas=lines.filter(l=>/[=≈≤≥∑∫≠±∝]/.test(l)).join('\n')
+        if(formulas)setClip(formulas)
+        else setResult(t('لم أجد سطوراً برموز رياضية.','No formula lines found.'))
+        return;
       }
       if(mode==='translate'){
         const options={sourceLanguage:lang==='ar'?'en':'ar',targetLanguage:lang};
         const api=local.Translator;
         if(!api||await api.availability(options)!=='available')throw Error();
         const translator=await api.create(options);
-        try{setResult(await translator.translate(text.slice(0,3000)))}finally{translator.destroy()}
+        try{setResult(text.slice(0,3000)+'\n\n'+await translator.translate(text.slice(0,3000)))}finally{translator.destroy()}
         return;
       }
       const model=local.LanguageModel;
@@ -56,10 +63,16 @@ export function ReadingAssistant({lang,pdf,page}:{lang:Lang;pdf:PDFDocumentProxy
   return <details className="desk-notes"><summary>{t('مساعد الصفحة المحلي','Local page assistant')}</summary>
     <p>{t('راجع الصيغ مع الأصل. الترجمة والذكاء يستخدمان أول ٣٠٠٠ حرف ونماذج المتصفح الجاهزة فقط، وقد يخطئان.','Check formulas against the original. Translation and AI use the first 3,000 characters with ready browser models only and may be wrong.')}</p>
     <div className="desk-line">
+      <button className="btn" disabled={busy} onClick={()=>void run('excerpt')}>{t('مقتطف أو بطاقة','Excerpt or card')}</button>
       <button className="btn" disabled={busy} onClick={()=>void run('laws')}>{t('سطور القوانين','Formula lines')}</button>
-      <button className="btn" disabled={busy} onClick={()=>void run('translate')}>{t('ترجم من الإنكليزية','Translate from Arabic')}</button>
       <button className="btn" disabled={busy} onClick={()=>void run('quiz')}>{t('اختبرني','Quiz me')}</button>
     </div>
+    <div className="desk-line">
+      <input className="input" style={{flex:1,minWidth:130}} dir="auto" maxLength={3000} placeholder={t('مصطلح أو اتركه لترجمة الصفحة','Term or leave blank for page')} value={phrase} onChange={e=>setPhrase(e.target.value)}/>
+      <button className="btn" disabled={busy} onClick={()=>void run('translate')}>{t('ترجم من الإنكليزية','Translate from Arabic')}</button>
+    </div>
+    {clip&&<Capture id={id} page={page} source={clip} lang={lang}/>}
+    <details><summary>{t('مراجعة حلّي','Check my solution')}</summary>
     <textarea className="input" value={answer} maxLength={1200} placeholder={t('اكتب حلك هنا','Type your solution')} onChange={e=>setAnswer(e.target.value)}/>
     <label>{t('صورة الحل بخط اليد · محلي فقط','Handwritten solution · on device only')}
       <input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={event=>{
@@ -70,6 +83,7 @@ export function ReadingAssistant({lang,pdf,page}:{lang:Lang;pdf:PDFDocumentProxy
       }}/>
     </label>
     <button className="btn" disabled={busy||(!photo&&!answer.trim())} onClick={()=>void run('review')}>{t('راجع حلّي','Check my solution')}</button>
+    </details>
     <p dir="auto" role="status" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{busy?'…':result}</p>
   </details>
 }

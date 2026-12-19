@@ -1,21 +1,38 @@
+import {Engineering} from './Engineering'
+import {tone} from '../lib/studySound'
+import {readStudyData,saveStudyData} from '../lib/study'
 import {useEffect,useState} from 'react';
 import type { Lang,Material } from '../types';
 
-export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:Material[]}) {
+export function StudentTools({lang,admin,files,user}:{user:string;lang:Lang;admin:boolean;files:Material[]}) {
   const [term,setTerm]=useState('');
   const [backlog,setBacklog]=useState(['','','']);
   const [usage,setUsage]=useState('');
-  const terms=['Force · القوة · F = ma','Pressure · الضغط · P = F/A','Density · الكثافة · ρ = m/V','Stress · الإجهاد','Strain · الانفعال','Torque · عزم الدوران','Momentum · الزخم · p = mv','Acceleration · التسارع','Velocity · السرعة المتجهة','Voltage · فرق الجهد','Current · التيار الكهربائي','Resistance · المقاومة','Capacitance · السعة الكهربائية','Inductance · المحاثة','Frequency · التردد · f = 1/T','Power · القدرة','Derivative · المشتقة','Integral · التكامل','Differential equation · معادلة تفاضلية','Viscosity · اللزوجة','Thermal conductivity · الموصلية الحرارية'];
+  const terms=['Electrocardiogram · تخطيط القلب · ECG','Electrode · قطب كهربائي','Transducer · محوّل طاقة','Impedance · الممانعة · Ω','Sampling rate · معدل أخذ العينات · Hz','Biosensor · مستشعر حيوي','Amplifier · مضخم','Oxygen saturation · تشبع الأكسجين','Force · القوة · F = ma','Pressure · الضغط · P = F/A','Density · الكثافة · ρ = m/V','Stress · الإجهاد','Strain · الانفعال','Torque · عزم الدوران','Momentum · الزخم · p = mv','Acceleration · التسارع','Velocity · السرعة المتجهة','Voltage · فرق الجهد','Current · التيار الكهربائي','Resistance · المقاومة','Capacitance · السعة الكهربائية','Inductance · المحاثة','Frequency · التردد · f = 1/T','Power · القدرة','Derivative · المشتقة','Integral · التكامل','Differential equation · معادلة تفاضلية','Viscosity · اللزوجة','Thermal conductivity · الموصلية الحرارية'];
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const [rows,setRows]=useState([['','']]);
   const [grade,setGrade]=useState(['','','']);
   const [hours,setHours]=useState(['','']);
   const [unit,setUnit]=useState(0);
   const [amount,setAmount]=useState('');
-  const [end,setEnd]=useState(0);
+  const [start,setStart]=useState(0)
+  const [end,setEnd]=useState(0)
+  useEffect(()=>{
+    if(!start)return
+    const id=window.setInterval(()=>{
+      const ts=Date.now()
+      if(ts-start<60000)return
+      const key='enghub-study:'+user+':focus-minutes'
+      const log=readStudyData<number[]>(key,[]).filter(n=>ts-n<14*86400000)
+      for(let n=start+60000;n<=Math.min(ts,end);n+=60000)log.push(n)
+      saveStudyData(key,log)
+      if(ts>=end){setStart(0);tone('finish')}else setStart(log.at(-1)||start)
+    },1000)
+    return ()=>clearInterval(id)
+  },[start,end])
   const [now,setNow]=useState(Date.now);
   const seconds=Math.max(0,Math.ceil((end-now)/1000));
-  const units:[string,number,number][]=[['km → m',1000,0],['m → ft',1/0.3048,0],['kg → lb',1/0.45359237,0],['bar → Pa',100000,0],['MPa → psi',145.037738,0],['kWh → J',3600000,0],['°C → °F',1.8,32],['°F → °C',5/9,-32*5/9],['rad → °',180/Math.PI,0]];
+  const units:[string,number,number][]=[['mmHg → kPa',.133322387,0],['mV → V',.001,0],['µF → F',.000001,0],['bpm → Hz',1/60,0],['mL/min → L/h',.06,0],['km → m',1000,0],['m → ft',1/0.3048,0],['kg → lb',1/0.45359237,0],['bar → Pa',100000,0],['MPa → psi',145.037738,0],['kWh → J',3600000,0],['°C → °F',1.8,32],['°F → °C',5/9,-32*5/9],['rad → °',180/Math.PI,0]];
   useEffect(()=>{
     if(!end||now>=end) return;
     const timer=setInterval(()=>setNow(Date.now()),500);
@@ -27,7 +44,8 @@ export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:M
   const [earned,target,left]=grade.map(Number);
   const fmt=(n:number)=>Number.isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:5}):'—';
   return <>
-    <details className="desk-summary"><summary>{t('قاموس هندسي مصغّر','Mini engineering glossary')}</summary>
+    <Engineering lang={lang} user={user}/>
+    <details className="desk-summary"><summary>{t('قاموس هندسي وطبي','Engineering & medical glossary')}</summary>
       <input className="input" placeholder={t('مصطلح عربي أو إنكليزي','Arabic or English term')} value={term} onChange={e=>setTerm(e.target.value)}/>
       {terms.filter(v=>v.toLowerCase().includes(term.trim().toLowerCase())).map(v=><p key={v} dir="ltr">{v}</p>)}
     </details>
@@ -45,8 +63,9 @@ export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:M
       {valid(backlog)&&Number.isInteger(+backlog[0])&&+backlog[1]>0&&+backlog[2]>0&&<p>{fmt(+backlog[0]*+backlog[1]/60)} {t('ساعة','hours')} · {Math.ceil(+backlog[0]*+backlog[1]/+backlog[2])} {t('يوم','days')}</p>}
     </details>
     <h3>{t('مؤقت التركيز','Focus timer')}</h3>
-    <div className="desk-line">{[5,10,20,25,60].map(n=><button key={n} className="btn" onClick={()=>{setNow(Date.now());setEnd(Date.now()+60000*n)}}>{n} {t('د','min')}</button>)}
-    {!!end && <><strong dir="ltr">{seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):t('انتهى الوقت','Time up')}</strong><button className="btn" onClick={()=>setEnd(0)}>{t('إيقاف','Stop')}</button></>}</div>
+    <div className="desk-line">{[5,10,20,25,60].map(n=><button key={n} className="btn" onClick={()=>{const ts=Date.now();setStart(ts);setNow(ts);setEnd(ts+60000*n);tone()}}>{n} {t('د','min')}</button>)}
+    {!!end && <><strong dir="ltr">{seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):t('انتهى الوقت','Time up')}</strong><button className="btn" onClick={()=>{setStart(0);setEnd(0)}}>{t('إيقاف','Stop')}</button></>}</div>
+    <details className="desk-summary"><summary>{t('المعدل والنجاح والغياب','Grades, pass target & absence')}</summary>
     <h3>{t('المعدل الموزون · فصلي أو تراكمي','Weighted average · term or cumulative')}</h3>
     {rows.map((r,i)=><div className="desk-line" key={i}>{[t('الدرجة أو المعدل','Grade or average'),t('الوحدات','Credits')].map((label,j)=>field(label,r[j],v=>setRows(rows.map((a,k)=>i===k?a.map((x,l)=>l===j?v:x):a))))}
     {rows.length>1&&<button className="btn" onClick={()=>setRows(rows.filter((_,k)=>k!==i))}>{t('حذف','Remove')}</button>}</div>)}
@@ -57,9 +76,11 @@ export function StudentTools({lang,admin,files}:{lang:Lang;admin:boolean;files:M
     <h3>{t('نسبة الغياب','Absence rate')}</h3>
     <div className="desk-line">{[t('ساعات الغياب','Missed hours'),t('إجمالي الساعات','Total hours')].map((l,i)=>field(l,hours[i],v=>setHours(hours.map((x,j)=>j===i?v:x))))}
     <strong>{valid(hours)&&+hours[1]>0&&+hours[0]<=+hours[1]?fmt(+hours[0]*100/+hours[1])+'%':'—'}</strong></div>
-    <h3>{t('تحويل الوحدات','Unit conversion')}</h3>
+    </details>
+    <details className="desk-summary"><summary>{t('تحويل الوحدات','Unit conversion')}</summary>
     <div className="desk-line">{field(t('القيمة','Value'),amount,setAmount)}<select className="select" dir="ltr" aria-label={t('الوحدات','Units')} value={unit} onChange={e=>setUnit(+e.target.value)}>{units.map(([name],i)=><option key={name} value={i}>{name}</option>)}</select>
-    <strong dir="ltr">{amount!==''?fmt(+amount*units[unit][1]+units[unit][2]):'—'}</strong></div>
+    <strong dir="ltr">{amount!==''?Number((+amount*units[unit][1]+units[unit][2]).toPrecision(8)).toLocaleString(lang,{maximumSignificantDigits:8}):'—'}</strong></div>
+    </details>
     <p>{t('النتائج تقديرية حسب مدخلاتك. راجع ضوابط قسمك.','Estimates based on your inputs. Check department rules.')}</p>
   </>;
 }

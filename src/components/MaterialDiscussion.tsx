@@ -13,7 +13,7 @@ type Reference = { id: string; title: string };
 type PendingMessage = { thread: string | null; body: string; sent: boolean };
 const imageOnlyMessage = 'صورة مرفقة';
 const lectureOnlyMessage = 'محاضرة مرفقة';
-const topics=[['#مساهمة','مكتبة الطلاب','Contributions'],['#مقترح','مقترحات','Suggestions'],['#مذاكرة','مجموعات مذاكرة','Study groups']];
+const topics=[['#سؤال','صندوق الأسئلة','Question box'],['#مساهمة','مكتبة الطلاب','Contributions'],['#مقترح','مقترحات','Suggestions'],['#مذاكرة','مجموعات مذاكرة','Study groups']];
 type Props = { viewer: UserProfile; lang: Lang } & (
   { material: Material; pageCount?: number; channel?: never }
   | { material?: never; pageCount?: never; channel: {
@@ -528,7 +528,7 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
           <select className="select" value={topic} onChange={e=>setTopic(e.target.value)} disabled={busy||preparing}>
             <option value="">{label('رسالة عادية','Message')}</option>
             {topics.map(([tag,ar,en])=><option value={tag} key={tag}>{label(ar,en)}</option>)}
-          </select></label>}
+          </select>{topic==='#سؤال'&&<small>{label('يظهر الطالب برمز ثابت يمكن ربط مشاركاته به. تظهر أسماء المشرفين. تجنّب التفاصيل الشخصية.','Students use a persistent alias. Staff names remain visible. Avoid identifying details.')}</small>}</label>}
         {!!references?.length && <label><Link2 size={16} />{label('ربط محاضرة', 'Link a lecture')}
           <select className="select" name="reference" value={referenceId} onChange={event => setReferenceId(event.target.value)} disabled={busy || preparing}>
             <option value="">{label('اختر المحاضرة', 'Choose a lecture')}</option>

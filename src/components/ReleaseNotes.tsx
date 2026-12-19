@@ -4,6 +4,23 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'student-workspace-2026-12-19',
+  date:'2026-12-19',
+  features:[{
+    ar:['خطة حسب وقتك','اختر متقدم ← يومي للخطّة والتراكم وتقرير الأسبوع. استخدم «أنجزت» في الحقيبة أو البحث، و«تشغيل الصوت» بجانب أدوات الطالب للنغمات الاختيارية.'],
+    en:['Plan around your time','Choose Advanced → My day for planning, backlog and weekly progress. Mark done in Exam pack or Search. Enable sound beside Student tools for optional tones.']
+  },{
+    ar:['ليلة الامتحان','احفظ مقتطفات وبطاقات من مساعد صفحة PDF وراجعها في حقيبة الامتحان. من البحث والمفضلة افحص نصوص الملفات وقارن تغيّر الصفحات.'],
+    en:['Exam night','Save excerpts and cards from the PDF page assistant and review them in Exam pack. Search & favorites scans PDF text and compares page changes.']
+  },{
+    ar:['أدوات هندسية','في أدوات الطالب جرّب حساب الدوائر ورسم الإشارات والتقرير والقاموس الهندسي والطبي والتحويلات الجديدة.'],
+    en:['Engineering tools','Open Student tools for circuits, signal plots, lab reports, engineering and medical terms and new conversions.']
+  },{
+    ar:['مشاركة المرحلة','من الدردشة العامة اختر + ثم صندوق الأسئلة. من قناة المرحلة افتح اختبار مباشر للانضمام برمز الجولة.'],
+    en:['Class participation','In Program chat select + → Question box. In a stage channel open Live quiz and join by code.']
+  }]
+},{
+
   id: 'security-triage-2026-12-19',
   date: '2026-12-19',
   features: [{

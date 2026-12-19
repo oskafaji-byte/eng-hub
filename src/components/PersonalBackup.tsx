@@ -5,6 +5,7 @@ import {notesKey} from './ReaderNotes';
 
 function validValue(key:string,raw:string){
   const data=JSON.parse(raw);
+  if(key.endsWith(':clips'))return Array.isArray(data)&&data.every(c=>c&&typeof c.id==='string'&&Number.isInteger(c.page)&&c.page>0&&typeof c.text==='string'&&typeof c.question==='string'&&['#fbd466','#75dbbf','#b7b3ff'].includes(c.color)&&Number.isFinite(c.due)&&Number.isInteger(c.level)&&c.level>=0&&c.level<=5)
   if(key.endsWith(':favorites'))return Array.isArray(data)&&data.every(x=>typeof x==='string');
   if(key.endsWith(':agenda'))return Array.isArray(data)&&data.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string'
     &&x.title.length<=120&&typeof x.done==='boolean'&&(x.deleted===undefined||typeof x.deleted==='boolean')
@@ -26,7 +27,7 @@ export function PersonalBackup({user,lang,files}:{user:string;lang:Lang;files:Ma
   const [status,setStatus]=useState('');
   function allowed(){
     const keys=new Set(files.map(f=>notesKey(user,f.id,f.fileUrl)));
-    return (key:string)=>key==='enghub-study:'+user+':favorites'||keys.has(key)||
+    return (key:string)=>key==='enghub-study:'+user+':favorites'||keys.has(key)||(key.endsWith(':clips')&&keys.has(key.slice(0,-6)))||
       [1,2,3,4,5,6].some(stage=>key==='enghub-study:'+user+':'+stage+':agenda')||
       (/\]:highlight:[1-9]\d{0,6}$/.test(key)&&keys.has(key.slice(0,key.lastIndexOf(':highlight:'))));
   }
@@ -65,7 +66,7 @@ export function PersonalBackup({user,lang,files}:{user:string;lang:Lang;files:Ma
     }
   }
   return <details className="desk-summary"><summary>{t('نسخة احتياطية شخصية','Personal backup')}</summary>
-    <p>{t('تحتوي النسخة على الجلسات والواجبات والملاحظات والتظليل والمفضلة وروابط الملفات. احتفظ بها بمكان خاص. الاسترجاع لنفس الحساب ولا يستبدل السجلات الموجودة.','Includes sessions, tasks, notes, highlights, favorites and file URLs. Keep private. Restore to the same account without overwriting existing records.')}</p>
+    <p>{t('تحتوي النسخة على الجلسات والواجبات والملاحظات والتظليل والمقتطفات والبطاقات الشخصية والمفضلة وروابط الملفات. احتفظ بها بمكان خاص. الاسترجاع لنفس الحساب ولا يستبدل السجلات الموجودة.','Includes sessions, tasks, notes, highlights, excerpts, personal cards, favorites and file URLs. Keep private. Restore to the same account without overwriting existing records.')}</p>
     <button className="btn" onClick={backup}>{t('تنزيل النسخة','Download backup')}</button>
     <label>{t('استرجاع نسخة','Restore backup')}<input type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void restore(f)}}/></label>
     <p role="status">{status}</p>

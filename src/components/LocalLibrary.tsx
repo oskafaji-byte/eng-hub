@@ -27,6 +27,8 @@ function ComparePage({m,user,lang,localOnly}:{m:Material;user:string;lang:Lang;l
 export function LocalLibrary({files,user,lang,open,localOnly}:{files:Material[];user:string;lang:Lang;open:(id:string,p:number)=>void;localOnly:boolean}){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const [pair,setPair]=useState(['','']);
+  const [online,setOnline]=useState(false)
+  const [changes,setChanges]=useState<string[]>([])
   const [term,setTerm]=useState('');
   const [hits,setHits]=useState<{id:string;page:number}[]>([]);
   const [status,setStatus]=useState('');
@@ -35,35 +37,54 @@ export function LocalLibrary({files,user,lang,open,localOnly}:{files:Material[];
   const pdfs=files.filter(m=>m.fileType==='pdf');
   useEffect(()=>()=>{stop.current=true},[]);
   async function search(){
-    stop.current=false;setHits([]);setRunning(true);
+    setChanges([]);stop.current=false;setHits([]);setRunning(true);
     let scanned=0,skipped=0;
     try{
       const lib=await loadPdfLibrary();
       for(const m of pdfs){
         if(stop.current)break;
-        const url=await getOfflineCachedBlobUrl(m.fileUrl);
+        const cached=await getOfflineCachedBlobUrl(m.fileUrl).catch(()=>null)
+        const url=cached||(!localOnly&&online&&/^https?:/.test(m.fileUrl)?m.fileUrl:'')
+        setStatus(m.title)
         if(!url){skipped++;continue}
+        if(stop.current){if(cached)URL.revokeObjectURL(cached);break}
         const task=lib.getDocument({url});
         try{
           const doc=await task.promise;
+          const key=JSON.stringify(['enghub-pages',user,m.id])
+          const hashes:string[]=[]
           for(let page=1;page<=doc.numPages&&!stop.current;page++){
             const p=await doc.getPage(page);
             const text=(await p.getTextContent()).items.map(i=>'str' in i?i.str:'').join(' ');
+            if(crypto.subtle){
+              const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
+              hashes.push(Array.from(new Uint8Array(hash)).map(n=>n.toString(16).padStart(2,'0')).join(''))
+            }
             if(text.toLowerCase().includes(term.trim().toLowerCase()))setHits(h=>[...h,{id:m.id,page}]);
             p.cleanup();
           }
-          if(!stop.current)scanned++;
+          if(!stop.current){
+            scanned++
+            if(hashes.length)try{
+              const old:string[]=JSON.parse(localStorage.getItem(key)||'[]')
+              const changed=Array.from({length:Math.max(old.length,hashes.length)},(_,i)=>i).filter(i=>old.length&&hashes[i]!==old[i])
+              if(changed.length)setChanges(rows=>[...rows,m.title+' · '+changed.map(i=>i+1).join(', ')])
+              localStorage.setItem(key,JSON.stringify(hashes))
+            }catch{setChanges(rows=>[...rows,t('تعذّر حفظ المقارنة','Comparison unavailable')])}
+          }
         }catch{skipped++}
-        finally{URL.revokeObjectURL(url);await task.destroy()}
+        finally{if(cached)URL.revokeObjectURL(cached);await task.destroy()}
       }
       setStatus((stop.current?t('توقف','Stopped'):t('ملفات مفحوصة','Scanned'))+' '+scanned+' · '+t('غير محفوظة أو متعذرة','Unavailable')+' '+skipped);
     }catch{setStatus(t('تعذّر البحث','Search failed'))}finally{setRunning(false)}
   }
   if(!pdfs.length)return null;
-  return <details className="desk-summary"><summary>{t('بحث داخل PDF المحفوظ ومقارنة ملفين','Search offline PDFs and compare files')}</summary>
-    <div className="desk-line"><input className="input" placeholder={t('نص داخل الملفات المحفوظة','Offline PDF text')} disabled={running} value={term} onChange={e=>{setTerm(e.target.value);setHits([]);setStatus('')}}/>
+  return <details className="desk-summary"><summary>{t('بحث داخل PDF ومقارنة ملفين','Search PDFs and compare files')}</summary>
+    {!localOnly&&<label><input type="checkbox" checked={online} disabled={running} onChange={e=>setOnline(e.target.checked)}/>{t('شمول الملفات غير المحفوظة · يستهلك بيانات','Include uncached files · uses data')}</label>}
+    <div className="desk-line"><input className="input" placeholder={t('نص داخل PDF','PDF text')} disabled={running} value={term} onChange={e=>{setTerm(e.target.value);setHits([]);setStatus('')}}/>
     <button className="btn" disabled={!term.trim()} onClick={()=>{if(running)stop.current=true;else void search()}}>{running?t('إيقاف','Stop'):t('بحث','Search')}</button></div>
-    <p role="status">{running?t('جارٍ البحث…','Searching…'):status} · {hits.length}</p>
+    <p role="status">{running?t('جارٍ البحث…','Searching…')+status:status} · {hits.length}</p>
+    {!!changes.length&&<p>{t('صفحات تغيّر نصها منذ الفحص السابق','Page text changed since last scan')} · {changes.join(' / ')}</p>}
     {hits.map(h=><button key={h.id+':'+h.page} className="btn" onClick={()=>open(h.id,h.page)}>{pdfs.find(m=>m.id===h.id)?.title} · {h.page}</button>)}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,300px),1fr))',gap:8}}>
       {pair.map((id,i)=>{
