@@ -1,7 +1,7 @@
 import { Mail } from 'lucide-react';
 import type { Lang } from '../types';
 
-const email = 'okafaji@gmail.com';
+export const email = 'okafaji@gmail.com';
 
 export function ContactLink({ lang, sidebar = false }: { lang: Lang; sidebar?: boolean }) {
   const subject = lang === 'ar' ? 'تواصل بخصوص Eng-Hub' : 'Eng-Hub feedback and support';

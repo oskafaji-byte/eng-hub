@@ -1,3 +1,5 @@
+import { Completion, PronunciationNote, remembered } from './GuideExtras';
+import { tone } from '../lib/studySound';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -147,13 +149,23 @@ export function Training({
   const [replay, repeat] = useState(0);
   const [paused, pause] = useState(false);
   const [muted, mute] = useState(false);
-  const [rate, speed] = useState(1);
+  const [manualRate, speed] = useState(0);
   const [failed, fail] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'retry' | 'cheer'; id: number } | null>(null);
   const [pointing, point] = useState(false);
   const [ended, end] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
-  const attempts = useRef(0);
+  const [misses, setMisses] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const [brief, setBrief] = useState(false);
+  const [note, setNote] = useState<{ resume: boolean; clip: string; line: string; title: string } | null>(
+    null,
+  );
+  const [showing, setShowing] = useState(false);
+  const [, refresh] = useState(0);
+  const streak = useRef(0);
+  const answered = useRef(new Set<number>());
+  const cheers = useRef(0);
   const tour = tours[lesson];
   const step = tour.steps[i];
   const done = i === tour.steps.length;
@@ -163,9 +175,26 @@ export function Training({
     : done
       ? tour.finish
       : step.line;
+  const rate = manualRate || (lang === 'ar' && message[l].length > 55 ? 0.94 : 1);
   const path =
-    '/guide-v1/' + lang + '-' + (feedback ? feedback.kind : lesson) + '-' + (feedback?.id ?? i) + '.mp3' + (lang === 'ar' ? '?v=iraq-2' : '');
+    '/guide-v1/' +
+    lang +
+    '-' +
+    (feedback ? feedback.kind : lesson) +
+    '-' +
+    (feedback?.id ?? i) +
+    '.mp3' +
+    (lang === 'ar' ? '?v=iraq-2' : '');
   const move = (index: number) => {
+    setWaiting(false);
+    setMisses(0);
+    setShowing(false);
+    setBrief(false);
+    setNote(null);
+    if (index === 0) {
+      answered.current.clear();
+      streak.current = 0;
+    }
     setIndex(index);
     pause(false);
     setFeedback(null);
@@ -178,18 +207,31 @@ export function Training({
     move(0);
   }
   function choose(correct: boolean) {
-    if (paused || feedback?.kind === 'cheer' || mode !== 'practice') return;
-    if (privateTopics.includes(lesson) && correct) {
-      move(i + 1);
-      return;
+    if (paused || showing || feedback?.kind === 'cheer' || mode !== 'practice') return;
+    setWaiting(false);
+    if (!muted) tone(correct ? 'finish' : 'alert');
+    if (correct) {
+      answered.current.add(i);
+      streak.current++;
+      if (privateTopics.includes(lesson)) {
+        move(i + 1);
+        return;
+      }
+      setBrief(streak.current >= 2);
+    } else {
+      streak.current = 0;
+      setMisses((n) => n + 1);
+      if (misses >= 1) setShowing(true);
     }
     const id = correct
-      ? i % 4
+      ? cheers.current++ % 5
       : privateTopics.includes(lesson)
         ? 4
-        : lesson === 'desk' && !i
-          ? 2
-          : [0, 1, 3][attempts.current++ % 3];
+        : misses >= 1
+          ? 0
+          : lesson === 'desk' && i === 0
+            ? 2
+            : [0, 1, 3][i % 3];
     setFeedback({ kind: correct ? 'cheer' : 'retry', id });
     point(correct);
     end(false);
@@ -199,7 +241,7 @@ export function Training({
   rateRef.current = rate;
   useEffect(() => {
     const a = audio.current;
-    if (!active || !a || muted) return;
+    if (!active || !a || muted || brief) return;
     let live = true;
     fail(false);
     const timeout = window.setTimeout(() => {
@@ -228,12 +270,35 @@ export function Training({
       a.removeAttribute('src');
       a.load();
     };
-  }, [path, replay, active, muted]);
+  }, [path, replay, active, muted, brief]);
   useEffect(() => {
     if (audio.current) audio.current.playbackRate = rate;
   }, [rate]);
   useEffect(() => {
     if (!active || paused || done) return;
+    if (showing) {
+      const timer = window.setTimeout(
+        () => {
+          if (!pointing) point(true);
+          else if (ended || muted || failed) {
+            setShowing(false);
+            point(false);
+            setWaiting(true);
+            setMisses(0);
+          }
+        },
+        pointing ? 1100 : 550,
+      );
+      return () => clearTimeout(timer);
+    }
+    if (mode === 'practice' && !feedback && !waiting) {
+      const timer = window.setTimeout(() => setWaiting(true), 9000);
+      return () => clearTimeout(timer);
+    }
+    if (brief) {
+      const timer = window.setTimeout(() => move(i + 1), 520);
+      return () => clearTimeout(timer);
+    }
     const automatic = mode === 'listen' || feedback?.kind === 'cheer';
     if (!automatic) return;
     if (!ended && !failed && !muted) return;
@@ -244,7 +309,25 @@ export function Training({
       else point(true);
     }, delay);
     return () => clearTimeout(timer);
-  }, [active, paused, done, mode, feedback, ended, failed, muted, pointing, i, rate, message, l, replay]);
+  }, [
+    showing,
+    waiting,
+    brief,
+    active,
+    paused,
+    done,
+    mode,
+    feedback,
+    ended,
+    failed,
+    muted,
+    pointing,
+    i,
+    rate,
+    message,
+    l,
+    replay,
+  ]);
   const togglePause = () => {
     const a = audio.current;
     if (!paused) a?.pause();
@@ -263,7 +346,12 @@ export function Training({
           label: (correct ? step.target : step.other)[l],
         }));
 
-  const hint = t('تدريب بس · ما ينحفظ شي', 'Practice only · nothing is saved');
+  const showHelp = mode === 'practice' && !done && (showing || waiting);
+  const encouragement = showing
+    ? t('تعال نسويها سوا، شوف وين أضغط.', 'Watch the highlighted choice, then try it yourself.')
+    : t('جرّب تضغط على', 'Try selecting');
+  const completed = answered.current.size === tour.steps.length;
+  const hint = t('سَنَد · تدريب بلا درجات', 'Sanad · practice only');
   const action = t('جرّب وياي', 'Try with me');
   return (
     <>
@@ -301,6 +389,7 @@ export function Training({
           >
             {options.map((k) => (
               <option key={k} value={k}>
+                {remembered(k) ? '✓ ' : ''}
                 {tours[k].name[l]}
               </option>
             ))}
@@ -333,6 +422,9 @@ export function Training({
           </div>
           {done ? (
             <div className="walk-finish">
+              {completed && mode === 'practice' && (
+                <Completion topic={lesson} lang={lang} onChange={() => refresh((x) => x + 1)} />
+              )}
               <CheckCircle2 size={36} />
               <button
                 type="button"
@@ -346,7 +438,12 @@ export function Training({
               </button>
             </div>
           ) : (
-            <div className="walk-scene" key={lesson + i}>
+            <div className="walk-scene" key={lesson + i} data-demo={showing}>
+              {showHelp && (
+                <div role="status" className="walk-assist">
+                  {encouragement} «{step.target[l]}»
+                </div>
+              )}
               <Snapshot topic={lesson} index={i} en={en} />
               <div className="walk-choices" data-times={times}>
                 {choices.map(({ label, correct }) => (
@@ -354,7 +451,7 @@ export function Training({
                     type="button"
                     key={label}
                     className={correct ? 'walk-target' : ''}
-                    disabled={paused || mode === 'listen' || feedback?.kind === 'cheer'}
+                    disabled={paused || showing || mode === 'listen' || feedback?.kind === 'cheer'}
                     data-hit={correct && pointing}
                     onClick={() => choose(correct)}
                   >
@@ -364,11 +461,13 @@ export function Training({
                 ))}
               </div>
               <small>
-                {paused
-                  ? t('موقوف مؤقتاً', 'Paused')
-                  : mode === 'listen'
-                    ? t('تابع المؤشّر، المثال يمشي وحده', 'Watch the pointer · plays automatically')
-                    : t('دورك! اضغط الزر المضيء', 'Your turn · press the highlighted button')}
+                {showing && !paused
+                  ? t('هسّه دور سَنَد', 'Sanad is demonstrating')
+                  : paused
+                    ? t('موقوف مؤقتاً', 'Paused')
+                    : mode === 'listen'
+                      ? t('تابع المؤشّر، المثال يمشي وحده', 'Watch the pointer · plays automatically')
+                      : t('دورك! اضغط الزر المضيء', 'Your turn · press the highlighted button')}
               </small>
             </div>
           )}
@@ -380,58 +479,87 @@ export function Training({
               )}
             </small>
           )}
-          <div className="walk-actions">
-            <button type="button" className="btn" disabled={!i} onClick={() => move(i - 1)}>
-              {t('السابق', 'Back')}
-            </button>
-            <button
-              type="button"
-              className="btn"
-              aria-label={paused ? t('كمّل', 'Resume') : t('إيقاف مؤقت', 'Pause')}
-              disabled={done && ended}
-              onClick={togglePause}
-            >
-              {paused ? <Play size={17} /> : <Pause size={17} />}
-            </button>
-            <button
-              type="button"
-              className="btn"
-              aria-label={t('إعادة الخطوة', 'Replay step')}
-              onClick={() => move(i)}
-            >
-              <RotateCcw size={17} />
-            </button>
-            <button
-              type="button"
-              className="btn"
-              aria-label={muted ? t('شغّل الصوت', 'Unmute') : t('كتم الشرح', 'Mute narration')}
-              onClick={() => {
-                mute(!muted);
-                if (muted) {
-                  pause(false);
-                  end(false);
-                  point(false);
-                }
+          {note ? (
+            <PronunciationNote
+              lang={lang}
+              {...note}
+              close={() => {
+                setNote(null);
+                if (note.resume && paused) togglePause();
               }}
-            >
-              {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-            </button>
-            <select
-              className="select"
-              aria-label={t('سرعة الشرح', 'Narration speed')}
-              value={rate}
-              onChange={(e) => speed(+e.target.value)}
-            >
-              {[0.75, 1, 1.25, 1.5].map((n) => (
-                <option value={n} key={n}>
-                  {n}×
-                </option>
-              ))}
-            </select>
-            <button type="button" className="btn" onClick={() => (done ? change('read') : move(i + 1))}>
-              {done ? t('الدليل', 'Guide') : t('التالي', 'Next')}
-            </button>
-          </div>
+            />
+          ) : (
+            <>
+              <div className="walk-actions">
+                <button type="button" className="btn" disabled={!i} onClick={() => move(i - 1)}>
+                  {t('السابق', 'Back')}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={paused ? t('كمّل', 'Resume') : t('إيقاف مؤقت', 'Pause')}
+                  disabled={done && ended}
+                  onClick={togglePause}
+                >
+                  {paused ? <Play size={17} /> : <Pause size={17} />}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={t('إعادة الخطوة', 'Replay step')}
+                  onClick={() => move(i)}
+                >
+                  <RotateCcw size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={muted ? t('شغّل الصوت', 'Unmute') : t('كتم الشرح', 'Mute narration')}
+                  onClick={() => {
+                    mute(!muted);
+                    if (muted) {
+                      pause(false);
+                      end(false);
+                      point(false);
+                    }
+                  }}
+                >
+                  {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                </button>
+                <select
+                  className="select"
+                  aria-label={t('سرعة الشرح', 'Narration speed')}
+                  value={manualRate}
+                  onChange={(e) => speed(+e.target.value)}
+                >
+                  <option value={0}>{t('تلقائي', 'Auto')}</option>
+                  {[0.75, 1, 1.25, 1.5].map((n) => (
+                    <option value={n} key={n}>
+                      {n}×
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="btn" onClick={() => (done ? change('read') : move(i + 1))}>
+                  {done ? t('الدليل', 'Guide') : t('التالي', 'Next')}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="walk-report"
+                onClick={() => {
+                  if (!paused) togglePause();
+                  setNote({
+                    resume: !paused,
+                    clip: path.split('/').pop()!.split('?')[0],
+                    line: message[l],
+                    title: tour.name[l],
+                  });
+                }}
+              >
+                {t('اللفظ مو صحيح؟', 'Report pronunciation')}
+              </button>
+            </>
+          )}
         </div>
       )}
     </>

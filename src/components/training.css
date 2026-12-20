@@ -271,3 +271,16 @@
     margin-inline-start: 0.4rem;
   }
 }
+
+.walk-report {background:transparent;border:0;text-decoration:underline;color:inherit;cursor:pointer;padding:.6rem;font:inherit}
+.walk-note,.walk-assist,.walk-record {background:rgba(99,102,241,.09);padding:.75rem;border-radius:12px;font-size:.9rem;line-height:1.65;overflow-wrap:anywhere}
+.walk-note {display:grid;gap:.55rem;min-width:0}
+.walk-note textarea {width:100%;resize:vertical;min-width:0}
+.walk-note .desk-line {flex-wrap:wrap}
+.walk-record label {cursor:pointer}
+.walk-assist {margin-bottom:.5rem}
+.walk-scene[data-demo=true] .walk-target {outline:2px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+.walk-player[data-paused=false] .walk-scene[data-demo=true] .walk-cursor {animation:sanad-tap .55s ease-out both}
+@keyframes sanad-tap {from {transform:translateY(16px)} to {transform:translateY(0)}}
+}

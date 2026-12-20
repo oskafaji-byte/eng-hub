@@ -7,6 +7,7 @@ export function StudyHelp({ lang, mayEdit }: { lang: Lang; mayEdit: boolean }) {
         <section>
           <h3>{label('تعلّم بالمثال','Learn by example')}</h3>
           <p>{label('اضغط «اسمع وشوف» حتى تشوف مراجعة سريعة، أو «جرّب وياي» حتى تتدرّب على تأشير سؤال. تگدر تبدّل الشرح من القائمة. التدريب ما يسجّل إجابات ولا يغيّر خطّتك.','Choose Watch & listen for a quick review, or Try with me to practise marking a question. Switch lessons in the list. Practice records no answers and leaves your plan unchanged.')}</p>
+          <p>{label('من علامة الاستفهام اختار «جرّب وياي». إذا توقّفت، سَنَد يلمّحلك وبعد محاولتين غلط يورّيك الخطوة. بنهاية التدريب تگدر تتذكّر إكمال الدرس بهالمتصفّح. «اللفظ مو صحيح؟» يفتح ملاحظة ترسلها إنت ببريدك.','Choose Try with me under the question mark. Sanad offers a hint if you wait and demonstrates after two mistakes. Optionally remember completion in this browser. Use Report pronunciation to draft a note you send by email.')}</p>
         </section>
         <section>
           <h3>{label('من الجدول إلى خطتك اليومية','From timetable to daily plan')}</h3>

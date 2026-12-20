@@ -4,6 +4,10 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'sanad-practice-2026-12-20',
+  date:'2026-12-20',
+  features:[{ar:['سَنَد وياك بالتدريب','من علامة الاستفهام اختار «جرّب وياي». إذا توقّفت، سَنَد يلمّحلك وبعد محاولتين غلط يورّيك الخطوة. بنهاية التدريب تگدر تتذكّر إكمال الدرس بهالمتصفّح. «اللفظ مو صحيح؟» يفتح ملاحظة ترسلها إنت ببريدك.'],en:['Practise with Sanad','Choose Try with me under the question mark. Sanad offers a hint if you wait and demonstrates after two mistakes. Optionally remember completion in this browser. Use Report pronunciation to draft a note you send by email.']}],
+},{
   id:'iraqi-narrators-2026-12-20',
   date:'2026-12-20',
   features:[{
