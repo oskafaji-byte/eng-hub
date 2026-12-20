@@ -9,7 +9,7 @@ function windowFor(ip){
   let bucket=windows.get(ip)
   if(!bucket||bucket.until<=now){
     if(windows.size>=4096) windows.delete(windows.keys().next().value)
-    bucket={until:now+60000,requests:0,failures:0,reference:crypto.randomUUID()}
+    bucket={until:now+60000,requests:0,failures:0,breakdown:new Map(),reference:crypto.randomUUID()}
     windows.set(ip,bucket)
   }
   return bucket
@@ -38,6 +38,9 @@ export async function onRequest({request,env,next,waitUntil}){
   function refused(status,reason=status===401?'session':'permission'){
     if(bucket){
       const operation=['accounts','subjects','material-order','r2-upload','student-tools','material-summary','ai-summary-jobs'].includes(route)?route:'other'
+      // Only fixed service and reason codes. Never persist headers, paths or network identifiers.
+      const code=operation+':'+reason
+      bucket.breakdown.set(code,(bucket.breakdown.get(code)||0)+1)
       if(!bucket.failures){
         bucket.operation=operation
         bucket.reason=reason
@@ -53,7 +56,8 @@ export async function onRequest({request,env,next,waitUntil}){
       if(now>=reportWindow){reportWindow=now+60000;reports=0}
       // Bound writes per isolate without suppressing every other network for 10 seconds.
       if(reports++<30){
-        const record_id=['v1',bucket.reference,bucket.failures,bucket.operation,bucket.reason].join('|')
+        const breakdown=Array.from(bucket.breakdown,([code,n])=>code+':'+n).join(',')
+        const record_id=['v1',bucket.reference,bucket.failures,bucket.operation,bucket.reason,breakdown].join('|')
         waitUntil(recordBurst(endpoint,key,{record_id,...(bucket.actor?{actor:bucket.actor}:{})}))
       }
     }

@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'admin-alert-groups-2026-12-20',
+  date:'2026-12-20',
+  features:[{
+    ar:['للإدارة فقط · مراجعة التنبيهات','من إدارة المنصة ← الأمان والتنبيهات، افتح تفاصيل المجموعة أو اختَر الجديد فقط. العدد يعرض المجموعات الجديدة.'],
+    en:['Admins only · Review alerts','Under Platform management → Security & alerts, expand a group or select New only. The badge counts new groups.']
+  }],
+},{
   id:'sanad-practice-2026-12-20',
   date:'2026-12-20',
   features:[{ar:['سَنَد وياك بالتدريب','من علامة الاستفهام اختار «جرّب وياي». إذا توقّفت، سَنَد يلمّحلك وبعد محاولتين غلط يورّيك الخطوة. بنهاية التدريب تگدر تتذكّر إكمال الدرس بهالمتصفّح. «اللفظ مو صحيح؟» يفتح ملاحظة ترسلها إنت ببريدك.'],en:['Practise with Sanad','Choose Try with me under the question mark. Sanad offers a hint if you wait and demonstrates after two mistakes. Optionally remember completion in this browser. Use Report pronunciation to draft a note you send by email.']}],
