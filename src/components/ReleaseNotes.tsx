@@ -4,6 +4,13 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'iraqi-narrators-2026-12-20',
+  date:'2026-12-20',
+  features:[{
+    ar:['ثلاثة أصوات عراقية بالدليل','من علامة الاستفهام اختار «اسمع وشوف» أو «جرّب وياي». سمير وإدوارد وريّان يشرحون حسب الموضوع. غيّر السرعة من أسفل الشرح إذا تحب.'],
+    en:['Three Iraqi Arabic narrators','In Arabic, open the question mark and choose Watch & listen or Try with me. Samir, Edward and Rayaan narrate different topics. Adjust speed below the lesson.']
+  }],
+},{
   id:'guided-practice-2026-12-19',
   date:'2026-12-19',
   features:[{

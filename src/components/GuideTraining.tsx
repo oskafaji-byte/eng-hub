@@ -164,7 +164,7 @@ export function Training({
       ? tour.finish
       : step.line;
   const path =
-    '/guide-v1/' + lang + '-' + (feedback ? feedback.kind : lesson) + '-' + (feedback?.id ?? i) + '.mp3';
+    '/guide-v1/' + lang + '-' + (feedback ? feedback.kind : lesson) + '-' + (feedback?.id ?? i) + '.mp3' + (lang === 'ar' ? '?v=iraq-2' : '');
   const move = (index: number) => {
     setIndex(index);
     pause(false);
