@@ -65,3 +65,22 @@ test('Every extra Arabic action and finish has a recording', async()=>{
  }
  assert.deepEqual([...paths].sort(),readdirSync(new URL('../public/guide-iq/',import.meta.url)).sort())
 })
+
+test('Each Arabic lesson keeps its narrator for shared steps, completion and feedback', async()=>{
+ const {voices,replyPath}=await import('../src/components/guideVoices.ts')
+ const map=JSON.parse(readFileSync(new URL('../src/components/guideIraq.json',import.meta.url),'utf8'))
+ const lessons=[...Object.keys(tours).filter(k=>!['cheer','retry'].includes(k)),...Object.keys(map)]
+ assert.deepEqual(Object.keys(voices).sort(),lessons.sort())
+ for(const k of lessons){
+  for(const clip of map[k]||[]){
+   const source=clip.id.split('-')[0]
+   assert.equal(voices[source]??source,voices[k],clip.id)
+  }
+  for(const kind of ['cheer','retry'])for(let i=0;i<5;i++){
+   if(kind==='retry'&&i===2&&k!=='desk')continue
+   const path=replyPath(k,kind,i).split('?')[0]
+   assert.ok(path.includes(voices[k]==='rayaan'?'/guide-v1/ar-':'/guide-responses/'+voices[k]+'-'))
+   assert.ok(readFileSync(new URL('../public'+path,import.meta.url)).length>2500)
+  }
+ }
+})

@@ -4,6 +4,9 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'one-narrator-2026-12-21',date:'2026-12-21',
+ features:[{ar:['صوت واحد لكل درس','من دليل البرنامج اختار «جرّب وياي». الراوي نفسه يشرح ويشجّعك ويكمّل وياك للنهاية. صحّحنا تسجيل تأكيد الإنهاء وتقرير الأسبوع.'],en:['One narrator per lesson','Open Program guide → Try with me. The same Arabic narrator handles steps, feedback and completion. Fixed the session confirmation and weekly report clips.']}]
+},{
   id:'sanad-iraqi-actions-2026-12-21',date:'2026-12-21',
   features:[{ar:['إدوارد وريّان بدروس سَنَد','افتح دليل البرنامج واختار تبديل الدراسة أو أي درس إضافي. اسمع الشرح بالعراقي حتى لو جهازك ما بيه صوت عربي.'],en:['Edward and Rayaan in Sanad lessons','Open Program guide and select Switch period or another extra lesson. Arabic narration now works without a device voice.']}]
 },{

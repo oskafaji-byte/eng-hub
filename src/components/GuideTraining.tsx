@@ -1,3 +1,4 @@
+import { voices, replyPath } from './guideVoices';
 import { Completion, PronunciationNote, remembered } from './GuideExtras';
 import { tone } from '../lib/studySound';
 import { useEffect, useRef, useState } from 'react';
@@ -27,8 +28,8 @@ const related: Partial<Record<Topic, Topic[]>> = {
   program: (Object.keys(tours) as Topic[]).filter(
     (k) => !['admin', 'edit', 'dailyAudit', 'cheer', 'retry'].includes(k),
   ),
-  login: ["periods"],
-  admin: ["periods",'dailyAudit', 'devices'],
+  login: ['periods'],
+  admin: ['periods', 'dailyAudit', 'devices'],
   desk: [
     ...(Object.keys(actions) as Topic[]).filter((k) => k !== 'dailyAudit'),
     'agenda',
@@ -191,25 +192,35 @@ export function Training({
   const step = tour.steps[i];
   const done = i === tour.steps.length;
   const active = mode !== 'read';
-  const recorded = !en && !feedback && Object.hasOwn(narration,lesson)
-    ? narration[lesson as keyof typeof narration][i] : undefined;
+  const recorded =
+    !en && !feedback && Object.hasOwn(narration, lesson)
+      ? narration[lesson as keyof typeof narration][i]
+      : undefined;
   const message = feedback
     ? (tours[feedback.kind].steps[feedback.id]?.line ?? tours[feedback.kind].finish)
     : done
       ? tour.finish
       : step.line;
   const spokenLine = recorded?.line ?? message[l];
-  const samir = !feedback && !recorded && ['program','desk','courses','schedule','rooms','announcements','offline','login','password','admin'].includes(lesson);
-  const rate = manualRate || (en ? 1 : spokenLine.length > 55 || recorded?.id === 'periods-0' ? 0.94 : samir ? 0.96 : 1);
-  const path = recorded ? '/guide-iq/'+recorded.id+'.mp3' :
-    '/guide-v1/' +
-    lang +
-    '-' +
-    (feedback ? feedback.kind : lesson) +
-    '-' +
-    (feedback?.id ?? i) +
-    '.mp3' +
-    (lang === 'ar' ? '?v=iraq-2' : '');
+  const samir = voices[lesson] === 'samir';
+  const rate =
+    manualRate || (en ? 1 : spokenLine.length > 55 || recorded?.id === 'periods-0' ? 0.94 : samir ? 0.96 : 1);
+  const path =
+    !en && feedback
+      ? replyPath(lesson, feedback.kind, feedback.id)
+      : recorded
+        ? '/guide-iq/' +
+          recorded.id +
+          '.mp3' +
+          (['devices-3', 'weekly-1'].includes(recorded.id) ? '?v=2' : '')
+        : '/guide-v1/' +
+          lang +
+          '-' +
+          (feedback ? feedback.kind : lesson) +
+          '-' +
+          (feedback?.id ?? i) +
+          '.mp3' +
+          (lang === 'ar' ? '?v=iraq-2' : '');
   const move = (index: number) => {
     setWaiting(false);
     setMisses(0);
@@ -262,7 +273,7 @@ export function Training({
     end(false);
     repeat((n) => n + 1);
   }
-  const local = en && lesson in actions && !feedback;
+  const local = en && lesson in actions;
   const speaking = useRef<SpeechSynthesisUtterance | null>(null);
   const rateRef = useRef(rate);
   rateRef.current = rate;
@@ -653,7 +664,9 @@ export function Training({
                   if (!paused) togglePause();
                   setNote({
                     resume: !paused,
-                    clip: local ? 'local-' + lesson + '-' + i : path.split('/').pop()!.split('?')[0],
+                    clip: local
+                      ? 'local-' + (feedback?.kind ?? lesson) + '-' + (feedback?.id ?? i)
+                      : path.split('/').pop()!.split('?')[0],
                     line: spokenLine,
                     title: tour.name[l],
                   });
