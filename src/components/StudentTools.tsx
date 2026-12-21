@@ -1,3 +1,4 @@
+import {periodKey} from '../lib/period'
 import {Engineering} from './Engineering'
 import {tone} from '../lib/studySound'
 import {readStudyData,saveStudyData} from '../lib/study'
@@ -22,7 +23,7 @@ export function StudentTools({lang,admin,files,user}:{user:string;lang:Lang;admi
     const id=window.setInterval(()=>{
       const ts=Date.now()
       if(ts-start<60000)return
-      const key='enghub-study:'+user+':focus-minutes'
+      const key=periodKey('enghub-study:')+user+':focus-minutes'
       const log=readStudyData<number[]>(key,[]).filter(n=>ts-n<14*86400000)
       for(let n=start+60000;n<=Math.min(ts,end);n+=60000)log.push(n)
       saveStudyData(key,log)

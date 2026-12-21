@@ -1,3 +1,4 @@
+import {periodHeaders} from './period'
 import type { Lang } from '../types';
 import { supabase } from './supabase';
 
@@ -16,7 +17,7 @@ export async function startSummaryJob(materialId: string, lang: Lang, requestId:
   if (!token) return false;
   const response = await fetch('/api/ai-summary-jobs', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { ...periodHeaders(),Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ materialId, lang, requestId }),
   });
   if ([401, 404, 405, 503].includes(response.status)) return false;
@@ -28,7 +29,7 @@ export async function readSummaryJob(requestId: string, signal: AbortSignal): Pr
   const token = await getSessionToken();
   if (!token) throw new Error('No session');
   const response = await fetch(`/api/ai-summary-jobs?id=${encodeURIComponent(requestId)}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { ...periodHeaders(),Authorization: `Bearer ${token}` },
     signal,
     cache: 'no-store',
   });

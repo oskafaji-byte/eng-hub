@@ -1,3 +1,5 @@
+import {periodKey} from '../lib/period'
+import {scopeName} from '../lib/period'
 import { karbalaZone } from '../lib/karbalaTime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Bookmark, BookOpen, CalendarDays, ChevronDown, Download, GraduationCap, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react';
@@ -32,7 +34,7 @@ type StudyViewProps = {
 export function StudyView(props: StudyViewProps) {
   const { lang, user, settings, target } = props;
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
-  const stageKey = `enghub-study:${user.id}:stage`;
+  const stageKey = `${periodKey('enghub-study:')}${user.id}:stage`;
   const [stage, setStage] = useState(() => {
     const saved = target?.stage ?? readStudyData(stageKey, user.stage);
     return Number.isInteger(saved) && saved >= 1 && saved <= 6 ? saved : user.stage;
@@ -72,7 +74,7 @@ function StudyStage({
 }: StudyViewProps & { stage: number; mayEdit: boolean }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const dict = t(lang);
-  const storageKey = `enghub-study:${user.id}:${stage}`;
+  const storageKey = `${periodKey('enghub-study:')}${user.id}:${stage}`;
   const historyKey = `${storageKey}:updates`;
   const preferencesKey = `${storageKey}:view`;
   const reviewKey = `${storageKey}:review-list`;
@@ -130,7 +132,7 @@ function StudyStage({
       try {
         const lessons: StudyLesson[] = [];
         for (let offset = 0; ; offset += 500) {
-          const result = await client.from('weekly_classes')
+          const result = await client.from(scopeName('weekly_classes'))
             .select('*')
             .eq('stage', stage).order('id').range(offset, offset + 499).abortSignal(controller.signal);
           if (result.error) throw result.error;
@@ -150,9 +152,9 @@ function StudyStage({
         const guides: StudyGuide[] = [];
         let guideFailure = false;
         for (let offset = 0; ; offset += 500) {
-          const result = await client.from('study_guides')
-            .select('id,lesson_id,title,material_id,source_url,source_page,question,feedback,revision,position,legacy_source,legacy_revision,weekly_classes!inner(stage)')
-            .eq('weekly_classes.stage', stage).order('lesson_id').order('position').order('id').range(offset, offset + 499).abortSignal(controller.signal);
+          const result = await client.from(scopeName('study_guides'))
+            .select('id,lesson_id,title,material_id,source_url,source_page,question,feedback,revision,position,legacy_source,legacy_revision,weekly_classes:'+scopeName('weekly_classes')+'!inner(stage)')
+            .eq('weekly_classes.stage', stage).order('lesson_id').order('position').order('id').range(offset, offset + 499).abortSignal(controller.signal).overrideTypes<StudyGuide[],{merge:false}>();
           if (result.error) { guideFailure = true; break; }
           guides.push(...result.data as StudyGuide[]);
           if (result.data.length < 500) break;
@@ -293,7 +295,7 @@ function StudyStage({
   async function removeGuide(guide: StudyGuide) {
     if (!supabase || !window.confirm(label('حذف هذا السؤال من الحصة؟', 'Delete this question from the class?'))) return;
     setActionError('');
-    const result = await supabase.from('study_guides').delete().eq('id', guide.id).select('id').single();
+    const result = await supabase.from(scopeName('study_guides')).delete().eq('id', guide.id).select('id').single();
     if (result.error) { setActionError(label('تعذّر حذف السؤال.', 'Could not remove the question.')); return; }
     setOpenQuestion(current => current === guide.id ? null : current);
     setRefreshCount(value => value + 1);

@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { Sun, Moon, GraduationCap, ArrowLeftRight } from 'lucide-react';
+import { period, type Period } from '../lib/period';
+import type { Lang } from '../types';
+import './period.css';
+
+export function SwitchPeriod({ lang }: { lang: Lang }) {
+  const ar = lang === 'ar';
+  const current = period === 'morning' ? (ar ? 'صباحي' : 'Morning') : ar ? 'مسائي' : 'Evening';
+  return (
+    <button type="button" className="btn period-switch" onClick={() => location.reload()}>
+      <ArrowLeftRight size={16} />
+      {current} · {ar ? 'تبديل الدراسة' : 'Switch period'}
+    </button>
+  );
+}
+
+export function PeriodChooser({ enter }: { enter: (p: Period) => Promise<void> }) {
+  const [busy, set] = useState(false);
+  const [failed, fail] = useState(false);
+  const [ar, arabic] = useState(() => {
+    try {
+      return localStorage.getItem('enghub_lang') !== 'en';
+    } catch {
+      return true;
+    }
+  });
+  const t = (a: string, b: string) => (ar ? a : b);
+  return (
+    <main className="period-start" dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'}>
+      <section>
+        <div className="period-brand">
+          <GraduationCap size={30} /> EngHub{' '}
+          <button
+            onClick={() => {
+              arabic(!ar);
+              try {
+                localStorage.setItem('enghub_lang', ar ? 'en' : 'ar');
+              } catch {}
+            }}
+          >
+            {ar ? 'EN' : 'عربي'}
+          </button>
+        </div>
+        <h1>{t('اختار نوع الدراسة', 'Choose your study period')}</h1>
+        <p>
+          {t(
+            'كل دراسة إلها محاضراتها وجدولها وتبليغاتها ودردشتها.',
+            'Lectures, timetables, notices and chats are separate for each period.',
+          )}
+        </p>
+        <div className="period-choices">
+          {(['morning', 'evening'] as const).map((p) => (
+            <button
+              key={p}
+              disabled={busy}
+              onClick={async () => {
+                set(true);
+                try {
+                  await enter(p);
+                } catch {
+                  fail(true);
+                }
+              }}
+            >
+              {p === 'morning' ? <Sun /> : <Moon />}
+              {p === 'morning' ? t('الدراسة الصباحية', 'Morning') : t('الدراسة المسائية', 'Evening')}
+            </button>
+          ))}
+        </div>
+        {failed ? (
+          <button onClick={() => location.reload()}>
+            {t('تعذّر الفتح، أعد المحاولة', 'Could not open. Retry')}
+          </button>
+        ) : (
+          <small role="status">
+            {busy
+              ? t('جاري الفتح…', 'Opening…')
+              : t('من «تبديل الدراسة» تگدر ترجع هنا بأي وقت.', 'Use Switch period to come back anytime.')}
+          </small>
+        )}
+      </section>
+    </main>
+  );
+}

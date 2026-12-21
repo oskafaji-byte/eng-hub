@@ -22,7 +22,7 @@ export async function onRequestDelete({ request, env }) {
     return reply({ error: 'Invalid material' }, 400);
   }
 
-  const { error: updateError } = await client.from('materials')
+  const { error: updateError } = await client.from(request.headers.get('X-EngHub-Period')==='evening'?'eve_materials':'materials')
     .update({ ai_summary: null })
     .eq('id', payload.materialId);
   if (updateError) return reply({ error: 'Could not delete summary' }, 502);

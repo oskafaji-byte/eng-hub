@@ -1,3 +1,4 @@
+import {scopeName} from '../lib/period'
 import { karbalaZone } from '../lib/karbalaTime';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarClock, CalendarDays, CalendarPlus, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
@@ -192,7 +193,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     }
     if (!schedule && !mayEdit) {
       try {
-        const query = client.from('room_layouts').select('room,room_key,row_count,column_count').order('room');
+        const query = client.from(scopeName('room_layouts')).select('room,room_key,row_count,column_count').order('room');
         const result = await read(() => signal ? query.abortSignal(signal) : query);
         if (signal?.aborted) return;
         if (result.error) throw result.error;
@@ -205,8 +206,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       return;
     }
     const query = schedule
-      ? client.from('weekly_classes').select('*').eq('stage', stage).order('exam_date').order('starts_at')
-      : client.from('room_seats').select('*').order('room').order('row_number').order('seat_number');
+      ? client.from(scopeName('weekly_classes')).select('*').eq('stage', stage).order('exam_date').order('starts_at')
+      : client.from(scopeName('room_seats')).select('*').order('room').order('row_number').order('seat_number');
     try {
       const pageSize = 500;
       const data = [];
@@ -222,7 +223,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       setLoadError(null);
       if (schedule) setLessons(data as Lesson[]);
       else {
-        const layoutQuery = client.from('room_layouts').select('*').order('room');
+        const layoutQuery = client.from(scopeName('room_layouts')).select('*').order('room');
         const result = await read(() => signal ? layoutQuery.abortSignal(signal) : layoutQuery);
         if (signal?.aborted) return;
         if (result.error) throw result.error;
@@ -270,8 +271,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     setMessage(null);
     try {
       const result = layoutEditor === 'new'
-        ? await supabase.from('room_layouts').insert({ room: roomName, ...dimensions }).select('room_key').single()
-        : await supabase.from('room_layouts').update(dimensions).eq('room_key', layoutEditor.room_key).select('room_key').single();
+        ? await supabase.from(scopeName('room_layouts')).insert({ room: roomName, ...dimensions }).select('room_key').single()
+        : await supabase.from(scopeName('room_layouts')).update(dimensions).eq('room_key', layoutEditor.room_key).select('room_key').single();
       if (result.error) {
         const text = result.error.code === '23514' ? label('الأبعاد الجديدة تستبعد مقاعد مخصّصة. انقلها أولًا.', 'Move assigned seats outside the new dimensions first.')
           : result.error.code === '23505' ? label('هذه القاعة موجودة بالفعل.', 'This room already exists.')
@@ -337,7 +338,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       student_name, stage, row_number, seat_number, room: plan.room,
     }));
     try {
-      const { error } = await supabase.from('room_seats').insert(records);
+      const { error } = await supabase.from(scopeName('room_seats')).insert(records);
       if (error) {
         setMessage({ error: true, text: label('تعذّر الاستيراد. تحقّق من أبعاد القاعة والمقاعد المشغولة. لم تُحفظ أي مقاعد من الملف.', 'Import failed. Check the room dimensions and occupied seats. No seats from the file were saved.') });
         await refresh();
@@ -376,7 +377,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     setPending(true);
     setMessage(null);
     try {
-      const { error } = await supabase.from('weekly_classes').insert(importPreview.lessons.map(lesson => ({ ...lesson, stage })));
+      const { error } = await supabase.from(scopeName('weekly_classes')).insert(importPreview.lessons.map(lesson => ({ ...lesson, stage })));
       if (error) {
         setMessage({ error: true, text: error.code === '23P01'
           ? label('أُلغي الاستيراد بالكامل بسبب تعارض مع موعد موجود في هذه المرحلة.', 'The import was rolled back because a time overlaps an existing entry for this stage.')
@@ -425,7 +426,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     try {
       const id = editLesson?.id ?? editSeat?.id;
       if (schedule) {
-        const conflictQuery = supabase.from('weekly_classes')
+        const conflictQuery = supabase.from(scopeName('weekly_classes'))
           .select('id,stage,weekday,exam_date,subject,room,instructor,starts_at,ends_at');
         const { data: existingEntries, error: checkError } = exams
           ? await conflictQuery.eq('exam_date', examDate!)
@@ -455,8 +456,8 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         }
       }
       const result = id
-        ? await supabase.from(table).update(values).eq('id', id).select('id').single()
-        : await supabase.from(table).insert<Partial<Lesson & AssignedSeat>>(values).select('id').single();
+        ? await supabase.from(scopeName(table)).update(values).eq('id', id).select('id').single()
+        : await supabase.from(scopeName(table)).insert<Partial<Lesson & AssignedSeat>>(values).select('id').single();
       if (result.error) {
         const conflict = ['23P01', '23505'].includes(result.error.code);
         const errMsg = result.error.message ?? '';
@@ -489,7 +490,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       : label('تلغي تخصيص هذا المقعد ورمز الاستعلام؟', 'Remove this assignment and revoke its lookup code?'))) return;
     setPending(true);
     try {
-      const { error } = await supabase.from(table).delete().eq('id', entry.id).select('id').single();
+      const { error } = await supabase.from(scopeName(table)).delete().eq('id', entry.id).select('id').single();
       if (error) throw error;
       if (editor && editor !== 'new' && editor.id === entry.id) setEditor(null);
       setMessage({ text: label('تم الحذف.', 'Removed.') });
@@ -513,7 +514,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         setMessage({ error: true, text: label('تأكد من نسخ رمز المقعد كاملًا.', 'Enter the complete seat code.') });
         return;
       }
-      const { data, error } = await supabase.rpc('enghub_find_room_seat', { seat_code: lookup }).maybeSingle();
+      const { data, error } = await supabase.rpc(scopeName('enghub_find_room_seat'), { seat_code: lookup }).maybeSingle();
       if (error) throw error;
       setSeat(data as Seat | null);
       if (!data) setMessage({ error: true, text: label('لم نعثر على مقعد بهذا الرمز.', 'There is no seat for this code.') });

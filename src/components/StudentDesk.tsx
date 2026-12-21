@@ -1,3 +1,4 @@
+import {periodKey} from '../lib/period'
 import {CatchUp,Commute} from './StudyCompanion'
 import {soundsEnabled,tone} from '../lib/studySound'
 import {dayPlan,readiness} from '../lib/dayPlan'
@@ -71,7 +72,7 @@ export function StudentDesk(props:Props){
 function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy,onSaved,tab,close,packing,busy,reviewTab}:Props & {tab:Tab;close:()=>void;packing:boolean;busy:(v:boolean)=>void;reviewTab:()=>void}){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const today=day(Date.now());
-  const base='enghub-study:'+user.id+':';
+  const base=periodKey('enghub-study:')+user.id+':';
   const [stage,setStage]=useState(()=>readStudyData(base+'desk-stage',readStudyData(base+'stage',user.stage)));
   const [date,setDate]=useState(today);
   const [subject,setSubject]=useState('');

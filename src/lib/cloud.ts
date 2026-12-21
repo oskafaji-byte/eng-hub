@@ -1,3 +1,4 @@
+import {scopeName,periodHeaders} from './period'
 import {
   ALL_MATERIAL_CATEGORIES,
   Announcement,
@@ -29,11 +30,11 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
     materialsRes,
     announcementsRes,
   ] = await Promise.all([
-    supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from(scopeName('platform_settings')).select('*').eq('id', 1).maybeSingle(),
     supabase.from('invite_codes').select('*').order('created_at', { ascending: false }),
-    supabase.from('subjects').select('*').order('stage', { ascending: true }),
-    supabase.from('materials').select('*').order('created_at', { ascending: false }),
-    supabase.from('announcements').select('*').order('created_at', { ascending: false }),
+    supabase.from(scopeName('subjects')).select('*').order('stage', { ascending: true }),
+    supabase.from(scopeName('materials')).select('*').order('created_at', { ascending: false }),
+    supabase.from(scopeName('announcements')).select('*').order('created_at', { ascending: false }),
   ]);
 
   if (
@@ -133,26 +134,26 @@ export async function cloudSaveSettings(next: PlatformSettings): Promise<void> {
     ...(next.timetableDays ? { timetable_days: next.timetableDays } : {}),
     ...(next.timetableTransposed !== undefined ? { timetable_transposed: next.timetableTransposed } : {}),
   };
-  const { error } = await supabase.from('platform_settings').upsert({
+  const { error } = await supabase.from(scopeName('platform_settings')).upsert({
     ...basePayload,
     ...optionalPayload,
   });
   if (!error) return;
 
   // Save base fields first, then try each optional column group independently so one missing column doesn't drop others.
-  const baseRetry = await supabase.from('platform_settings').upsert(basePayload);
+  const baseRetry = await supabase.from(scopeName('platform_settings')).upsert(basePayload);
   if (baseRetry.error) {
     console.error('Supabase save settings error:', baseRetry.error);
     return;
   }
   if (next.activeCategories) {
-    await supabase.from('platform_settings').update({ active_categories: next.activeCategories }).eq('id', 1);
+    await supabase.from(scopeName('platform_settings')).update({ active_categories: next.activeCategories }).eq('id', 1);
   }
   if (next.timetableDays || next.timetableTransposed !== undefined) {
     const timetablePatch: Record<string, unknown> = {};
     if (next.timetableDays) timetablePatch.timetable_days = next.timetableDays;
     if (next.timetableTransposed !== undefined) timetablePatch.timetable_transposed = next.timetableTransposed;
-    const { error: ttError } = await supabase.from('platform_settings').update(timetablePatch).eq('id', 1);
+    const { error: ttError } = await supabase.from(scopeName('platform_settings')).update(timetablePatch).eq('id', 1);
     if (ttError) console.error('Supabase save timetable settings error:', ttError);
   }
 }
@@ -201,7 +202,7 @@ async function writeSubject(
   if (!supabase) return;
   const response = await fetch('/api/subjects', {
     method: 'POST',
-    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
+    headers: { ...periodHeaders(), ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
     body: JSON.stringify({ action, id, details }),
     signal: AbortSignal.timeout(15000),
   });
@@ -225,7 +226,7 @@ export async function cloudEditSubject(id: string, details: SubjectDetails): Pro
 
 export async function cloudAddMaterial(mat: Material): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('materials').insert({
+  const { error } = await supabase.from(scopeName('materials')).insert({
     id: mat.id,
     subject_id: mat.subjectId,
     category: mat.category,
@@ -245,7 +246,7 @@ export async function cloudAddMaterial(mat: Material): Promise<void> {
 
 export async function cloudUpdateMaterialAiSummary(materialId: string, aiSummary: string): Promise<void> {
   if (!supabase) return;
-  await supabase.from('materials').update({ ai_summary: aiSummary }).eq('id', materialId);
+  await supabase.from(scopeName('materials')).update({ ai_summary: aiSummary }).eq('id', materialId);
 }
 
 export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<void> {
@@ -255,7 +256,7 @@ export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<
   if (!token) throw new Error('Sign-in required');
   const response = await fetch('/api/material-summary', {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { ...periodHeaders(),Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ materialId }),
   });
   if (!response.ok) throw new Error('Could not delete summary');
@@ -263,7 +264,7 @@ export async function cloudDeleteMaterialAiSummary(materialId: string): Promise<
 
 export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('announcements').insert({
+  const { error } = await supabase.from(scopeName('announcements')).insert({
     id: ann.id,
     title: ann.title,
     body: ann.body,
@@ -288,19 +289,19 @@ export async function cloudUpdateAnnouncement(
   if (patch.stage !== undefined) payload.stage = patch.stage;
   if (patch.isPinned !== undefined) payload.is_pinned = patch.isPinned;
   if (patch.expiresAt !== undefined) payload.expires_at = patch.expiresAt;
-  const { error } = await supabase.from('announcements').update(payload).eq('id', id).select('id').single();
+  const { error } = await supabase.from(scopeName('announcements')).update(payload).eq('id', id).select('id').single();
   if (error) throw error;
 }
 
 export async function cloudDeleteAnnouncement(id: string): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
+  const { error } = await supabase.from(scopeName('announcements')).delete().eq('id', id).select('id').single();
   if (error) throw error;
 }
 
 export async function cloudResendAnnouncement(oldId: string, newId: string, createdAt: string): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.rpc('enghub_resend_notice', {
+  const { error } = await supabase.rpc(scopeName('enghub_resend_notice'), {
     previous_id: oldId, replacement_id: newId, sent_at: createdAt,
   });
   if (error) throw error;
@@ -309,7 +310,7 @@ export async function cloudResendAnnouncement(oldId: string, newId: string, crea
 export async function fetchCloudAnnouncements(): Promise<Announcement[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
-    .from('announcements')
+    .from(scopeName('announcements'))
     .select('*')
     .order('created_at', { ascending: false });
   if (error || !data) return null;
@@ -334,7 +335,7 @@ export function subscribeToLiveChanges(
     .channel('enghub-live-sync')
     .on(
       'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'announcements' },
+      { event: 'INSERT', schema: 'public', table: scopeName('announcements') },
       (payload) => {
         const r = payload.new as Record<string, unknown>;
         if (!r || !r.id) return;
@@ -350,11 +351,11 @@ export function subscribeToLiveChanges(
         });
       }
     )
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'announcements' }, () => onAnyChange())
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'announcements' }, () => onAnyChange())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects' }, () => onAnyChange())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => onAnyChange())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => onAnyChange())
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: scopeName('announcements') }, () => onAnyChange())
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: scopeName('announcements') }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: scopeName('subjects') }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: scopeName('materials') }, () => onAnyChange())
+    .on('postgres_changes', { event: '*', schema: 'public', table: scopeName('platform_settings') }, () => onAnyChange())
     .subscribe();
 
   return () => {
@@ -377,7 +378,7 @@ async function directR2Request(method: 'POST' | 'DELETE', data: object, passphra
   if (!passphrase) throw new LargeFilePassphraseError('Large file upload passphrase required.');
   const response = await fetch(directUploadPath, {
     method,
-    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    headers: { ...periodHeaders(), ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(30000),
   });
@@ -471,7 +472,7 @@ export async function cloudSaveMaterialOrder(subjectId: string, order: MaterialO
   if (!supabase) return;
   const response = await fetch('/api/material-order', {
     method: 'PUT',
-    headers: { ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
+    headers: { ...periodHeaders(), ...await adminSessionHeaders(), 'Content-Type': 'application/json', Authorization: `Bearer ${passphrase}` },
     body: JSON.stringify({ subjectId, ...order }),
     signal: AbortSignal.timeout(15000),
   });
@@ -492,7 +493,7 @@ export async function cloudUpdateMaterial(
   if (patch.category !== undefined) payload.category = patch.category;
   if (patch.tags !== undefined) payload.tags = patch.tags;
   if (patch.subjectId !== undefined) payload.subject_id = patch.subjectId;
-  await supabase.from('materials').update(payload).eq('id', id);
+  await supabase.from(scopeName('materials')).update(payload).eq('id', id);
 }
 
 export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: Lang = 'ar'): Promise<boolean> {
@@ -507,7 +508,7 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
     if (!passphrase) return false;
     await directR2Request('DELETE', { key: directKey }, passphrase);
   }
-  const { data, error } = await supabase.from('materials').delete().eq('id', id).select('id').maybeSingle();
+  const { data, error } = await supabase.from(scopeName('materials')).delete().eq('id', id).select('id').maybeSingle();
   if (error || !data) throw error ?? new Error('Material deletion was not confirmed.');
   if (directKey?.startsWith('direct-upload-')) return true;
   if (fileUrl && fileUrl.includes('/storage/v1/object/public/materials/')) {

@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
-import App from './App.tsx';
+import { PeriodChooser } from './components/PeriodChooser';
+import { choosePeriod } from './lib/period';
 
 window.addEventListener('vite:preloadError', () => {
   window.location.reload();
@@ -21,8 +22,17 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
+const root = createRoot(document.getElementById('root')!);
+root.render(
+  <PeriodChooser
+    enter={async (period) => {
+      choosePeriod(period);
+      const { default: App } = await import('./App');
+      root.render(
+        <StrictMode>
+          <App />
+        </StrictMode>,
+      );
+    }}
+  />,
 );

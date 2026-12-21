@@ -88,11 +88,11 @@ export async function onRequest({ request, env }) {
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
 
-  let path = 'subjects';
+  let path = request.headers.get('X-EngHub-Period')==='evening'?'eve_subjects':'subjects';
   let method = 'POST';
   let body;
   if (action === 'delete') {
-    path = 'rpc/delete_empty_subject';
+    path = path==='eve_subjects'?'rpc/eve_delete_empty_subject':'rpc/delete_empty_subject';
     body = { target_id: id };
   } else {
     body = {

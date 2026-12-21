@@ -1,3 +1,4 @@
+import {SwitchPeriod} from './PeriodChooser'
 import { useState, type FormEvent } from 'react';
 import { GraduationCap, KeyRound, Languages } from 'lucide-react';
 import { t } from '../i18n';
@@ -101,6 +102,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
             <Languages size={16} /> {ar ? 'EN' : 'عربي'}
           </button>
         </div>
+        <SwitchPeriod lang={lang}/>
         <form key={role} onSubmit={signIn} autoComplete={role === 'student' || !supabase ? 'off' : undefined} style={{ display: 'grid', gap: 10 }}>
           {role !== 'student' && (role !== 'admin' || supabase) && (
             <label>{ar ? 'اسم المستخدم' : 'Username'}

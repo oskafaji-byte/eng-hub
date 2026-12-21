@@ -1,0 +1,77 @@
+.period-start {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #eef2ff, #f8fafc 60%, #def5fa);
+  color: #172449;
+  padding: 18px;
+  box-sizing: border-box;
+}
+.period-start section {
+  background: white;
+  padding: clamp(20px, 4vw, 42px);
+  border: 1px solid #dee5f5;
+  border-radius: 24px;
+  width: min(100%, 540px);
+  box-sizing: border-box;
+  box-shadow: 0 20px 70px #17367614;
+}
+.period-brand,
+.period-choices,
+.period-start button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.period-brand {
+  font-weight: 800;
+  color: #423acd;
+  font-size: 1.25rem;
+}
+.period-start button {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: #eff4ff;
+  border: 1px solid #d7e0fa;
+  color: #254080;
+  border-radius: 14px;
+  padding: 8px 14px;
+  justify-content: center;
+}
+.period-brand button {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+}
+.period-start h1 {
+  font-size: 1.55rem;
+  margin: 30px 0 8px;
+}
+.period-start p,
+.period-start small {
+  color: #495675;
+  line-height: 1.8;
+}
+.period-choices {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.period-choices button {
+  flex: 1 1 150px;
+  min-height: 112px;
+  flex-direction: column;
+}
+.period-choices button:first-child {
+  background: #fff8e9;
+  border-color: #f5dfb0;
+  color: #834210;
+}
+.period-choices button:hover,
+.period-choices button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.period-switch {
+  margin-block: 6px;
+  white-space: normal;
+}

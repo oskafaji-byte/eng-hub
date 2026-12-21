@@ -52,7 +52,7 @@ export function detectActivity(rows: AuditEvent[]) {
         },
       ];
     }
-    const sensitive = ['platform_settings', 'discussion_settings'].includes(row.area);
+    const sensitive = ['platform_settings', 'discussion_settings','eve_platform_settings','eve_discussion_settings'].includes(row.area);
     if (!sensitive && row.action !== 'DELETE') return [];
     if (sensitive) return [{ row, count: 1, kind: 'settings' }];
     const count = rows.filter((other) => {
@@ -66,7 +66,7 @@ export function detectActivity(rows: AuditEvent[]) {
         elapsed <= 300000
       );
     }).length;
-    return count >= 5 || row.area === 'subjects'
+    return count >= 5 || ['subjects','eve_subjects'].includes(row.area)
       ? [{ row, count, kind: count >= 5 ? 'burst' : 'subject' }]
       : [];
   });

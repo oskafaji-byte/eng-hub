@@ -1,3 +1,4 @@
+import {periodKey} from '../lib/period'
 import { useState } from 'react';
 import type { Lang } from '../types';
 import { readStudyData, saveStudyData } from '../lib/study';
@@ -11,7 +12,7 @@ export function Engineering({ lang, user }: { lang: Lang; user: string }) {
   const [amp, setAmp] = useState('1'),
     [freq, setFreq] = useState('2'),
     [wave, setWave] = useState('sin');
-  const key = 'enghub-study:' + user + ':lab';
+  const key = periodKey('enghub-study:') + user + ':lab';
   const labels = [
     t('عنوان التجربة', 'Experiment'),
     t('الاسم والمجموعة', 'Name and group'),

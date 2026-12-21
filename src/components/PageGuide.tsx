@@ -8,7 +8,8 @@ type GuidePage = 'program' | 'courses' | 'schedule' | 'rooms' | 'announcements' 
 const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   desk: {
     title: {ar:'دليل أدوات الطالب',en:'Student tools guide'},
-    steps:[{"ar":"بالوضع الافتراضي، من محاضراتي اختار يومي، امتحاناتي، تبليغاتي أو ساعدني يا سَنَد. متقدم يفتح باقي الأدوات. فتح مسار الدراسة من يومي يفعّل متقدم.","en":"On Lectures in default mode, choose My day, Exams, Notices or Help me, Sanad. Advanced shows all tools. Opening Study plan from My day enables Advanced."},
+    steps:[{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+{"ar":"بالوضع الافتراضي، من محاضراتي اختار يومي، امتحاناتي، تبليغاتي أو ساعدني يا سَنَد. متقدم يفتح باقي الأدوات. فتح مسار الدراسة من يومي يفعّل متقدم.","en":"On Lectures in default mode, choose My day, Exams, Notices or Help me, Sanad. Advanced shows all tools. Opening Study plan from My day enables Advanced."},
 {"ar":"بدّل الدرس من «اختار الشرح» للتدريب مباشرة أو اضغط الدرس التالي عند النهاية. الأمثلة الجديدة تستخدم صوت الجهاز المحلي إن توفر. إغلاق الدليل يرجّعك لنفس التبويب. «أنهِ المثال وافتح» ينقلك للتبويب المقصود بدون حفظ المثال.","en":"Choose a lesson to practise directly or use Next lesson at the end. New examples use local device voices when available. Close the guide to return to your tab. Exit example and open goes to the relevant tab without saving the example."},
 {"ar":"من يومي افتح «شنو فاتني؟» للملفات والتبليغات المضافة أو المعدّلة، واضغط «راجعت الإضافات» لتحديد بداية المراجعة الجاية على جهازك. بدّل سَنَد بين إيقاف ومختصر وتفاعلي للتشجيع المكتوب.","en":"My day → What did I miss? shows new or changed files and notices. Mark additions reviewed sets the next starting point on this device. Set Sanad to Off, Brief or Friendly for written hints."},
 {"ar":"من حقيبة الامتحان اختار المادة وافتح خريطة نقاط الضعف. اضغط اسم الملف لمراجعته. «أنقذني قبل الامتحان» يقسّم الدقائق ويزيد وقت التصحيح عند وجود أخطاء. البطاقات المستحقة من دفتر أخطائي تجي أولاً.","en":"Choose a subject in Exam pack and open Weak areas by file. Select a file to review it. Exam rescue gives more time to correction when mistakes exist. Due mistake cards appear first."},
@@ -35,7 +36,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   program: {
     title: { ar: 'دليل البرنامج المختصر', en: 'Quick program guide' },
-    steps: [{"ar":"بالوضع الافتراضي، من محاضراتي اختار يومي، امتحاناتي، تبليغاتي أو ساعدني يا سَنَد. متقدم يفتح باقي الأدوات. فتح مسار الدراسة من يومي يفعّل متقدم.","en":"On Lectures in default mode, choose My day, Exams, Notices or Help me, Sanad. Advanced shows all tools. Opening Study plan from My day enables Advanced."},
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+{"ar":"بالوضع الافتراضي، من محاضراتي اختار يومي، امتحاناتي، تبليغاتي أو ساعدني يا سَنَد. متقدم يفتح باقي الأدوات. فتح مسار الدراسة من يومي يفعّل متقدم.","en":"On Lectures in default mode, choose My day, Exams, Notices or Help me, Sanad. Advanced shows all tools. Opening Study plan from My day enables Advanced."},
 {"ar":"بدّل الدرس من «اختار الشرح» للتدريب مباشرة أو اضغط الدرس التالي عند النهاية. الأمثلة الجديدة تستخدم صوت الجهاز المحلي إن توفر. إغلاق الدليل يرجّعك لنفس التبويب.","en":"Choose a lesson to practise directly or use Next lesson at the end. New examples use local device voices when available. Close the guide to return to your tab."},
 {"ar":"من المحاضرات افتح أجهزتي وجلساتي لمراجعة جلسات الحساب السحابي. لإنهاء جلسة أخرى اضغط إنهاء الجلسة ثم تأكيد الإنهاء. نفس الجهاز ممكن يظهر أكثر من مرة.","en":"On Lectures open My devices & sessions for your cloud account. Select End session then Confirm end for another session. Devices may repeat."},
 
@@ -53,7 +55,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   courses: {
     title: { ar: 'دليل المحاضرات والمواد', en: 'Lectures and subjects guide' },
-    steps: [{"ar":"من المحاضرات افتح أجهزتي وجلساتي لمراجعة جلسات الحساب السحابي. لإنهاء جلسة أخرى اضغط إنهاء الجلسة ثم تأكيد الإنهاء. نفس الجهاز ممكن يظهر أكثر من مرة.","en":"On Lectures open My devices & sessions for your cloud account. Select End session then Confirm end for another session. Devices may repeat."},
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+{"ar":"من المحاضرات افتح أجهزتي وجلساتي لمراجعة جلسات الحساب السحابي. لإنهاء جلسة أخرى اضغط إنهاء الجلسة ثم تأكيد الإنهاء. نفس الجهاز ممكن يظهر أكثر من مرة.","en":"On Lectures open My devices & sessions for your cloud account. Select End session then Confirm end for another session. Devices may repeat."},
 {"ar":"بالوضع الافتراضي، من محاضراتي اختار يومي، امتحاناتي، تبليغاتي أو ساعدني يا سَنَد. متقدم يفتح باقي الأدوات. فتح مسار الدراسة من يومي يفعّل متقدم.","en":"On Lectures in default mode, choose My day, Exams, Notices or Help me, Sanad. Advanced shows all tools. Opening Study plan from My day enables Advanced."},
 
       {ar:'اضغط «متقدم» بالأعلى لإظهار لوحة الطالب والتنزيلات وأدوات قراءة PDF المتاحة. الرجوع إلى «افتراضي» يخفيها ويحافظ على ملاحظاتك المحفوظة.',en:'Choose Advanced at the top to show enabled student tools, downloads and PDF extras. Default hides them while preserving saved notes.'},
@@ -70,7 +73,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   schedule: {
     title: { ar: 'دليل الجدول', en: 'Timetable guide' },
-    steps: [
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+
       {ar:'مواعيد الحصص والامتحانات بتوقيت كربلاء المقدسة. قد يعرض تقويم جهازك الموعد المصدّر بتوقيت الجهاز مع الحفاظ على نفس اللحظة.',en:'Classes and exams use Karbala time. Your calendar may display an exported event in the device time zone while preserving the same instant.'},
       { ar: 'اختر المرحلة ونوع الجدول من السطر بجانب عنوان الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها. مرّر السطر أفقيًا إذا كانت الشاشة ضيّقة.', en: 'Choose a stage and timetable view in the row beside the heading. Weekly shows the week, Daily shows one day, and Exams lists exam times. Scroll the row sideways on a narrow screen.' },
       { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
@@ -90,7 +94,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   announcements: {
     title: { ar: 'دليل التبليغات الرسمية', en: 'Announcements guide' },
-    steps: [
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+
       {ar:'أدخل تاريخ ووقت انتهاء التبليغ بتوقيت كربلاء المقدسة. يظهر وقت النشر والانتهاء للجميع بنفس التوقيت.',en:'Enter the expiry in Karbala time. Publication and expiry times use the same zone for everyone.'},
       { ar: 'افتح التبليغ لقراءة نصه. من زر «تصفية التبليغات» في السطر الثاني اختَر المرحلة أو نوع التبليغ.', en: 'Open a notice to read it. Use “Filter notices” in the second row to choose a stage or notice type.' },
       { ar: 'اضغط «تحديد الكل كمقروء» إذا اطلعت على التبليغات.', en: 'Select “Mark All as Read” after you have read the notices.' },
@@ -99,7 +104,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   offline: {
     title: { ar: 'دليل المحفوظة أوفلاين', en: 'Saved Offline guide' },
-    steps: [
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+
       {ar:'لعرض مركز التنزيلات اختر «متقدم» في الشريط العلوي إذا كانت الأداة مفعّلة.',en:'Choose Advanced in the top bar for Download center when enabled.'},
       {ar:'من «تخصيص الدراسة والتنزيلات» ابحث باسم الملف واضغط + ثم احفظ المتبقي. الإيقاف يكون بعد الملف الجاري. أعد المحاولة عند عودة الإنترنت. تنبيه التغيير يعتمد على تغيّر الرابط فقط.',en:'In Study preferences & downloads search titles, click + and save the queue. Stop after the current file or retry when online. Change alerts detect URL changes only.'},
       { ar: 'وأنت متصل، افتح المحاضرة واضغط «حفظ أوفلاين» وانتظر اكتمال الحفظ.', en: 'While online, open the lecture, select “Save Offline,” and wait for it to finish.' },
@@ -109,7 +115,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   admin: {
     title: { ar: 'دليل إدارة المنصة', en: 'Platform administration guide' },
-    steps: [{"ar":"من الأمان والتنبيهات افتح تقرير اليوم لآخر ١٠٠ سجل. راجع الاستهلاك وسجل الإدارة لقيم الحقول المختارة قبل وبعد التعديل. تحذير التخزين عند ٨٠٪ من السعة التقديرية للملفات.","en":"Open Security & alerts → Today’s report for the last 100 records. Usage & admin activity shows selected field changes and warns at 80% of estimated file storage."},
+    steps: [{"ar":"قبل الإضافة تأكد من اسم الدراسة أعلى الصفحة. من إدارة المنصة اضغط «تبديل الدراسة» لإدارة الدراسة الثانية. كل نشر يخص الدراسة المفتوحة. الحسابات ورموز الدعوة مشتركة.","en":"Check the period at the top before posting. Use Switch period under Platform management to manage the other catalog. Posts belong to the open period. Accounts and invite codes are shared."},
+{"ar":"من الأمان والتنبيهات افتح تقرير اليوم لآخر ١٠٠ سجل. راجع الاستهلاك وسجل الإدارة لقيم الحقول المختارة قبل وبعد التعديل. تحذير التخزين عند ٨٠٪ من السعة التقديرية للملفات.","en":"Open Security & alerts → Today’s report for the last 100 records. Usage & admin activity shows selected field changes and warns at 80% of estimated file storage."},
 {"ar":"من المحاضرات افتح أجهزتي وجلساتي لمراجعة جلسات الحساب السحابي. لإنهاء جلسة أخرى اضغط إنهاء الجلسة ثم تأكيد الإنهاء. نفس الجهاز ممكن يظهر أكثر من مرة.","en":"On Lectures open My devices & sessions for your cloud account. Select End session then Confirm end for another session. Devices may repeat."},
 
       {ar:'من «المصادقة الثنائية للمدير» اختر «ربط تطبيق المصادقة». امسح الرمز بتطبيق TOTP، واحتفظ بمفتاح الإعداد في مكان آمن منفصل قبل إدخال الأرقام الستة. لا ترسل صورة الرمز لأحد. حماية الوصول المباشر للقاعدة تحتاج تحديث SQL الخاص بالإدارة.',en:'In Admin two-factor authentication, select Link authenticator. Scan with a TOTP app and store the setup key securely and separately before entering the six digits. Never share the QR code. Direct database protection requires the admin SQL migration.'},
@@ -144,7 +151,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   login: {
     title: { ar: 'دليل تسجيل الدخول', en: 'Sign-in guide' },
-    steps: [
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+
       {ar:'إذا فعّلت المصادقة الثنائية للمدير، أدخل بعد كلمة المرور الرمز الحالي من تطبيق المصادقة. عند فقدان الهاتف استعد الحساب في تطبيق المصادقة بمفتاح الإعداد المحفوظ.',en:'Admins with two-factor authentication enter the current authenticator code after the password. If you lose your phone, restore the authenticator entry using the saved setup key.'},
       { ar: 'زر «تواصل معنا» في شاشة الدخول يفتح رسالة بريد لطلب المساعدة.', en: 'Choose “Contact us” on the sign-in screen to ask for help by email.' },
       { ar: 'إذا أنت طالب، اكتب رمز الدعوة الذي استلمته من الإدارة واضغط زر الدخول.', en: 'Students enter the invitation code received from the administrator and sign in.' },
@@ -161,7 +169,8 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   chat: {
     title: { ar: 'دليل الدردشة العامة', en: 'Program chat guide' },
-    steps: [
+    steps: [{"ar":"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة.","en":"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."},
+
       {ar:'من + اختر «صندوق الأسئلة» لطرح سؤال برمز الطالب الثابت. لا تكتب اسمك. من قناة المرحلة انضم إلى «اختبار مباشر» بالرمز. أرسل إجابة واحدة وانتظر انتهاء الجولة لرؤية النتائج.',en:'Under + select Question box to ask under your persistent student alias. Omit your name. In the stage channel join Live quiz with a code, answer once and wait for results.'},
       {ar:'اضغط + واختر نوع المشاركة. صفِّ القناة من أزرار المكتبة والمقترحات والمذاكرة. افتح المقترح واضغط «أؤيد المقترح» لإضافة 👍 أو إلغائه. مجموعات المذاكرة نقاشات داخل القناة ويراها أعضاؤها.',en:'Use + to choose a post type. Filter the channel by contributions, suggestions or study groups. Open a suggestion and toggle Upvote to add or remove 👍. Study groups are threads visible to the channel.'},
       { ar: 'إذا كانت الدردشة مفعّلة لمرحلتك، افتح القناة العامة أو قناة المرحلة من قائمة الدردشة.', en: 'When chat is enabled for your stage, open Everyone or your stage channel.' },

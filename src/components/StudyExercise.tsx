@@ -1,3 +1,4 @@
+import {scopeName} from '../lib/period'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Bookmark, BookOpen, Check, ChevronDown, FileQuestion, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import type { Lang, Material } from '../types';
@@ -348,8 +349,8 @@ export function StudyExerciseEditor({ draft, starter, pdfs, lessonId, defaultSou
     setBusy(true);
     setError('');
     try {
-      const query = draft ? supabase.from('study_guides').update(values).eq('id', draft.id)
-        : supabase.from('study_guides').insert(values);
+      const query = draft ? supabase.from(scopeName('study_guides')).update(values).eq('id', draft.id)
+        : supabase.from(scopeName('study_guides')).insert(values);
       const result = await query.select('id').single();
       if (result.error) throw result.error;
       onSaved();

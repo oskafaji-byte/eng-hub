@@ -1,3 +1,4 @@
+import {periodKey} from '../lib/period'
 import { GuideDialog } from './GuideDialog';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Bell, BellOff, BookOpen, Check, ChevronDown, ChevronUp, Flag, ImagePlus, Link2, LockKeyhole, MessageCircle, Pencil, Pin, Plus, Reply, Search, Send, Smile, X } from 'lucide-react';
@@ -65,7 +66,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const followLatest = useRef(true);
   const lastQuery = useRef('');
   const loadedView = useRef('');
-  const deviceKey = `enghub-discussion:${viewer.id}:${materialId ?? `channel:${stage}`}`;
+  const deviceKey = `${periodKey('enghub-discussion:')}${viewer.id}:${materialId ?? `channel:${stage}`}`;
   const [seen, setSeen] = useState(() => discussionPreference(`${deviceKey}:seen`));
   const [mutedAlerts, setMutedAlerts] = useState(() => discussionPreference(`${deviceKey}:mute`) === '1');
 

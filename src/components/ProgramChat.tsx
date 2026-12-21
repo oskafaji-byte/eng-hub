@@ -1,3 +1,5 @@
+import {periodKey} from '../lib/period'
+import {scopeName} from '../lib/period'
 import {LiveQuiz} from './LiveQuiz'
 import { useEffect, useState } from 'react';
 import { Bell, Globe2, GraduationCap, MessageCircle } from 'lucide-react';
@@ -27,13 +29,13 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
           const stages = channels.general ? [0, ...channels.stages] : channels.stages;
           const since = Array<string | null>(7).fill(null);
           for (const stage of stages) {
-            const key = `enghub-discussion:${viewerId}:channel:${stage}`;
+            const key = `${periodKey('enghub-discussion:')}${viewerId}:channel:${stage}`;
             if (discussionPreference(`${key}:mute`) === '1') continue;
             const seen = discussionPreference(`${key}:seen`);
             if (seen) since[stage] = seen;
             else saveDiscussionPreference(`${key}:seen`, channels.activity[stage] ?? new Date().toISOString());
           }
-          const count = await client.rpc('enghub_program_chat_unread', {
+          const count = await client.rpc(scopeName('enghub_program_chat_unread'), {
             device: cloudAccount ? null : viewerId, since,
           }).abortSignal(current.signal);
           if (!count.error) unread = count.data ?? {};
@@ -48,7 +50,7 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
     document.addEventListener('visibilitychange', refresh);
     let update: number | undefined;
     const preferencesChanged = (event: Event) => {
-      if (event instanceof StorageEvent && !event.key?.startsWith(`enghub-discussion:${viewerId}:channel:`)) return;
+      if (event instanceof StorageEvent && !event.key?.startsWith(`${periodKey('enghub-discussion:')}${viewerId}:channel:`)) return;
       window.clearTimeout(update);
       update = window.setTimeout(refresh, 250);
     };
@@ -96,7 +98,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
 
   function hasUnseen(stage: number) {
     if (!channels.notifications || stage === active) return false;
-    const prefix = `enghub-discussion:${viewer.id}:channel:${stage}`;
+    const prefix = `${periodKey('enghub-discussion:')}${viewer.id}:channel:${stage}`;
     const seen = discussionPreference(`${prefix}:seen`);
     const latest = channels.activity[stage];
     return Boolean(seen && latest && latest > seen && discussionPreference(`${prefix}:mute`) !== '1');

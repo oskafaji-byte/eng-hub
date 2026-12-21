@@ -1,3 +1,4 @@
+import {periodKey,period} from '../lib/period'
 import { karbalaDay } from '../lib/karbalaTime';
 import {useState} from 'react';
 import type {Lang,Material} from '../types';
@@ -27,16 +28,16 @@ export function PersonalBackup({user,lang,files}:{user:string;lang:Lang;files:Ma
   const [status,setStatus]=useState('');
   function allowed(){
     const keys=new Set(files.map(f=>notesKey(user,f.id,f.fileUrl)));
-    return (key:string)=>key==='enghub-study:'+user+':favorites'||keys.has(key)||(key.endsWith(':clips')&&keys.has(key.slice(0,-6)))||
-      [1,2,3,4,5,6].some(stage=>key==='enghub-study:'+user+':'+stage+':agenda')||
+    return (key:string)=>key===periodKey('enghub-study:')+user+':favorites'||keys.has(key)||(key.endsWith(':clips')&&keys.has(key.slice(0,-6)))||
+      [1,2,3,4,5,6].some(stage=>key===periodKey('enghub-study:')+user+':'+stage+':agenda')||
       (/\]:highlight:[1-9]\d{0,6}$/.test(key)&&keys.has(key.slice(0,key.lastIndexOf(':highlight:'))));
   }
   function backup(){
     try{
       const entries=Object.keys(localStorage).filter(allowed()).map(k=>[k,localStorage.getItem(k)]);
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,user,entries})],{type:'application/json'}));
-      a.download='EngHub-private-'+karbalaDay(Date.now())+'.json';
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,period,user,entries})],{type:'application/json'}));
+      a.download='EngHub-private-'+period+'-'+karbalaDay(Date.now())+'.json';
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
       setStatus(t('عدد السجلات في النسخة','Records in export')+' · '+entries.length);
     }catch{setStatus(t('تعذّر التصدير','Export failed'))}
@@ -46,7 +47,7 @@ export function PersonalBackup({user,lang,files}:{user:string;lang:Lang;files:Ma
     try{
       if(file.size>15*1024*1024)throw Error();
       const data=JSON.parse(await file.text());
-      if(data.user!==user||data.version!==1||!Array.isArray(data.entries))throw Error();
+      if((data.period??"morning")!==period||data.user!==user||data.version!==1||!Array.isArray(data.entries))throw Error();
       const accept=allowed();
       const pending=new Map<string,string>();
       for(const entry of data.entries){

@@ -1,3 +1,4 @@
+import {scopeName} from './period'
 import { karbalaZone } from './karbalaTime';
 import type { Lang, UserProfile } from '../types';
 import { supabase } from './supabase';
@@ -111,7 +112,7 @@ export async function discussionRequest<T>(
   destination: DiscussionDestination, viewer: DiscussionViewer, operation: DiscussionOperation, payload: DiscussionPayload = {}, signal?: AbortSignal
 ): Promise<T> {
   if (!supabase) throw new Error('discussion_unavailable');
-  const request = supabase.rpc('enghub_discussion', {
+  const request = supabase.rpc(scopeName('enghub_discussion'), {
     operation, material: typeof destination === 'string' ? destination : null, device: viewer.cloudAccount ? null : viewer.id,
     payload: typeof destination === 'string' ? payload : { ...payload, stage: destination.stage },
   });
@@ -124,14 +125,14 @@ export async function discussionAdmin<T>(
   operation: 'settings' | 'save' | 'reports' | 'purge' | 'invite_stage' | ModerationAction, payload: DiscussionPayload = {}
 ): Promise<T> {
   if (!supabase) throw new Error('discussion_unavailable');
-  const { data, error } = await supabase.rpc('enghub_discussion_admin', { operation, payload });
+  const { data, error } = await supabase.rpc(scopeName('enghub_discussion_admin'), { operation, payload });
   if (error) throw new Error(error.message);
   return data as T;
 }
 
 export async function discussionChannels(viewer: DiscussionViewer, signal: AbortSignal): Promise<DiscussionChannels | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.rpc('enghub_discussion_channels', {
+  const { data, error } = await supabase.rpc(scopeName('enghub_discussion_channels'), {
     device: viewer.cloudAccount ? null : viewer.id,
   }).abortSignal(signal);
   if (error) throw new Error(error.message);

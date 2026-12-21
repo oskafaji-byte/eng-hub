@@ -1,3 +1,4 @@
+import {periodKey} from './period'
 import type { Material } from '../types';
 import { cacheMaterialForOffline, hasReadableOfflineMaterial } from './offlineCache';
 import { readStudyData, saveStudyData, studyFile } from './study';
@@ -5,7 +6,7 @@ import { readStudyData, saveStudyData, studyFile } from './study';
 const inProgress = new Map<string, Promise<boolean>>();
 
 export function saveStudyPackFile(userId: string, material: Material): Promise<boolean> {
-  const storageKey = `enghub-study-pack:${userId}`;
+  const storageKey = periodKey('enghub-study-pack:'+userId);
   const key = `${userId}:${material.id}:${material.fileUrl}`;
   const pending = inProgress.get(key);
   if (pending) return pending;
@@ -23,7 +24,7 @@ export function saveStudyPackFile(userId: string, material: Material): Promise<b
 }
 
 export function changedStudyPackFiles(userId: string, materials: Material[], offlineIds: string[]) {
-  const manifest = readStudyData<Record<string, string>>(`enghub-study-pack:${userId}`, {});
+  const manifest = readStudyData<Record<string, string>>(periodKey('enghub-study-pack:'+userId), {});
   const saved = new Set(offlineIds);
   return materials.filter(material => saved.has(material.id) && Object.hasOwn(manifest, material.id) &&
     manifest[material.id] !== material.fileUrl && studyFile(material));

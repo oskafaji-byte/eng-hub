@@ -1,9 +1,10 @@
+import {periodKey} from './period'
 export type ReadingProgress = { materialId: string; url: string; page?: number };
 
 export const readingProgressEvent = 'enghub-reading-progress';
 
 function progressKey(viewer: string, materialId?: string) {
-  return JSON.stringify(['enghub-reading', viewer, materialId]);
+  return JSON.stringify([periodKey('enghub-reading'), viewer, materialId]);
 }
 
 export function readReadingProgress(viewer: string, materialId?: string): ReadingProgress | null {

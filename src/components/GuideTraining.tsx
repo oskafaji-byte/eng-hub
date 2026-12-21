@@ -26,7 +26,8 @@ const related: Partial<Record<Topic, Topic[]>> = {
   program: (Object.keys(tours) as Topic[]).filter(
     (k) => !['admin', 'edit', 'dailyAudit', 'cheer', 'retry'].includes(k),
   ),
-  admin: ['dailyAudit', 'devices'],
+  login: ["periods"],
+  admin: ["periods",'dailyAudit', 'devices'],
   desk: [
     ...(Object.keys(actions) as Topic[]).filter((k) => k !== 'dailyAudit'),
     'agenda',

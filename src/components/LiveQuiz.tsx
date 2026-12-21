@@ -1,3 +1,4 @@
+import {scopeName,periodKey} from '../lib/period'
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { tone } from '../lib/studySound';
@@ -16,7 +17,7 @@ type Round = {
 };
 export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: number; lang: Lang }) {
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
-  const key = 'enghub-round:' + viewer.id + ':' + stage;
+  const key = periodKey('enghub-round:') + viewer.id + ':' + stage;
   const [code, setCode] = useState(() => {
     try {
       return localStorage.getItem(key) || '';
@@ -50,7 +51,7 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
     busy.current = true;
     if (action !== 'read' || !round) setPending(true);
     try {
-      const { data, error } = await supabase.rpc('enghub_quiz', {
+      const { data, error } = await supabase.rpc(scopeName('enghub_quiz'), {
         device: viewer.cloudAccount ? null : viewer.id,
         target: stage,
         action_name: action,

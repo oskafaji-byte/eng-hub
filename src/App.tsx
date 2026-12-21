@@ -1,3 +1,5 @@
+import {periodKey,period} from './lib/period'
+import {SwitchPeriod} from './components/PeriodChooser'
 import {MySessions} from './components/MySessions'
 import {WelcomeTour} from './components/PageGuide'
 import {AdminMfa} from './components/AdminMfa';
@@ -58,7 +60,7 @@ import {
   isR2Configured,
   subscribeToLiveChanges,
 } from './lib/cloud';
-import { AppState, loadState, saveState } from './lib/store';
+import { AppState, loadState, saveState, rememberLogin } from './lib/store';
 import { AuthGate } from './components/AuthGate';
 import { CoursesView } from './components/CoursesView';
 import { AnnouncementsView } from './components/AnnouncementsView';
@@ -164,7 +166,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
-      const saved = sessionStorage.getItem('enghub_active_tab');
+      const saved = sessionStorage.getItem(periodKey('enghub_active_tab'));
       if (saved === 'courses' || saved === 'announcements' || saved === 'planning' || saved === 'offline' || saved === 'admin' || saved === 'study' || saved === 'chat') {
         return saved;
       }
@@ -183,7 +185,7 @@ export function App() {
   };
   const [openMaterialId, setOpenMaterialId] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem('enghub_open_material_id') || null;
+      return sessionStorage.getItem(periodKey('enghub_open_material_id')) || null;
     } catch {
       return null;
     }
@@ -289,7 +291,7 @@ export function App() {
   const unreadChatCount = Object.values(programChat?.unread ?? {}).reduce((total, count) => total + count, 0);
   useEffect(() => {
     if (!viewerId || !studyCloudReady || temporaryPassword) return;
-    try{if(localStorage.getItem('enghub-personal:'+viewerId+':economy')==='true')return}catch{/* storage disabled */}
+    try{if(localStorage.getItem(periodKey('enghub-personal:')+viewerId+':economy')==='true')return}catch{/* storage disabled */}
     const files = changedStudyPackFiles(viewerId, library, state.offlineMaterialIds);
     if (!files.length) return;
     let active = true;
@@ -516,7 +518,7 @@ export function App() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('enghub_active_tab', activeTab);
+      sessionStorage.setItem(periodKey('enghub_active_tab'), activeTab);
     } catch {
       // Ignore storage errors
     }
@@ -524,8 +526,8 @@ export function App() {
 
   useEffect(() => {
     try {
-      if (openMaterialId) sessionStorage.setItem('enghub_open_material_id', openMaterialId);
-      else sessionStorage.removeItem('enghub_open_material_id');
+      if (openMaterialId) sessionStorage.setItem(periodKey('enghub_open_material_id'), openMaterialId);
+      else sessionStorage.removeItem(periodKey('enghub_open_material_id'));
     } catch {
       // Ignore storage errors
     }
@@ -687,7 +689,9 @@ export function App() {
     setOpenMaterialId(null);
     setOpenPdfPage(undefined);
     setStudyTarget(null);
+    rememberLogin(null);
     setState((prev) => ({ ...prev, currentUser: null }));
+    location.reload();
   };
 
   if (mfa.pending) return <AdminMfa lang={lang} factors={mfa.factors} logout={logout}/>;
@@ -697,7 +701,7 @@ export function App() {
         lang={lang}
         onToggleLang={toggleLang}
         settings={state.settings}
-        onLogin={(user) => setState((prev) => ({ ...prev, currentUser: user }))}
+        onLogin={(user) => {rememberLogin(user);setState((prev) => ({ ...prev, currentUser: user }))}}
       />
     );
   }
@@ -811,6 +815,7 @@ export function App() {
           </button>
         ))}
 
+        <SwitchPeriod lang={lang}/>
         <ContactLink lang={lang} sidebar />
         <div className="sidebar-account">
           {state.currentUser.cloudAccount && !ordinaryUser && <ChangePassword lang={lang} username={currentUser.username} />}
@@ -899,7 +904,7 @@ export function App() {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
+                  {period==='evening'?(lang==='ar'?'مسائي':'Evening'):(lang==='ar'?'صباحي':'Morning')} · {lang === 'ar' ? state.settings.departmentNameAr : state.settings.departmentNameEn}
                 </strong>
                 <small style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-muted)', fontSize: '0.73rem' }}>
                   <Cloud size={12} color={isCloudConfigured ? 'var(--success)' : 'var(--warning)'} />
@@ -1345,6 +1350,7 @@ export function App() {
               />
             )}
 
+            {activeTab==='admin'&&currentUser.role==='admin'&&<SwitchPeriod lang={lang}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}
@@ -1458,7 +1464,7 @@ export function App() {
             if (target?.fileUrl) {
               const cached = await cacheMaterialForOffline(target.fileUrl);
               if(cached)try{
-                const key='enghub-study-pack:'+currentUser.id;
+                const key=periodKey('enghub-study-pack:')+currentUser.id;
                 localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),[id]:target.fileUrl}));
               }catch{/* saving still works when storage is full */}
               if (!cached) return false;

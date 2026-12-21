@@ -1,4 +1,5 @@
 const paths = {
+  periods:['تبديل الدراسة','Switch period','الدراسة الصباحية|Morning','القائمة الجانبية|Sidebar','تبديل الدراسة|Switch period','الدراسة المسائية|Evening'],
   catchup: [
     'شنو فاتني؟',
     'What did I miss?',

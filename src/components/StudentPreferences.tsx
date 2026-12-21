@@ -1,3 +1,4 @@
+import {periodKey} from '../lib/period'
 import {useEffect,useRef,useState} from 'react';
 import type {Lang,Material} from '../types';
 import {readStudyData,saveStudyData,studyFile} from '../lib/study';
@@ -8,7 +9,7 @@ type Place=typeof destinations[number];
 type Props={lang:Lang;user:string;tab:string;go:(page:Place)=>void;files:Material[];saved:string[];onSave:(id:string)=>void};
 export function StudentPreferences({lang,user,tab,go,files,saved,onSave}:Props){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
-  const base='enghub-personal:'+user+':';
+  const base=periodKey('enghub-personal:')+user+':';
   const [previous]=useState(()=>readStudyData<string>(base+'last',''));
   const [mode,setMode]=useState('normal');
   const [quiet,setQuiet]=useState(()=>readStudyData(base+'quiet',false));

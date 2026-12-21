@@ -77,7 +77,7 @@ export class SummaryWorkflow extends WorkflowEntrypoint {
     });
 
     const material = await step.do('Read material location', async () => {
-      const { data, error } = await db.from('materials').select('file_url,file_type')
+      const { data, error } = await db.from(event.payload.evening===true?'eve_materials':'materials').select('file_url,file_type')
         .eq('id', materialId).single();
       if (error || !data || !['pdf', 'image', 'doc'].includes(data.file_type)) {
         throw new Error('Material cannot be summarized');
@@ -102,7 +102,7 @@ export class SummaryWorkflow extends WorkflowEntrypoint {
     });
 
     await step.do('Save the completed summary', async () => {
-      const { data, error } = await db.from('materials').update({ ai_summary: summary })
+      const { data, error } = await db.from(event.payload.evening===true?'eve_materials':'materials').update({ ai_summary: summary })
         .eq('id', materialId).eq('file_url', material.file_url).select('id').maybeSingle();
       if (error || !data) throw new Error('The summary could not be saved');
     });
@@ -126,7 +126,7 @@ export default {
       const { jobId, materialId, lang } = payload;
       const instanceId = toWorkflowInstanceId(jobId);
       try {
-        await env.SUMMARY_WORKFLOW.create({ id: instanceId, params: { materialId, lang } });
+        await env.SUMMARY_WORKFLOW.create({ id: instanceId, params: { materialId, lang, evening:payload.evening===true } });
       } catch (error) {
         // The same launch ID may be retried after a connection drops.
         try {

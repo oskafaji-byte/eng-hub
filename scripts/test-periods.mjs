@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { scopeName, periodHeaders, periodKey, choosePeriod } from '../src/lib/period.ts';
+
+test('Morning keeps existing keys, evening gets independent keys and endpoints', () => {
+  for (const name of [
+    'subjects',
+    'materials',
+    'announcements',
+    'weekly_classes',
+    'room_seats',
+    'enghub_quiz',
+    'enghub_discussion',
+  ])
+    assert.equal(scopeName(name), name);
+  assert.equal(periodKey('enghub_local_state_v1'), 'enghub_local_state_v1');
+  choosePeriod('evening');
+  assert.equal(periodHeaders()['X-EngHub-Period'], 'evening');
+  assert.equal(periodKey('enghub_local_state_v1'), 'evening:enghub_local_state_v1');
+  for (const name of [
+    'subjects',
+    'materials',
+    'announcements',
+    'weekly_classes',
+    'room_seats',
+    'enghub_quiz',
+    'enghub_discussion',
+  ])
+    assert.equal(scopeName(name), 'eve_' + name);
+  assert.throws(() => choosePeriod('morning'));
+});
+test('All catalog RPC and realtime targets are scoped', () => {
+  for (const file of [
+    'lib/cloud.ts',
+    'lib/discussions.ts',
+    'components/AcademicPlanning.tsx',
+    'components/ProgramChat.tsx',
+    'components/StudyView.tsx',
+    'components/StudyExercise.tsx',
+    'components/LiveQuiz.tsx',
+  ]) {
+    const s = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      s,
+      /\.rpc\('enghub_|(?<!storage)\.from\('(?:materials|subjects|weekly_classes|study_guides|room_seats|room_layouts|announcements|platform_settings)'|schema: 'public', table: '/,
+    );
+  }
+});

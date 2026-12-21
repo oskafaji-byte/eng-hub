@@ -1,3 +1,4 @@
+import {periodKey,period} from './period'
 import {
   ALL_MATERIAL_CATEGORIES,
   Announcement,
@@ -10,7 +11,11 @@ import {
 } from '../types';
 import { isCloudConfigured } from './supabase';
 
-const STORAGE_KEY = 'enghub_local_state_v1';
+const STORAGE_KEY = periodKey('enghub_local_state_v1')
+const LOGIN='enghub-current-student'
+export function rememberLogin(user:UserProfile|null){
+ try{localStorage.setItem(LOGIN,JSON.stringify(user?.role==='student'?user:null))}catch{}
+}
 
 export interface AppState {
   settings: PlatformSettings;
@@ -198,15 +203,19 @@ const DEFAULT_STATE: AppState = {
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<AppState>;
+    const initial=period==='evening'?{...DEFAULT_STATE,subjects:[],materials:[],announcements:[],comments:[],offlineMaterialIds:[]}:DEFAULT_STATE
+    const parsed = (raw?JSON.parse(raw):{}) as Partial<AppState>
+    const login=localStorage.getItem(LOGIN)
+    const student=login===null?JSON.parse(localStorage.getItem('enghub_local_state_v1')||'{}').currentUser:JSON.parse(login)
+    if(student?.role==='student'&&typeof student.id==="string")parsed.currentUser={id:student.id,stage:student.stage,fullName:student.fullName,role:"student"}
+    else if(parsed.currentUser?.role==='student')parsed.currentUser=null
     const materials = parsed.materials?.map((m) =>
       m.fileUrl === 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
         ? { ...m, fileUrl: '/sample-lecture.pdf' }
         : m
     );
     return {
-      ...DEFAULT_STATE,
+      ...initial,
       ...parsed,
       currentUser: parsed.currentUser?.cloudAccount || parsed.currentUser?.role === 'chapter_representative'
         || (parsed.currentUser?.role === 'admin' && isCloudConfigured)
@@ -216,13 +225,14 @@ export function loadState(): AppState {
       settings: { ...DEFAULT_STATE.settings, ...parsed.settings },
     };
   } catch {
-    return DEFAULT_STATE;
+    return period==="evening"?{...DEFAULT_STATE,subjects:[],materials:[],announcements:[],comments:[],offlineMaterialIds:[]}:DEFAULT_STATE;
   }
 }
 
 export function saveState(state: AppState): void {
   try {
     const currentUser = state.currentUser?.cloudAccount ? null : state.currentUser;
+    if(currentUser?.role==='student'&&localStorage.getItem(LOGIN)===null)rememberLogin(currentUser);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, currentUser }));
   } catch {
     // Ignore quota errors in demo mode

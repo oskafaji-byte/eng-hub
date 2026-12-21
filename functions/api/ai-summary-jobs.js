@@ -36,6 +36,6 @@ export async function onRequest({ request, env }) {
   return env.AI_SUMMARY_WORKER.fetch(workerUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ materialId, lang, jobId: `${data.user.id}:${requestId}` }),
+    body: JSON.stringify({ evening:request.headers.get('X-EngHub-Period')==='evening',materialId, lang, jobId: `${data.user.id}:${requestId}` }),
   });
 }
