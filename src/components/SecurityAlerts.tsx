@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShieldAlert, ShieldCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { karbalaZone } from '../lib/karbalaTime';
+import { karbalaDay, karbalaZone } from '../lib/karbalaTime';
 import { groupAlerts, type AuditEvent } from '../lib/securityActivity';
 import type { Lang } from '../types';
 
@@ -81,6 +81,8 @@ export function SecurityAlerts({
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [revision]);
+  const todayEvents = events.filter((row) => karbalaDay(row.happened_at) === karbalaDay(Date.now()));
+  const daily = groupAlerts(todayEvents, 0).flat();
   const groups = groupAlerts(events, seen);
   const alerts = groups.flat();
   const unread = groups.filter(([a]) => a.row.entry > seen).length;
@@ -139,6 +141,21 @@ export function SecurityAlerts({
         <Icon size={18} style={{ verticalAlign: 'middle' }} /> {t('الأمان والتنبيهات', 'Security & alerts')} ·{' '}
         {state === 'failed' ? t('الرصد متوقف', 'Monitoring unavailable') : state === 'loading' ? '…' : unread}
       </summary>
+      {state === 'ready' && (
+        <details>
+          <summary>
+            {t('تقرير اليوم', 'Today’s report')} · {karbalaDay(Date.now())}
+          </summary>
+          <p>{t('ضمن آخر ١٠٠ سجل فقط بتوقيت العراق', 'Within the latest 100 records · Iraq time')}</p>
+          <p>
+            {t('طلبات مرفوضة على الأقل', 'Minimum denials')} ·{' '}
+            {daily.reduce((n, a) => n + (a.kind === 'denied' ? a.count : 0), 0)} ·{' '}
+            {t('أولوية عالية', 'High priority')} · {daily.filter((a) => a.level === 'high').length} ·{' '}
+            {t('عمليات أخرى مسجلة', 'Other recorded actions')} ·{' '}
+            {todayEvents.filter((r) => r.action !== 'DENIED_BURST').length}
+          </p>
+        </details>
+      )}
       {!!urgent && (
         <p role="alert" style={{ color: 'var(--danger)' }}>
           {t('تنبيهات جديدة بأولوية عالية', 'New high-priority alerts')} · {urgent}

@@ -5,7 +5,7 @@ import type {Lang} from '../types';
 import {readStudyData,saveStudyData,type StudyGuide} from '../lib/study';
 
 type RecordItem={level:number;due:number};
-export function ReviewCards({guides,base,lang}:{guides:StudyGuide[];base:string;lang:Lang}){
+export function ReviewCards({guides,base,lang,mistakes=[]}:{mistakes?:string[];guides:StudyGuide[];base:string;lang:Lang}){
   const [history,setHistory]=useState(()=>readStudyData<Record<string,RecordItem>>(base,{}));
   const [failed,setFailed]=useState(false);
   const [reveal,setReveal]=useState(false);
@@ -14,7 +14,7 @@ export function ReviewCards({guides,base,lang}:{guides:StudyGuide[];base:string;
   const cards=guides.filter(g=>g.question.answer!==null&&g.question.choices[g.question.answer]);
   const due=cards.filter(g=>!(history[key(g)]?.due>Date.now()));
   const known=cards.filter(g=>history[key(g)]?.level>=2).length;
-  const g=due[0];
+  const g=due.find(c=>mistakes.includes(c.id))??due[0];
   if(!cards.length)return null;
   function rate(ok:boolean){
     tone(ok?'finish':'alert')

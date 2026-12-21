@@ -1,3 +1,4 @@
+import {CatchUp,Commute} from './StudyCompanion'
 import {soundsEnabled,tone} from '../lib/studySound'
 import {dayPlan,readiness} from '../lib/dayPlan'
 import {Clips} from './Clips'
@@ -19,7 +20,7 @@ import {PageGuide} from './PageGuide';
 import './desk.css';
 
 
-type Props={visible:boolean;lang:Lang;user:UserProfile;subjects:Subject[];materials:Material[];notices:Announcement[];settings:PlatformSettings;
+type Props={simple?:boolean;go?:(tab:"courses"|"announcements")=>void;visible:boolean;lang:Lang;user:UserProfile;subjects:Subject[];materials:Material[];notices:Announcement[];settings:PlatformSettings;
   onOpen:(id:string,page?:number)=>void; onStudy:(stage:number,id:string)=>void;onSaved:(id:string)=>void};
 type Tab='day'|'library'|'review'|'tools';
 export function StudentDesk(props:Props){
@@ -39,7 +40,7 @@ export function StudentDesk(props:Props){
   const [packing,setPacking]=useState(false);
   const tabs={day:t('يومي','My day'),library:t('البحث والمفضلة','Search & favorites'),review:t('حقيبة الامتحان','Exam pack'),tools:t('أدوات الطالب','Student tools')};
   function show(next:Tab){
-    tone();setTab(next);setActive(true);dialog.current?.showModal();dialog.current?.scrollTo(0,0);
+    tone();setTab(next);setActive(true);if(!dialog.current?.open)dialog.current?.showModal();dialog.current?.scrollTo(0,0);
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -50,17 +51,17 @@ export function StudentDesk(props:Props){
     return ()=>window.removeEventListener('keydown',shortcut);
   },[]);
   return <>
-    {visible&&<div className="desk-line study-shortcuts">
+    {visible&&props.simple?<div className="desk-line study-shortcuts"><button className="btn" onClick={()=>props.go?.("courses")}>{t("محاضراتي","Lectures")}</button><button className="btn btn-primary" onClick={()=>show("day")}>{tabs.day}</button><button className="btn" onClick={()=>show("review")}>{t("امتحاناتي","Exams")}</button><button className="btn" onClick={()=>props.go?.("announcements")}>{t("تبليغاتي","Notices")}</button><PageGuide openTab={show} page="desk" lang={lang} iconOnly={false} buttonLabel={t("ساعدني يا سَنَد","Help me, Sanad")}/></div>:visible&&<div className="desk-line study-shortcuts">
       <button className="btn btn-primary" onClick={()=>show('day')}><CalendarDays size={16}/>{tabs.day}</button>
       <button className="btn" onClick={()=>show('library')}><Search size={16}/>{tabs.library}</button>
       <button className="btn" onClick={()=>show('review')}>{tabs.review}</button>
       <button className="btn" onClick={()=>show('tools')}><Calculator size={16}/>{tabs.tools}</button>
       {soundSwitch}
     </div>}
-    <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={()=>setActive(false)}>
-      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line">{soundSwitch}<PageGuide page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
+    <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={e=>{if(e.target===e.currentTarget&&!e.currentTarget.open)setActive(false)}}>
+      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line">{soundSwitch}<PageGuide openTab={show} page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
-        <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
+        <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
         <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
         {(active||packing)&&<Workspace key={user.id} {...props} reviewTab={()=>{setTab('review');dialog.current?.scrollTo(0,0)}} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
       </div>
@@ -90,8 +91,10 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
     const next={...done}
     if(complete(m))delete next[m.id]
     else next[m.id]={url:m.fileUrl,time:Date.now()}
-    setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
+    praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
   }
+  const [sanad,level]=useState(()=>readStudyData<string>(base+'sanad','normal'))
+  const [praise,praiseFor]=useState('')
   if(tab==='tools')return null;
   const key=base+stage;
   const week=readStudyData<StudyWeek>(key+':week',{lessons:[],guides:[]});
@@ -183,7 +186,11 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       {exams.slice(0,3).map(l=><div key={l.id} className="desk-summary">{findTimetableSubject(l,list)?name(findTimetableSubject(l,list)!):l.subject} · {l.exam_date} · {Math.round((Date.parse(l.exam_date!)-Date.parse(today))/86400000)} {t('يوم للامتحان','days until exam')}</div>)}
     </>}
     {tab==='day'&&<>
+      <CatchUp key={key} base={key} files={files} notices={announcements} lang={lang} launch={launch}/>
       <section className="desk-summary plan-panel">
+        <label> {t('سَنَد','Sanad')} <select className="select" value={sanad} onChange={e=>{level(e.target.value);setFailed(!saveStudyData(base+'sanad',e.target.value))}}>
+        <option value="off">{t('إيقاف','Off')}</option><option value="normal">{t('مختصر','Brief')}</option><option value="friendly">{t('تفاعلي','Friendly')}</option></select></label>
+        {sanad!=='off'&&plan.length>0&&<p>{sanad==='friendly'&&t('لا تتوتر، نرتّبهن وحدة وحدة. ','One step at a time. ')}{t('اضغط اسم المادة حتى تراجعها.','Select the subject name to review it.')}</p>}
         <div className="desk-bar"><strong>{t('ماذا أدرس اليوم؟','What should I study today?')}</strong>
           <div className="desk-line">{[15,30,60,90,120].map(n=><button key={n} className="btn" aria-pressed={budget===n} onClick={()=>{setBudget(n);saveStudyData(base+'budget',n);tone()}}>{n} {t('د','min')}</button>)}</div>
         </div>
@@ -220,13 +227,17 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       {announcements.filter(n=>tab==='day'?day(n.createdAt)===date:includes(n.title,n.body)).map(n=><details key={n.id}><summary>{n.title}</summary><p style={{whiteSpace:'pre-wrap'}}>{n.body}</p></details>)}
     </>}
     {tab==='review'&&<>
+      <Commute key={selected} files={files} lang={lang}/>
       <Clips files={files} lang={lang} user={user.id} open={launch}/>
-      <ReviewCards key={key+selected} base={key+':recall:'+selected} lang={lang} guides={week.guides.filter(g=>byFile.has(g.material_id))}/>
+      <ReviewCards key={key+selected} base={key+':recall:'+selected} lang={lang} guides={week.guides.filter(g=>byFile.has(g.material_id))} mistakes={mistakes.map(g=>g.id)}/>
       <h3>{t('دفتر أخطائي · راجع المفتاح فقد يكون خاطئاً','Mistakes · the key may be wrong')}</h3>
+      {sanad==='friendly'&&mistakes.length>1&&<p>{t('شكلها هاي الأسئلة تحبك، خل نراجعهن سوا!','These questions keep coming back. Let’s review together!')}</p>}
+      <details className="desk-summary"><summary>{t('خريطة نقاط الضعف حسب الملف','Weak areas by file')}</summary>{mistakes.length===0&&none}
+      {files.map(m=>{const count=mistakes.filter(g=>g.material_id===m.id).length;return count>0&&<div key={m.id}><button className="btn" onClick={()=>launch(m.id)}>{m.title} · {count}</button><progress value={count} max={mistakes.length} style={{accentColor:count>1?'#b45309':'#2563eb'}}/></div>})}</details>
       {mistakes.length?mistakes.map((g,i)=><button className="btn" key={g.id} onClick={()=>study(g.lesson_id)}>{i+1} · {g.question.prompt.slice(0,55)||g.title}</button>):none}
-      <div className="desk-summary"><strong>{t('قسّم وقت المراجعة','Split review time')}</strong>
-        <div className="desk-line">{[5,10,20,60].map(n=><button className="btn" key={n} aria-pressed={minutes===n} onClick={()=>setMinutes(n)}>{n} {t('د','min')}</button>)}</div>
-        <p>{t('خطة بالدقائق','Plan in minutes')} · {Math.ceil(minutes*.3)} {t('قراءة','read')} · {Math.floor(minutes*.5)} {t('حل واسترجاع','practice')} · {minutes-Math.ceil(minutes*.3)-Math.floor(minutes*.5)} {t('تصحيح','correct')}</p>
+      <div className="desk-summary"><strong>{t('أنقذني قبل الامتحان · قسّم وقت المراجعة','Exam rescue · Split review time')}</strong>
+        <div className="desk-line">{[5,10,20,30,60,90].map(n=><button className="btn" key={n} aria-pressed={minutes===n} onClick={()=>setMinutes(n)}>{n} {t('د','min')}</button>)}</div>
+        <p>{t('خطة بالدقائق','Plan in minutes')} · {Math.ceil(minutes*(mistakes.length ? 0.2 : 0.3))} {t('قراءة','read')} · {Math.floor(minutes*.5)} {t('حل واسترجاع','practice')} · {minutes-Math.ceil(minutes*(mistakes.length ? 0.2 : 0.3))-Math.floor(minutes*.5)} {t('تصحيح','correct')}</p>
         {mistakes.length?<button className="btn" onClick={()=>study(mistakes[0].lesson_id)}>{t('راجع سؤالاً','Review a question')}</button>:files.length>0&&<button className="btn" onClick={()=>launch(files.find(m=>notes(m).some(([,n])=>n.star))?.id||files[0].id)}>{t('افتح ملفاً','Open a file')}</button>}
       </div>
       <button className="btn btn-primary" disabled={!pack.length||packing} onClick={()=>void download()}>{t('حفظ ملفات المادة أوفلاين','Save subject files offline')} · {pack.length} · {size(pack.reduce((s,m)=>s+m.fileSizeKb,0))}{pack.some(m=>!m.fileSizeKb)?t(' + أحجام مجهولة',' + unknown sizes'):''}</button>
@@ -242,6 +253,8 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
         <div className="desk-row"><button onClick={()=>launch(m.id)}><b>{m.title}</b><small>{name(byId.get(m.subjectId)!)} · {m.category==='assignment'?t('واجب · ','Assignment · '):''}{size(m.fileSizeKb)} {p?.url===m.fileUrl&&p.page?' · '+t('ص','p.')+p.page:''}</small></button>
           <button className="btn" aria-pressed={complete(m)} onClick={()=>toggle(m)}>{complete(m)?t('✓ تمّت','✓ Done'):t('أنجزت','Mark done')}</button>
           <button className="btn" aria-label={t('المفضلة','Favorite')+' '+m.title} aria-pressed={star} onClick={()=>{const next=star?fav.filter(id=>id!==m.id):[...fav,m.id];setFav(next);setFailed(!saveStudyData(favKey,next))}}>{star?'★':'☆'}</button></div>
+        {sanad==='friendly'&&praise===m.id&&<small role="status">{t('عاشت إيدك، كمّل بهالهمّة!','Nice work, keep going!')}</small>}
+        {tab!=='day'&&m.category==='lecture'&&(()=>{const prev=files.find(x=>x.subjectId===m.subjectId&&x.category==='lecture'&&x.createdAt<m.createdAt);return prev&&<button className="btn" onClick={()=>launch(prev.id)}>{t('السابقة حسب الرفع','Previous upload')} · {prev.title}</button>})()}
         {notes(m).map(([page,n])=><button key={page} className="btn" style={{borderInlineStart:'4px solid '+(n.color||'var(--border)')}} onClick={()=>launch(m.id,+page)}>{n.star?'★ ':''}{t('ص','p.')}{page} {n.text.slice(0,65)}</button>)}
       </div>
     })}

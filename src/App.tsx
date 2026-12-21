@@ -1,3 +1,4 @@
+import {MySessions} from './components/MySessions'
 import {WelcomeTour} from './components/PageGuide'
 import {AdminMfa} from './components/AdminMfa';
 import {sessionLevel} from './lib/sessionLevel';
@@ -1101,13 +1102,14 @@ export function App() {
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword &&
               <SecurityAlerts key={currentUser.id} account={currentUser.id} lang={lang} admin={activeTab==='admin'} openAdmin={()=>navigate('admin')}/>}
+            {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
-            {flags.desk&&<StudentDesk key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
+            {(flags.desk||(!advanced&&currentUser.role==="student"&&options.config?.flags.desk!==false))&&<StudentDesk simple={!advanced} go={tab=>{navigate(tab);if(tab==="courses")document.querySelector(".study-shortcuts")?.nextElementSibling?.scrollIntoView()}} key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
               subjects={state.subjects} materials={library} notices={activeAnnouncements} settings={state.settings}
               onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
-              onStudy={(stage,id)=>{setStudyTarget({id,stage});setActiveTab('study')}}
+              onStudy={(stage,id)=>{if(!advanced)toggle();setStudyTarget({id,stage});setActiveTab('study')}}
               onSaved={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
@@ -1345,7 +1347,7 @@ export function App() {
 
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
               restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (

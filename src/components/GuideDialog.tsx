@@ -5,6 +5,7 @@ import type { Lang } from '../types';
 import './guide.css';
 
 export function GuideDialog({
+  openTab,
   mayEdit,
   topic,
   welcome,
@@ -15,6 +16,7 @@ export function GuideDialog({
   className,
   children,
 }: {
+  openTab?:(tab:"day"|"review"|"tools"|"library")=>void;
   mayEdit?: boolean;
   topic: Topic;
   welcome?: boolean;
@@ -55,7 +57,7 @@ export function GuideDialog({
       </button>
       <dialog
         ref={dialog}
-        onClose={() => setOpened(false)}
+        onClose={e=>{if(e.target===e.currentTarget&&!e.currentTarget.open)setOpened(false)}}
         className={`app-guide${className ? ` ${className}` : ''}`}
         aria-labelledby={titleId}
         dir={lang === 'ar' ? 'rtl' : 'ltr'}
@@ -73,7 +75,7 @@ export function GuideDialog({
           </button>
         </header>
         {opened && (
-          <Training
+          <Training openTab={openTab?(tab)=>{dialog.current?.close();openTab(tab)}:undefined}
             mayEdit={mayEdit}
             key={lang + topic}
             lang={lang}

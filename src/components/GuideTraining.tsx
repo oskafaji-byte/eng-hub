@@ -15,14 +15,31 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { Lang } from '../types';
-import tours from './guideTours.json';
+import clips from './guideTours.json';
+import { actions } from './guideActions';
+const tours = { ...clips, ...actions };
 import './training.css';
 
 export type Topic = Exclude<keyof typeof tours, 'cheer' | 'retry'>;
 type Mode = 'read' | 'listen' | 'practice';
 const related: Partial<Record<Topic, Topic[]>> = {
-  program: ['courses', 'desk', 'lecture', 'schedule', 'chat', 'study', 'offline', 'focus'],
-  desk: ['agenda', 'library', 'review', 'tools', 'report', 'timer', 'grades', 'study', 'focus', 'download'],
+  program: (Object.keys(tours) as Topic[]).filter(
+    (k) => !['admin', 'edit', 'dailyAudit', 'cheer', 'retry'].includes(k),
+  ),
+  admin: ['dailyAudit', 'devices'],
+  desk: [
+    ...(Object.keys(actions) as Topic[]).filter((k) => k !== 'dailyAudit'),
+    'agenda',
+    'library',
+    'review',
+    'tools',
+    'report',
+    'timer',
+    'grades',
+    'study',
+    'focus',
+    'download',
+  ],
   courses: ['focus', 'lecture', 'desk', 'library', 'offline', 'download'],
   lecture: ['notes', 'discussion', 'review', 'library'],
   study: ['desk', 'review', 'lecture', 'schedule'],
@@ -126,14 +143,16 @@ function Snapshot({ topic, index, en }: { topic: Topic; index: number; en: boole
   );
 }
 
-// Only static examples enter the player. There are no application actions or user records here.
+// Examples use static data. Only the explicit exit button navigates to a real tab.
 export function Training({
   lang,
   topic,
   initial = 'read',
   children,
+  openTab,
   mayEdit,
 }: {
+  openTab?: (tab: 'day' | 'review' | 'tools' | 'library') => void;
   mayEdit?: boolean;
   lang: Lang;
   topic: Topic;
@@ -237,11 +256,39 @@ export function Training({
     end(false);
     repeat((n) => n + 1);
   }
+  const local = lesson in actions && !feedback;
+  const speaking = useRef<SpeechSynthesisUtterance | null>(null);
   const rateRef = useRef(rate);
   rateRef.current = rate;
   useEffect(() => {
     const a = audio.current;
     if (!active || !a || muted || brief) return;
+    if (local) {
+      const synth = window.speechSynthesis;
+      const voice = synth?.getVoices().find((v) => v.localService && v.lang.startsWith(lang));
+      if (!voice) {
+        fail(true);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(message[l]);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = rateRef.current;
+      fail(false);
+      speaking.current = u;
+      u.onend = () => {
+        if (speaking.current === u) end(true);
+      };
+      u.onerror = () => {
+        if (speaking.current === u) fail(true);
+      };
+      synth.speak(u);
+      return () => {
+        speaking.current = null;
+        synth.cancel();
+        synth.resume();
+      };
+    }
     let live = true;
     fail(false);
     const timeout = window.setTimeout(() => {
@@ -330,12 +377,36 @@ export function Training({
   ]);
   const togglePause = () => {
     const a = audio.current;
-    if (!paused) a?.pause();
+    if (speaking.current) {
+      if (paused) window.speechSynthesis.resume();
+      else window.speechSynthesis.pause();
+    } else if (!paused) a?.pause();
     else if (!muted && a && !a.ended && !failed) void a.play().catch(() => fail(true));
     pause(!paused);
   };
   const options = names(topic);
   if (mayEdit && topic === 'study') options.push('edit');
+  const destination = ['desk', 'agenda', 'sanad', 'catchup', 'weekly', 'sounds'].includes(lesson)
+    ? ('day' as const)
+    : ['review', 'map', 'catch', 'ride', 'prepare', 'storage'].includes(lesson)
+      ? ('review' as const)
+      : ['library', 'before', 'progress', 'exportNotes'].includes(lesson)
+        ? ('library' as const)
+        : [
+              'tools',
+              'report',
+              'grades',
+              'timer',
+              'signals',
+              'backup',
+              'restore',
+              'units',
+              'glossary',
+              'backlog',
+            ].includes(lesson)
+          ? ('tools' as const)
+          : null;
+  const nextLesson = options[options.indexOf(lesson) + 1];
   const times = lesson === 'desk' && i === 0;
   const choices = times
     ? [15, 30, 60, 90, 120].map((n) => ({ label: n + t(' د', ' min'), correct: n === 60 }))
@@ -377,13 +448,14 @@ export function Training({
             </button>
           ))}
         </div>
-        {active && options.length > 1 && (
+        {options.length > 1 && (
           <select
             className="select"
             aria-label={t('اختار الشرح', 'Choose a lesson')}
             value={lesson}
             onChange={(e) => {
               select(e.target.value as Topic);
+              if (!active) setMode('practice');
               move(0);
             }}
           >
@@ -396,6 +468,19 @@ export function Training({
           </select>
         )}
       </div>
+      {active && openTab && destination && (
+        <button type="button" className="btn" onClick={() => openTab(destination)}>
+          {t('أنهِ المثال وافتح', 'Exit example and open')} ·{' '}
+          {
+            {
+              day: t('يومي', 'My day'),
+              review: t('حقيبة الامتحان', 'Exam pack'),
+              library: t('البحث والمفضلة', 'Search & favorites'),
+              tools: t('أدوات الطالب', 'Student tools'),
+            }[destination]
+          }
+        </button>
+      )}
       {!active ? (
         <div className="app-guide-content">{children}</div>
       ) : (
@@ -426,6 +511,18 @@ export function Training({
                 <Completion topic={lesson} lang={lang} onChange={() => refresh((x) => x + 1)} />
               )}
               <CheckCircle2 size={36} />
+              {nextLesson && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    select(nextLesson);
+                    move(0);
+                  }}
+                >
+                  {t('الدرس التالي', 'Next lesson')} · {tours[nextLesson].name[l]}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-primary"
@@ -550,7 +647,7 @@ export function Training({
                   if (!paused) togglePause();
                   setNote({
                     resume: !paused,
-                    clip: path.split('/').pop()!.split('?')[0],
+                    clip: local ? 'local-' + lesson + '-' + i : path.split('/').pop()!.split('?')[0],
                     line: message[l],
                     title: tour.name[l],
                   });

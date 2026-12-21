@@ -36,3 +36,15 @@ test('Practice player is isolated from account and persistence code', () => {
     /localStorage|sessionStorage|indexedDB|supabase|fetch\(|sendBeacon|document\.cookie|saveStudyData/,
   );
 });
+
+test('Supplemental examples have actionable bilingual paths and distinct answers', async () => {
+ const {actions}=await import('../src/components/guideActions.ts')
+ for(const key of ['catchup','prepare','ride','signals','devices','map','dailyAudit'])assert.ok(actions[key])
+ for(const lesson of Object.values(actions)){
+  assert.ok(lesson.steps.length>=2)
+  for(const step of lesson.steps)for(const i of [0,1]){
+   assert.ok(step.target[i] && step.line[i].includes(step.target[i]))
+   assert.notEqual(step.target[i],step.other[i])
+  }
+ }
+})
