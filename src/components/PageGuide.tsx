@@ -1,3 +1,4 @@
+import {ClarityPractice} from './ImageClarity'
 import type {Topic} from './GuideTraining'
 import {useState} from 'react'
 import type { Lang } from '../types';
@@ -137,7 +138,9 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
   },
   lecture: {
     title: { ar: 'دليل عارض المحاضرة', en: 'Lecture viewer guide' },
-    steps: [
+    steps: [{"ar":"افتح صورة محاضرة واضغط «تحسين وضوح الصورة»، أو افتح صفحة PDF واضغط «تحسين وضوح الصفحة». حرّك الفاصل لمقارنة الأصل بالمحسّن. «تنزيل نسخة PNG» يحفظ صورة منفصلة للصفحة الحالية. تأكّد من الأرقام والرموز بالأصل.","en":"Open a lecture image and select Enhance image, or use Enhance page on a PDF. Move the divider to compare. Download PNG copy saves a separate image of the current page. Check symbols and numbers against the original."},
+{"ar":"التكبير بالذكاء الاصطناعي اختياري. إذا جهازك يدعم WebGPU، اختار ٢× أو ٤× ثم وافق على تحميل النموذج وتشغيله. يحتاج تقريبًا ٤٫٤ غيغابايت وذاكرة كافية. الإلغاء يوقف العملية وقد تبقى أجزاء محمّلة بالمتصفح.","en":"AI upscaling is optional. On a compatible WebGPU device select 2× or 4×, then Allow download and run. The model needs about 4.4 GB and sufficient memory. Cancel stops processing. Cached parts may remain."},
+
       {ar:'في العرض المتقدم افتح مساعد الصفحة المحلي ثم «مقتطف أو بطاقة». حدّد جزءاً من النص أو عدّله، واختر «قانون» للقوانين أو أضف سؤالاً لبطاقة ثم احفظ. في حقيبة الامتحان افتح «ليلة الامتحان» لاسترجاعها. اكتب مصطلحاً للترجمة أو اترك الحقل فارغاً لترجمة الصفحة مع عرض الأصل عند دعم المتصفح.',en:'In Advanced view open Local page assistant → Excerpt or card. Select or edit text, choose Formula for equations or add a question for a card, then save. Review in Exam pack → Exam night. Enter a term or leave it blank for page translation with the original when supported.'},
       {ar:'لعرض التظليل والملاحظات ومساعد الصفحة، أغلق العارض واختر «متقدم» من الشريط العلوي ثم افتح الملف مجدداً.',en:'To see highlights, notes and the enabled page assistant, close the reader, choose Advanced in the top bar and reopen the file.'},
       {ar:'من العرض المتقدم افتح «مساعد الصفحة المحلي». اختر سطور القوانين للبحث عن الرموز. لمراجعة حل بخط اليد افتح «مراجعة حلّي» وأرفق صورة واضحة حتى ٥ ميغابايت واضغط «راجع حلّي». قارن قراءة الرموز مع الأصل. تحتاج الصورة نموذجاً محلياً جاهزاً يدعم الصور. الترجمة والاختبار والمراجعة تستخدم أول ٣٠٠٠ حرف من الصفحة دون طلب سحابي.',en:'In Advanced view open Local page assistant. Select Formula lines to find math symbols. Expand Check my solution and attach a clear handwritten solution up to 5 MB and choose Check my solution. Verify the transcription. Images require a ready on-device vision model. Translation, quizzes and review use the first 3,000 page characters without cloud fallback.'},
@@ -185,6 +188,7 @@ export function PageGuide({ lang, page, iconOnly, topic, welcome, buttonLabel:cu
   return <GuideDialog openTab={openTab} welcome={welcome} topic={topic??page} lang={lang} title={guide.title[lang]} buttonLabel={custom??buttonLabel} iconOnly={iconOnly}>
     <section>
       <p>{lang==='ar'?'تحب تشوف مثال؟ اضغط «اسمع وشوف»، أو اختار «جرّب وياي» وجرّب الزر المضيء. تگدر توقف وتعيد وتغيّر السرعة وتكتم الصوت. كل الأمثلة وهمية.':'Choose Watch & listen for a demo, or Try with me to practise using the highlighted control. Pause, replay, adjust speed or mute. All examples use sample data.'}</p>
+      {page==="lecture"&&<ClarityPractice lang={lang}/>}
       <ol>{guide.steps.map(step => <li key={step.en}>{step[lang]}</li>)}</ol>
     </section>
   </GuideDialog>;

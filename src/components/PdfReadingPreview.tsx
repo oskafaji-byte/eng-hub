@@ -1,3 +1,4 @@
+import {ImageClarity} from './ImageClarity'
 import { useContext, useEffect, useRef, useState } from 'react';
 import {AdvancedMode} from './DisplayMode';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
@@ -104,6 +105,7 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
       <button className="btn" type="button" disabled={page >= pdf.numPages} onClick={() => go(page + 1)}>{label('التالي', 'Next')}</button>
     </form>}
     {readyPage !== page && <p className="pdf-reading-status" role="status">{label('جارٍ تحميل الصفحة…', 'Loading page…')}</p>}
+    {pdf&&readyPage===page&&<ImageClarity key={"enhance-"+page} lang={lang} page={page} source={()=>surface.current?.querySelector("canvas")??null}/>}
     {advanced && pdf && <ReaderNotes key={noteId} id={noteId} page={page} go={go} lang={lang} />}
     {pdf && <ReadingAssistant id={noteId} key={page} lang={lang} page={page} pdf={pdf}/>}
     <div ref={viewer} className="pdf-reading-scroll" aria-busy={readyPage !== page} tabIndex={0} aria-label={title}>

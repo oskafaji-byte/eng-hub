@@ -1,3 +1,4 @@
+import {ImageClarity} from './ImageClarity'
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookmarkCheck,
@@ -116,6 +117,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const [tutorError, setTutorError] = useState('');
   const [historyStorageError, setHistoryStorageError] = useState(false);
   const [tutorLoading, setTutorLoading] = useState(false);
+  const imagePreview=useRef<HTMLImageElement>(null)
   const tutorLog = useRef<HTMLDivElement>(null);
   const [isEditing, setIsEditing] = useState(initialEditMode);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -678,11 +680,11 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                 : 'This file was uploaded as a temporary local blob link and cannot be opened. Please re-upload it.'}
             </div>
           ) : material.fileType === 'image' ? (
-            <img
+            <><ImageClarity key={resolvedFileUrl} source={()=>imagePreview.current} lang={lang}/><img ref={imagePreview}
               src={resolvedFileUrl}
               alt={material.title}
               style={{ width: '100%', maxHeight: 380, objectFit: 'contain', display: 'block' }}
-            />
+            /></>
           ) : material.fileType === 'pdf' ? (
             <div>
               <PdfReadingPreview key={JSON.stringify([resolvedFileUrl, startPage])} url={resolvedFileUrl} title={material.title}

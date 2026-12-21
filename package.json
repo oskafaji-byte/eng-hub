@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@huggingface/diffusers": "0.0.1-preview.2",
     "@supabase/supabase-js": "^2.49.1",
     "fflate": "^0.8.2",
     "lucide-react": "^0.475.0",

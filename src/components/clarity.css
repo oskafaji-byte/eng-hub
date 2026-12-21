@@ -1,0 +1,76 @@
+.clarity-start {
+  padding: 8px 12px;
+  text-align: start;
+}
+.clarity-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 900px);
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 16px 16px;
+  line-height: 1.6;
+  text-align: start;
+}
+.clarity-dialog::backdrop {
+  background: #101633a8;
+}
+.clarity-dialog header,
+.clarity-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+}
+.clarity-dialog header {
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--border);
+}
+.clarity-dialog p {
+  font-size: 0.91rem;
+  margin: 8px 0;
+}
+.clarity-ai {
+  background: var(--surface-2);
+  padding: 10px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.clarity-ai summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.clarity-dialog input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: #5143db;
+  min-height: 32px;
+  cursor: ew-resize;
+}
+.clarity-scroll {
+  overflow: auto;
+  max-height: 49dvh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+}
+.clarity-scroll canvas {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.clarity-dialog .select {
+  width: auto;
+}
+.clarity-dialog button[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+}
