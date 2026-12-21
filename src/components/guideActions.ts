@@ -1,4 +1,52 @@
 const paths = {
+
+  "mathTalk": [
+    "رياضيات لأسبوع",
+    "Math for a week",
+    "المناقشات الدراسية|Study discussions",
+    "المرحلة الأولى|Stage 1",
+    "نقاش جديد|New discussion",
+    "الرياضيات|Math",
+    "مراجعة التكامل|Integration review",
+    "٧ أيام|7 days",
+    "مفتوح|Open",
+    "نشر وتثبيت|Publish and pin"
+  ],
+  "bioTalk": [
+    "بايولوجي دائم",
+    "Permanent biology topic",
+    "نقاش جديد|New discussion",
+    "البايولوجي|Biology",
+    "أسئلة وملخصات الخلية|Cell questions and summaries",
+    "دائم|Permanent",
+    "نشر وتثبيت|Publish and pin",
+    "ملخص|Summary",
+    "ملف المادة|Course file",
+    "إرسال|Send",
+    "تمييز|Feature"
+  ],
+  "joinTalk": [
+    "اسأل وجاوب",
+    "Ask and reply",
+    "المناقشات الدراسية|Study discussions",
+    "مراجعة التكامل|Integration review",
+    "سؤال|Question",
+    "صورة|Image",
+    "إرسال|Send",
+    "رد|Reply",
+    "إرسال|Send"
+  ],
+  "manageTalk": [
+    "إدارة النقاش والأرشيف",
+    "Manage and archive",
+    "للقراءة فقط|Read only",
+    "أرشفة|Archive",
+    "الأرشيف|Archive list",
+    "مراجعة التكامل|Integration review",
+    "مدة مخصصة|Custom duration",
+    "إعادة فتح|Reopen"
+  ]
+,
   periods:['تبديل الدراسة','Switch period','الدراسة الصباحية|Morning','القائمة الجانبية|Sidebar','تبديل الدراسة|Switch period','الدراسة المسائية|Evening'],
   catchup: [
     'شنو فاتني؟',

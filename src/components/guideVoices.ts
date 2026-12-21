@@ -1,4 +1,8 @@
 export const voices = {
+  mathTalk: 'edward',
+  bioTalk: 'edward',
+  joinTalk: 'edward',
+  manageTalk: 'edward',
   program: 'samir',
   desk: 'samir',
   library: 'rayaan',

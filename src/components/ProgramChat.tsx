@@ -1,3 +1,4 @@
+import {StudyTopics} from './StudyTopics'
 import {periodKey} from '../lib/period'
 import {scopeName} from '../lib/period'
 import {LiveQuiz} from './LiveQuiz'
@@ -82,6 +83,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
 }) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const key = `enghub-program-chat:${viewer.id}:channel`;
+  const [topics,toggle]=useState(false)
   const [preferred, setPreferred] = useState(() => Number(discussionPreference(key)));
   const [, redraw] = useState(0);
   const stages = channels.general ? [0, ...channels.stages] : channels.stages;
@@ -111,9 +113,9 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
         <h2>{label('الدردشة العامة', 'Program chat')}</h2>
       </div>
       <nav className="program-chat-channels" aria-label={label('قنوات الدردشة', 'Chat channels')}>
-        {stages.map(stage => <button key={stage} type="button" className="btn" aria-pressed={stage === active}
+        {stages.map(stage => <button key={stage} type="button" className="btn" aria-pressed={!topics && stage === active}
           onClick={() => {
-            setPreferred(stage);
+            toggle(false);setPreferred(stage);
             try { localStorage.setItem(key, String(stage)); } catch { /* The choice is kept for this visit. */ }
           }}>
           {stage === 0 ? <Globe2 size={18} /> : <GraduationCap size={19} />}
@@ -124,7 +126,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
       <GuideDialog topic="chat" lang={lang} title={label('دليل الدردشة العامة', 'Program chat guide')}>
         <div className="program-chat-guide">
           <h3>{label('وين تكتب سؤالك؟', 'Where should you ask?')}</h3>
-          <dl>
+          <dl><dt>{label('المناقشات الدراسية','Study discussions')}</dt><dd>{label('اختار المادة وافتح النقاش المثبّت أو الأرشيف. اضغط علامة الاستفهام بجانب المرحلة للتدريب.','Pick a subject and open a pinned or archived topic. Use the question mark beside the stage for training.')}</dd>
             <dt>{label('عام لجميع الطلاب', 'Everyone')}</dt>
             <dd>{label('للأسئلة المشتركة عن استخدام البرنامج وتنظيم الدراسة، ويراها طلاب المراحل المسموح لها.', 'For shared questions about the app and organizing study. Students in allowed stages can see them.')}</dd>
             <dt>{label('قناة المرحلة', 'Stage channel')}</dt>
@@ -143,9 +145,12 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           <p>{label('لإظهار تصنيفات المشاركات عند تفعيلها، اختر «متقدم» من الشريط الرئيسي.', 'Select Advanced in the main bar to see enabled post categories.')}</p>
       </GuideDialog>
     </header>
+    {!!channels.stages.length&&<div className="program-chat-channels"><button className="btn" aria-pressed={topics} onClick={()=>toggle(!topics)}>{label('المناقشات الدراسية','Study discussions')}</button>{topics&&<button className="btn" onClick={()=>toggle(false)}>{label('رجوع للدردشة','Back to chat')}</button>}</div>}
+    {topics&&channels.stages.length?<><div className="program-chat-channels">{channels.stages.map(s=><button className="btn" key={s} aria-pressed={(active||channels.stages[0])===s} onClick={()=>setPreferred(s)}>{label('المرحلة','Stage')} {s}</button>)}</div>
+    <StudyTopics key={viewer.id+':'+(active||channels.stages[0])} viewer={viewer} lang={lang} stage={active||channels.stages[0]} subjects={subjects} materials={materials} onOpenReference={onOpenReference}/></>:<>
     {!!active&&<LiveQuiz key={viewer.id+':'+active} viewer={viewer} stage={active} lang={lang}/>}
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}
-      channel={{ stage: active, references, onOpenReference }} />
+      channel={{ stage: active, references, onOpenReference }} /></>}
     {channels.moderator && <>
       <DiscussionAdmin lang={lang} scope="channels" reviewOnly />
       <DiscussionAdmin lang={lang} scope="lectures" reviewOnly />

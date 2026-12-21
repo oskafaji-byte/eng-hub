@@ -4,6 +4,9 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'subject-rooms-v1',date:'2026-12-21',
+ features:[{ar:['المناقشات الدراسية','من الدردشة العامة افتح المناقشات الدراسية، اختار المادة واسأل أو شارك ملخّص. تلقى النقاشات المنتهية بالأرشيف، والتدريب بعلامة الاستفهام بجانب المرحلة.'],en:['Study discussions','In Program chat open Study discussions, select a subject and ask or share a summary. Find expired topics in the archive and training beside the stage.']}]
+},{
  id:'lecture-image-clarity-v1',date:'2026-12-21',
  features:[{"ar":["تحسين وضوح المحاضرات","افتح صورة محاضرة واضغط «تحسين وضوح الصورة»، أو افتح صفحة PDF واضغط «تحسين وضوح الصفحة». حرّك الفاصل لمقارنة الأصل بالمحسّن. «تنزيل نسخة PNG» يحفظ صورة منفصلة للصفحة الحالية. تأكّد من الأرقام والرموز بالأصل."],"en":["Enhance lecture images","Open a lecture image and select Enhance image, or use Enhance page on a PDF. Move the divider to compare. Download PNG copy saves a separate image of the current page. Check symbols and numbers against the original."]},{"ar":["تكبير اختياري داخل عارض المحاضرة","التكبير بالذكاء الاصطناعي اختياري. إذا جهازك يدعم WebGPU، اختار ٢× أو ٤× ثم وافق على تحميل النموذج وتشغيله. يحتاج تقريبًا ٤٫٤ غيغابايت وذاكرة كافية. الإلغاء يوقف العملية وقد تبقى أجزاء محمّلة بالمتصفح."],"en":["Optional upscaling in the viewer","AI upscaling is optional. On a compatible WebGPU device select 2× or 4×, then Allow download and run. The model needs about 4.4 GB and sufficient memory. Cancel stops processing. Cached parts may remain."]}]
 },{

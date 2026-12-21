@@ -1,0 +1,484 @@
+import { useState, useEffect, useRef } from 'react';
+import { Pin, MessagesSquare, Paperclip } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { scopeName, period } from '../lib/period';
+import { discussionError } from '../lib/discussions';
+import { prepareQuestionImage } from '../lib/studyQuestionImage';
+import type { Lang, Material, Subject, UserProfile } from '../types';
+import { GuideDialog } from './GuideDialog';
+import './studyTopics.css';
+
+type Room = {
+  id: string;
+  subject: string;
+  title: string;
+  description: string;
+  locked: boolean;
+  archived: boolean;
+  expires: string | null;
+  total: number;
+};
+type Post = {
+  id: string;
+  body: string;
+  author: string;
+  kind: string;
+  created: string;
+  parent: string | null;
+  featured: boolean;
+  image: boolean;
+  material: string | null;
+};
+type Result = { admin: boolean; rooms?: Room[]; room?: Room; posts?: Post[]; write?: boolean; kb?: number };
+type Props = {
+  viewer: UserProfile;
+  lang: Lang;
+  subjects: Subject[];
+  materials: Material[];
+  stage: number;
+  onOpenReference: (id: string) => void;
+};
+export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenReference }: Props) {
+  const t = (a: string, b: string) => (lang === 'ar' ? a : b);
+  const courses = subjects.filter((s) => s.stage === stage);
+  const name = (s: Subject) => (lang === 'ar' ? s.nameAr : s.nameEn || s.nameAr);
+  const [data, set] = useState<Result>();
+  const [id, select] = useState('');
+  const [offset, page] = useState(0);
+  const [archive, tab] = useState(false);
+  const [create, form] = useState(false);
+  const [subject, filter] = useState('');
+  const [duration, days] = useState('7');
+  const [custom, count] = useState(14);
+  const [busy, wait] = useState(false);
+  const [error, warn] = useState('');
+  const [reply, quote] = useState<Post>();
+  const [pictures, show] = useState<Record<string, string>>({});
+  const [tick, refresh] = useState(0);
+  const stamp = useRef(0);
+  const room = data?.room;
+  const posts = data?.posts || [];
+  const labels: Record<string, string> = {
+    question: t('سؤال', 'Question'),
+    summary: t('ملخص', 'Summary'),
+    note: t('ملاحظة', 'Note'),
+    reply: t('رد', 'Reply'),
+  };
+  async function rpc(op: string, args: Record<string, unknown> = {}) {
+    if (!supabase) throw Error();
+    const res = await supabase.rpc(scopeName('enghub_topics'), {
+      device: viewer.cloudAccount ? null : viewer.id,
+      level_id: stage,
+      op,
+      args: { room: id || null, ...args },
+    });
+    if (res.error) throw Error(res.error.message);
+    return res.data;
+  }
+  useEffect(() => {
+    let live = true;
+    async function read() {
+      const n = ++stamp.current;
+      try {
+        const result = await rpc(id ? 'read' : 'list', { offset });
+        if (live && stamp.current === n) {
+          set(result);
+          warn('');
+        }
+      } catch (e) {
+        if (live && stamp.current === n) {
+          warn(discussionError(e, lang));
+          set(undefined);
+        }
+      }
+    }
+    void read();
+    const update = () => {
+      if (!document.hidden) void read();
+    };
+    const timer = setInterval(update, 30000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [id, offset, tick, lang]);
+  function open(next: string) {
+    stamp.current++;
+    set(undefined);
+    select(next);
+    page(0);
+    form(false);
+    quote(undefined);
+    show({});
+    days('7');
+    warn('');
+  }
+  const length = duration === 'custom' ? custom : Number(duration) || null;
+  async function act(op: string, args: Record<string, unknown> = {}, el?: HTMLFormElement) {
+    if (busy) return;
+    wait(true);
+    warn('');
+    try {
+      if (el && op === 'post') {
+        const file = new FormData(el).get('image');
+        if (file instanceof File && file.size)
+          args.image = (await prepareQuestionImage(file, (data?.kb || 0) * 1024)).split(',')[1];
+      }
+      const result = await rpc(op, args);
+      if (op === 'create') {
+        tab(false);
+        filter('');
+        open(result);
+      } else if (op === 'image') show((p) => ({ ...p, [String(args.id)]: result }));
+      else {
+        if (op === 'post') {
+          el?.reset();
+          quote(undefined);
+          page(0);
+        }
+        if (op === 'archive' || op === 'reopen') tab(op === 'archive');
+        refresh((n) => n + 1);
+      }
+    } catch (e) {
+      warn(discussionError(e, lang));
+    } finally {
+      wait(false);
+    }
+  }
+  const durationPicker = (
+    <div className="topicRow">
+      <label>
+        {t('مدة التثبيت', 'Pin duration')}{' '}
+        <select value={duration} onChange={(e) => days(e.target.value)}>
+          {[1, 7, 30].map((d) => (
+            <option key={d} value={d}>
+              {d.toLocaleString(lang)}{' '}
+              {t(d === 1 ? 'يوم' : d === 7 ? 'أيام' : 'يوم', d === 1 ? 'day' : 'days')}
+            </option>
+          ))}
+          <option value="custom">{t('مدة مخصصة', 'Custom duration')}</option>
+          <option value="0">{t('دائم', 'Permanent')}</option>
+        </select>
+      </label>
+      {duration === 'custom' && (
+        <label>
+          {t('الأيام', 'Days')}{' '}
+          <input
+            required
+            type="number"
+            min={1}
+            max={365}
+            value={custom || ''}
+            onChange={(e) => count(Number(e.target.value))}
+          />
+        </label>
+      )}
+    </div>
+  );
+  const status = (r: Room) =>
+    r.archived
+      ? t('مؤرشف', 'Archived')
+      : (r.locked ? t('للقراءة فقط', 'Read only') : t('مفتوح', 'Open')) +
+        ' · ' +
+        (r.expires
+          ? t('لغاية ', 'Until ') + new Date(r.expires).toLocaleString(lang)
+          : t('دائم', 'Permanent'));
+  const choices = courses.map((s) => (
+    <option key={s.id} value={s.id}>
+      {name(s)}
+    </option>
+  ));
+  const list =
+    data?.rooms?.filter((r) => r.archived === archive && (!subject || subject === r.subject)) || [];
+  const materialList = materials.filter((m) => m.subjectId === room?.subject);
+  return (
+    <section className="topicDesk card">
+      <div className="topicRow">
+        <MessagesSquare size={20} />
+        <strong>
+          {period === 'evening' ? t('مسائي', 'Evening') : t('صباحي', 'Morning')} · {t('المرحلة', 'Stage')}{' '}
+          {stage}
+        </strong>
+        <GuideDialog
+          topic={data?.admin ? 'mathTalk' : 'joinTalk'}
+          lang={lang}
+          title={t('دليل المناقشات الدراسية', 'Study discussion guide')}
+        >
+          <p>
+            {t(
+              'افتح المادة من المثبّتة، واختار سؤال أو ملخص أو ملاحظة. اكتب النص وأرفق صورة أو ملف من محاضرات المادة. للجواب اضغط رد. المشاركات المميزة تظهر أولاً.',
+              'Choose a pinned topic. Write a question, summary or note, optionally attach an image or course file. Choose Reply to answer. Featured posts come first.',
+            )}
+          </p>
+          {data?.admin && (
+            <p>
+              {t(
+                'اختار مرحلة، نقاش جديد، المادة والعنوان. حدّد مدة من يوم إلى ٣٦٥ أو دائم، ثم نشر وتثبيت. القراءة فقط توقف النشر. بنهاية المدة ينتقل للأرشيف وتكدر تعيد فتحه بمدة جديدة.',
+                'Choose stage, New discussion, subject and title. Choose 1–365 days or Permanent, then Publish and pin. Read only pauses posts. Expired discussions move to the archive and can be reopened with a new duration.',
+              )}
+            </p>
+          )}
+        </GuideDialog>
+        {id && (
+          <button className="btn" disabled={busy} onClick={() => open('')}>
+            {t('كل المناقشات', 'All discussions')}
+          </button>
+        )}
+      </div>
+      {error && (
+        <div role="alert">
+          {error}{' '}
+          <button className="btn" onClick={() => refresh((n) => n + 1)}>
+            {t('تحديث', 'Refresh')}
+          </button>
+        </div>
+      )}
+      {!data && !error && <p>{t('لحظة…', 'Loading…')}</p>}
+      {data?.rooms && (
+        <>
+          <div className="topicRow">
+            <button className="btn" aria-pressed={!archive} onClick={() => tab(false)}>
+              <Pin size={14} />
+              {t('المثبّتة', 'Pinned')}
+            </button>
+            <button className="btn" aria-pressed={archive} onClick={() => tab(true)}>
+              {t('الأرشيف', 'Archive list')}
+            </button>
+            <select
+              aria-label={t('المادة', 'Subject')}
+              value={subject}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">{t('كل المواد', 'All subjects')}</option>
+              {choices}
+            </select>
+            {data.admin && courses.length > 0 && (
+              <button className="btn" aria-pressed={create} disabled={busy} onClick={() => form(!create)}>
+                {create ? t('إلغاء', 'Cancel') : t('نقاش جديد', 'New discussion')}
+              </button>
+            )}
+          </div>
+          {create && data.admin && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void act('create', {
+                  subject: f.get('subject'),
+                  title: f.get('title'),
+                  description: f.get('description'),
+                  locked: f.get('mode') === 'lock',
+                  days: length,
+                });
+              }}
+            >
+              <select name="subject" required defaultValue={subject}>
+                <option value="">{t('اختار المادة', 'Select subject')}</option>
+                {choices}
+              </select>
+              <input
+                name="title"
+                placeholder={t('عنوان النقاش', 'Discussion title')}
+                required
+                maxLength={120}
+                pattern=".*\S.*"
+              />
+              <textarea
+                name="description"
+                placeholder={t('وصف اختياري', 'Optional description')}
+                maxLength={1200}
+              />
+              {durationPicker}
+              <select name="mode">
+                <option value="open">{t('مفتوح', 'Open')}</option>
+                <option value="lock">{t('للقراءة فقط', 'Read only')}</option>
+              </select>
+              <button className="btn" aria-pressed="true" disabled={busy}>
+                {t('نشر وتثبيت', 'Publish and pin')}
+              </button>
+            </form>
+          )}
+          {!list.length && !create && (
+            <p>
+              {data.admin && !courses.length
+                ? t('أضف مواد لهذه المرحلة أولاً.', 'Add subjects to this stage first.')
+                : t('ماكو نقاشات هنا حالياً.', 'No discussions here yet.')}
+            </p>
+          )}
+          {list.map((r) => (
+            <button className="topicCard" key={r.id} disabled={busy} onClick={() => open(r.id)}>
+              <small>
+                {courses.filter((s) => s.id === r.subject).map(name)} · {status(r)}
+              </small>
+              <strong>{r.title}</strong>
+              <span>
+                {r.total} {t('مشاركة', 'posts')}
+              </span>
+            </button>
+          ))}
+        </>
+      )}
+      {room && (
+        <>
+          <div>
+            <small>
+              {courses.filter((s) => s.id === room.subject).map(name)} · {status(room)}
+            </small>
+            <h3>{room.title}</h3>
+            {room.description}
+          </div>
+          {data?.admin &&
+            (room.archived ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act('reopen', { days: length });
+                }}
+              >
+                {durationPicker}
+                <button className="btn" disabled={busy}>
+                  {t('إعادة فتح', 'Reopen')}
+                </button>
+              </form>
+            ) : (
+              <div className="topicRow">
+                <button className="btn" disabled={busy} onClick={() => act(room.locked ? 'unlock' : 'lock')}>
+                  {room.locked ? t('فتح المشاركة', 'Allow posts') : t('للقراءة فقط', 'Read only')}
+                </button>
+                <button className="btn" disabled={busy} onClick={() => act('archive')}>
+                  {t('أرشفة', 'Archive')}
+                </button>
+              </div>
+            ))}
+          {data?.write ? (
+            <form
+              id="topicCompose"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void act(
+                  'post',
+                  {
+                    body: f.get('body'),
+                    kind: f.get('kind'),
+                    material: f.get('material') || null,
+                    parent: reply?.id || null,
+                  },
+                  e.currentTarget,
+                );
+              }}
+            >
+              {reply ? (
+                <button type="button" className="btn" onClick={() => quote(undefined)}>
+                  × {reply.author} · {reply.body.slice(0, 60)}
+                </button>
+              ) : (
+                <select name="kind">
+                  {['question', 'summary', 'note'].map((k) => (
+                    <option key={k} value={k}>
+                      {labels[k]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <textarea
+                required
+                name="body"
+                maxLength={3000}
+                placeholder={t('اكتب مشاركتك هنا…', 'Write a post…')}
+              />
+              <div className="topicRow">
+                {!!data.kb && (
+                  <label className="btn">
+                    <Paperclip size={15} />
+                    {t('صورة', 'Image')}
+                    <input type="file" accept="image/*" name="image" />
+                  </label>
+                )}
+                {!!materialList.length && (
+                  <select name="material">
+                    <option value="">{t('ملف المادة', 'Course file')}</option>
+                    {materialList.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button disabled={busy} className="btn" aria-pressed="true">
+                  {t('إرسال', 'Send')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <small>{t('للقراءة فقط', 'Read only')}</small>
+          )}
+          {posts.slice(0, 50).map((p) => (
+            <article key={p.id} className="topicCard">
+              <small>
+                {p.featured ? '★ ' : ''}
+                {labels[p.kind]} · {p.author} · {new Date(p.created).toLocaleString(lang)}
+              </small>
+              {p.parent && (
+                <blockquote>
+                  {posts.find((q) => q.id === p.parent)?.body.slice(0, 150) ||
+                    t('رد على مشاركة سابقة', 'Reply to earlier post')}
+                </blockquote>
+              )}
+              <div style={{ whiteSpace: 'pre-wrap' }} dir="auto">
+                {p.body}
+              </div>
+              {p.image &&
+                (pictures[p.id] ? (
+                  <img alt={t('صورة مرفقة', 'Attachment')} src={'data:image/jpeg;base64,' + pictures[p.id]} />
+                ) : (
+                  <button className="btn" disabled={busy} onClick={() => act('image', { id: p.id })}>
+                    {t('عرض الصورة', 'View image')}
+                  </button>
+                ))}
+              <div className="topicRow">
+                {materialList
+                  .filter((m) => m.id === p.material)
+                  .map((m) => (
+                    <button key={m.id} className="btn" onClick={() => onOpenReference(m.id)}>
+                      {m.title}
+                    </button>
+                  ))}
+                {data?.write && (
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      quote(p);
+                      document.querySelector<HTMLTextAreaElement>('#topicCompose textarea')?.focus();
+                    }}
+                  >
+                    {labels.reply}
+                  </button>
+                )}
+                {data?.admin && (
+                  <button disabled={busy} className="btn" onClick={() => act('feature', { id: p.id })}>
+                    {p.featured ? t('إلغاء التمييز', 'Unfeature') : t('تمييز', 'Feature')}
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+          <div className="topicRow">
+            {offset > 0 && (
+              <button className="btn" onClick={() => page(offset - 50)}>
+                {t('السابق', 'Previous')}
+              </button>
+            )}
+            {posts.length > 50 && (
+              <button className="btn" onClick={() => page(offset + 50)}>
+                {t('التالي', 'Next')}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

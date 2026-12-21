@@ -26,12 +26,12 @@ export type Topic = Exclude<keyof typeof tours, 'cheer' | 'retry'>;
 type Mode = 'read' | 'listen' | 'practice';
 const related: Partial<Record<Topic, Topic[]>> = {
   program: (Object.keys(tours) as Topic[]).filter(
-    (k) => !['admin', 'edit', 'dailyAudit', 'cheer', 'retry'].includes(k),
+    (k) => !['admin', 'edit', 'dailyAudit','mathTalk','bioTalk','manageTalk', 'cheer', 'retry'].includes(k),
   ),
   login: ['periods'],
-  admin: ['periods', 'dailyAudit', 'devices'],
+  admin: ['mathTalk','bioTalk','manageTalk','periods', 'dailyAudit', 'devices'],
   desk: [
-    ...(Object.keys(actions) as Topic[]).filter((k) => k !== 'dailyAudit'),
+    ...(Object.keys(actions) as Topic[]).filter((k) => !['dailyAudit','mathTalk','bioTalk','manageTalk'].includes(k)),
     'agenda',
     'library',
     'review',
@@ -46,7 +46,8 @@ const related: Partial<Record<Topic, Topic[]>> = {
   courses: ['focus', 'lecture', 'desk', 'library', 'offline', 'download'],
   lecture: ['notes', 'discussion', 'review', 'library'],
   study: ['desk', 'review', 'lecture', 'schedule'],
-  chat: ['quiz'],
+  chat: ['joinTalk','quiz'],
+  mathTalk:['bioTalk','joinTalk','manageTalk'],
   offline: ['download', 'courses', 'library'],
   schedule: ['exam', 'rooms', 'study'],
 };
@@ -59,6 +60,28 @@ const privateTopics: Topic[] = ['password', 'login', 'admin', 'edit'];
 function Snapshot({ topic, index, en }: { topic: Topic; index: number; en: boolean }) {
   const t = (a: string, b: string) => (en ? b : a);
   const detail: Partial<Record<Topic, string[]>> = {
+    mathTalk: [
+      t('الدردشة العامة','Program chat'), t('صباحي · مثال فقط','Morning · example only'),
+      t('المثبّتة','Pinned'),t('المادة','Subject'), t('الوصف · نحل تمارين الفصل الثالث سوا','Description · Solve chapter three together'),
+      t('مدة التثبيت · يوم، أسبوع، شهر أو مدة مخصصة','Pin for 1, 7, 30 or a custom number of days'),
+      t('السماح بالأسئلة والردود','Allow questions and replies'), t('رياضيات · مراجعة التكامل · ٧ أيام','Math · Integration review · 7 days')
+    ],
+    bioTalk: [
+      t('المناقشات الدراسية','Study discussions'),t('المادة','Subject'),t('عنوان النقاش','Discussion title'),
+      t('مدة التثبيت','Pin duration'), t('البايولوجي · دائم','Biology · Permanent'),
+      t('الغشاء ينظّم مرور المواد من وإلى الخلية.','The membrane regulates movement into and out of the cell.'),
+      'Cell.pdf', t('ملخّص + ملف المحاضرة','Summary + lecture file'),t('★ جواب مفيد · يظهر بالأعلى','★ Helpful answer · shown first')
+    ],
+    joinTalk: [
+      t('الدردشة العامة','Program chat'),t('الرياضيات · المثبّتة','Math · Pinned'),t('شلون أكامل س تربيع؟','How do I integrate x squared?'),
+      '∫ x² dx',t('سؤال + صورة الحل','Question + photo'),t('زميلك يسأل عن ثابت التكامل','A classmate asks about the constant'),
+      '∫ x² dx = x³/3 + C'
+    ],
+    manageTalk: [
+      t('إيقاف الكتابة مؤقتاً','Pause posting'),t('حفظ النقاش ضمن الأرشيف','Keep discussion in archive'),
+      t('كل المناقشات','All discussions'),t('الرياضيات · مؤرشف','Math · Archived'),
+      t('مثلاً ١٠ أيام','For example, 10 days'),t('مفتوح · ١٠ أيام','Open · 10 days')
+    ],
     agenda: [
       t('يومي', 'My day'),
       t('جلساتي وواجباتي', 'Sessions & tasks'),
