@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
 
       // Media elements usually request a byte range. Cache a whole short
       // narration clip once and serve subsequent ranges offline.
-      if (url.pathname.startsWith('/guide-v1/') && url.pathname.endsWith('.mp3')) {
+      if ((url.pathname.startsWith('/guide-v1/') || url.pathname.startsWith('/guide-iq/')) && url.pathname.endsWith('.mp3')) {
         const cache = await caches.open(CACHE_NAME);
         let clip = await cache.match(url.href);
         if (!clip) {

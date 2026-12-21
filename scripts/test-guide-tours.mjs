@@ -48,3 +48,20 @@ test('Supplemental examples have actionable bilingual paths and distinct answers
   }
  }
 })
+
+test('Every extra Arabic action and finish has a recording', async()=>{
+ const {actions}=await import('../src/components/guideActions.ts')
+ const map=JSON.parse(readFileSync(new URL('../src/components/guideIraq.json',import.meta.url),'utf8'))
+ const paths=new Set()
+ for(const [key,tour] of Object.entries(actions)){
+  assert.equal(map[key].length,tour.steps.length+1)
+  for(const {id,line} of map[key]){
+   assert.ok(line.trim())
+   const name=id+'.mp3'
+   const mp3=readFileSync(new URL('../public/guide-iq/'+name,import.meta.url))
+   assert.ok(mp3.length>2500 && mp3.subarray(0,3).toString()==='ID3',id)
+   paths.add(name)
+  }
+ }
+ assert.deepEqual([...paths].sort(),readdirSync(new URL('../public/guide-iq/',import.meta.url)).sort())
+})

@@ -4,6 +4,9 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'sanad-iraqi-actions-2026-12-21',date:'2026-12-21',
+  features:[{ar:['إدوارد وريّان بدروس سَنَد','افتح دليل البرنامج واختار تبديل الدراسة أو أي درس إضافي. اسمع الشرح بالعراقي حتى لو جهازك ما بيه صوت عربي.'],en:['Edward and Rayaan in Sanad lessons','Open Program guide and select Switch period or another extra lesson. Arabic narration now works without a device voice.']}]
+},{
   id:'period-choice-2026-12-21',date:'2026-12-21',
   features:[{ar:['الدراسة الصباحية والمسائية',"عند الدخول اختار الدراسة الصباحية أو الدراسة المسائية. من القائمة الجانبية اضغط «تبديل الدراسة» للرجوع للاختيار. احفظ شغلك قبل التبديل. الحساب مشترك، والمحاضرات والتبليغات والجدول والامتحانات والدردشة والتقدّم منفصلة."],en:['Morning and evening study',"Choose Morning or Evening at entry. Save your work before using Switch period in the sidebar. Your account is shared. Lectures, notices, timetables, exams, chat and study progress are separate."]}],
 },{

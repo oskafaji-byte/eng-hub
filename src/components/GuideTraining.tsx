@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Lang } from '../types';
 import clips from './guideTours.json';
+import narration from './guideIraq.json';
 import { actions } from './guideActions';
 const tours = { ...clips, ...actions };
 import './training.css';
@@ -190,13 +191,17 @@ export function Training({
   const step = tour.steps[i];
   const done = i === tour.steps.length;
   const active = mode !== 'read';
+  const recorded = !en && !feedback && Object.hasOwn(narration,lesson)
+    ? narration[lesson as keyof typeof narration][i] : undefined;
   const message = feedback
     ? (tours[feedback.kind].steps[feedback.id]?.line ?? tours[feedback.kind].finish)
     : done
       ? tour.finish
       : step.line;
-  const rate = manualRate || (lang === 'ar' && message[l].length > 55 ? 0.94 : 1);
-  const path =
+  const spokenLine = recorded?.line ?? message[l];
+  const samir = !feedback && !recorded && ['program','desk','courses','schedule','rooms','announcements','offline','login','password','admin'].includes(lesson);
+  const rate = manualRate || (en ? 1 : spokenLine.length > 55 || recorded?.id === 'periods-0' ? 0.94 : samir ? 0.96 : 1);
+  const path = recorded ? '/guide-iq/'+recorded.id+'.mp3' :
     '/guide-v1/' +
     lang +
     '-' +
@@ -257,7 +262,7 @@ export function Training({
     end(false);
     repeat((n) => n + 1);
   }
-  const local = lesson in actions && !feedback;
+  const local = en && lesson in actions && !feedback;
   const speaking = useRef<SpeechSynthesisUtterance | null>(null);
   const rateRef = useRef(rate);
   rateRef.current = rate;
@@ -271,7 +276,7 @@ export function Training({
         fail(true);
         return;
       }
-      const u = new SpeechSynthesisUtterance(message[l]);
+      const u = new SpeechSynthesisUtterance(spokenLine);
       u.voice = voice;
       u.lang = voice.lang;
       u.rate = rateRef.current;
@@ -351,7 +356,7 @@ export function Training({
     if (!automatic) return;
     if (!ended && !failed && !muted) return;
     const delay =
-      feedback && muted ? 480 : pointing ? 550 : ended ? 120 : Math.max(2600, message[l].length * 62) / rate;
+      feedback && muted ? 480 : pointing ? 550 : ended ? 120 : Math.max(2600, spokenLine.length * 62) / rate;
     const timer = window.setTimeout(() => {
       if (pointing) move(i + 1);
       else point(true);
@@ -504,7 +509,7 @@ export function Training({
           {options.length === 1 && <strong>{tour.name[l]}</strong>}
           <div className="walk-caption" role="status" aria-live="polite" aria-atomic="true">
             {feedback && <small>{step.line[l]}</small>}
-            {message[l]}
+            {spokenLine}
           </div>
           {done ? (
             <div className="walk-finish">
@@ -649,7 +654,7 @@ export function Training({
                   setNote({
                     resume: !paused,
                     clip: local ? 'local-' + lesson + '-' + i : path.split('/').pop()!.split('?')[0],
-                    line: message[l],
+                    line: spokenLine,
                     title: tour.name[l],
                   });
                 }}
