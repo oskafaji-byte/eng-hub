@@ -47,3 +47,32 @@ test('All catalog RPC and realtime targets are scoped', () => {
     );
   }
 });
+
+test('Reload restores either period while switch and logout clear the selection', async () => {
+  const values = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => values.get(k),
+      setItem: (k, v) => values.set(k, v),
+      removeItem: (k) => values.delete(k),
+    },
+  });
+  try {
+    for (const choice of ['morning', 'evening']) {
+      const app = await import('../src/lib/period.ts?first=' + choice);
+      assert.equal(app.savedPeriod(), null);
+      app.choosePeriod(choice);
+      const reload = await import('../src/lib/period.ts?reload=' + choice);
+      assert.equal(reload.savedPeriod(), choice);
+      reload.choosePeriod(reload.savedPeriod());
+      assert.equal(reload.scopeName('subjects'), choice === 'evening' ? 'eve_subjects' : 'subjects');
+      reload.clearPeriod();
+      assert.equal(reload.savedPeriod(), null);
+    }
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'sessionStorage', before);
+    else delete globalThis.sessionStorage;
+  }
+});

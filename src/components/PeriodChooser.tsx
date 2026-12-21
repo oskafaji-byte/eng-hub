@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Sun, Moon, GraduationCap, ArrowLeftRight } from 'lucide-react';
-import { period, type Period } from '../lib/period';
+import { period, clearPeriod, type Period } from '../lib/period';
 import type { Lang } from '../types';
 import './period.css';
 
@@ -8,7 +8,14 @@ export function SwitchPeriod({ lang }: { lang: Lang }) {
   const ar = lang === 'ar';
   const current = period === 'morning' ? (ar ? 'صباحي' : 'Morning') : ar ? 'مسائي' : 'Evening';
   return (
-    <button type="button" className="btn period-switch" onClick={() => location.reload()}>
+    <button
+      type="button"
+      className="btn period-switch"
+      onClick={() => {
+        clearPeriod();
+        location.reload();
+      }}
+    >
       <ArrowLeftRight size={16} />
       {current} · {ar ? 'تبديل الدراسة' : 'Switch period'}
     </button>
@@ -76,7 +83,10 @@ export function PeriodChooser({ enter }: { enter: (p: Period) => Promise<void> }
           <small role="status">
             {busy
               ? t('جاري الفتح…', 'Opening…')
-              : t('من «تبديل الدراسة» تگدر ترجع هنا بأي وقت.', 'Use Switch period to come back anytime.')}
+              : t(
+                  'اختيارك يبقى بعد تحديث الصفحة. للتغيير اضغط «تبديل الدراسة».',
+                  'Refreshing keeps your selection. Use Switch period to change it.',
+                )}
           </small>
         )}
       </section>

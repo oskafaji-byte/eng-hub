@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { PeriodChooser } from './components/PeriodChooser';
-import { choosePeriod } from './lib/period';
+import { choosePeriod, savedPeriod, type Period } from './lib/period';
 
 window.addEventListener('vite:preloadError', () => {
   window.location.reload();
@@ -23,16 +23,25 @@ if ('serviceWorker' in navigator) {
 }
 
 const root = createRoot(document.getElementById('root')!);
-root.render(
-  <PeriodChooser
-    enter={async (period) => {
-      choosePeriod(period);
-      const { default: App } = await import('./App');
-      root.render(
-        <StrictMode>
-          <App />
-        </StrictMode>,
-      );
-    }}
-  />,
-);
+async function enter(period: Period) {
+  choosePeriod(period);
+  const { default: App } = await import('./App');
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+const saved = savedPeriod();
+if (saved) {
+  void enter(saved).catch(() => {
+    root.render(
+      <button className="btn" onClick={() => location.reload()}>
+        تعذّر الفتح، أعد المحاولة · Retry
+      </button>,
+    );
+  });
+} else {
+  root.render(<PeriodChooser enter={enter} />);
+}

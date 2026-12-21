@@ -1,4 +1,4 @@
-import {periodKey,period} from './lib/period'
+import {periodKey,period,clearPeriod} from './lib/period'
 import {SwitchPeriod} from './components/PeriodChooser'
 import {MySessions} from './components/MySessions'
 import {WelcomeTour} from './components/PageGuide'
@@ -690,6 +690,7 @@ export function App() {
     setOpenPdfPage(undefined);
     setStudyTarget(null);
     rememberLogin(null);
+    clearPeriod();
     setState((prev) => ({ ...prev, currentUser: null }));
     location.reload();
   };

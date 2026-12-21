@@ -4,6 +4,9 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+  id:'remember-study-period-v1',date:'2026-12-21',
+  features:[{ar:['تثبيت الدراسة بعد التحديث','تحديث الصفحة بنفس التبويب يبقيك بالصباحي أو المسائي. للتغيير اضغط «تبديل الدراسة» بالقائمة الجانبية، أو سجّل خروج حتى تختار من جديد.'],en:['Keep your study period on refresh','Refreshing the same tab keeps Morning or Evening selected. Use Switch period in the sidebar or sign out to choose again.']}]
+},{
  id:'one-narrator-2026-12-21',date:'2026-12-21',
  features:[{ar:['صوت واحد لكل درس','من دليل البرنامج اختار «جرّب وياي». الراوي نفسه يشرح ويشجّعك ويكمّل وياك للنهاية. صحّحنا تسجيل تأكيد الإنهاء وتقرير الأسبوع.'],en:['One narrator per lesson','Open Program guide → Try with me. The same Arabic narrator handles steps, feedback and completion. Fixed the session confirmation and weekly report clips.']}]
 },{
