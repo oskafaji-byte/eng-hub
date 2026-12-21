@@ -84,8 +84,8 @@ export function PeriodChooser({ enter }: { enter: (p: Period) => Promise<void> }
             {busy
               ? t('جاري الفتح…', 'Opening…')
               : t(
-                  'اختيارك يبقى بعد تحديث الصفحة. للتغيير اضغط «تبديل الدراسة».',
-                  'Refreshing keeps your selection. Use Switch period to change it.',
+                  'اختيارك يبقى على هذا المتصفح حتى بعد الإغلاق. للتغيير اضغط «تبديل الدراسة».',
+                  'This browser remembers your choice after closing. Use Switch period to change it.',
                 )}
           </small>
         )}

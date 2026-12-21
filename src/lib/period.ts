@@ -5,7 +5,13 @@ const selectionKey = 'enghub-study-period';
 
 export function savedPeriod(): Period | null {
   try {
-    const value = sessionStorage.getItem(selectionKey);
+    let value: string | null;
+    try {
+      value = localStorage.getItem(selectionKey);
+    } catch {
+      value = sessionStorage.getItem(selectionKey);
+    }
+    if (value === null) value = sessionStorage.getItem(selectionKey);
     return value === 'morning' || value === 'evening' ? value : null;
   } catch {
     return null;
@@ -13,6 +19,11 @@ export function savedPeriod(): Period | null {
 }
 
 export function clearPeriod() {
+  try {
+    localStorage.removeItem(selectionKey);
+  } catch {
+    /* Session fallback below */
+  }
   try {
     sessionStorage.removeItem(selectionKey);
   } catch {
@@ -24,6 +35,13 @@ export function choosePeriod(value: Period) {
   if (chosen && period !== value) throw Error('Reload before changing study period');
   period = value;
   chosen = true;
+  try {
+    localStorage.setItem(selectionKey, value);
+    sessionStorage.removeItem(selectionKey);
+    return;
+  } catch {
+    /* Use the current tab when persistent storage is disabled. */
+  }
   try {
     sessionStorage.setItem(selectionKey, value);
   } catch {

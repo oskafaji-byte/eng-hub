@@ -76,3 +76,27 @@ test('Reload restores either period while switch and logout clear the selection'
     else delete globalThis.sessionStorage;
   }
 });
+
+test('Closing the tab keeps the browser preference until sign-out', async () => {
+  const memory = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => memory.get(k) ?? null,
+      setItem: (k, v) => memory.set(k, v),
+      removeItem: (k) => memory.delete(k),
+    },
+  });
+  try {
+    const a = await import('../src/lib/period.ts?persist');
+    a.choosePeriod('evening');
+    const b = await import('../src/lib/period.ts?reopen');
+    assert.equal(b.savedPeriod(), 'evening');
+    b.clearPeriod();
+    assert.equal(memory.size, 0);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before);
+    else delete globalThis.localStorage;
+  }
+});

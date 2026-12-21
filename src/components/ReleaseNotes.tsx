@@ -4,6 +4,9 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'device-mobile-back-20261221',date:'2026-12-21',
+ features:[{"ar":["فتح البرنامج والرجوع بالموبايل","اختار الصباحي أو المسائي مرة وحدة. نفس المتصفح يتذكّر اختيارك حتى بعد الإغلاق، لحد ما تبدّل الدراسة أو تسجّل خروج. بالموبايل، رجوع يسدّ النافذة أو يرجّعك للمحاضرات. من الرئيسية اضغط رجوع مرتين خلال ثانيتين للخروج."],"en":["Reopening and mobile Back","Choose Morning or Evening once. This browser remembers it after closing until you switch or sign out. On mobile, Back closes the open panel or returns to Lectures. From home, press Back twice within two seconds to leave."]},{"ar":["الاسم والثقة","من المحاضرات افتح «أجهزتي وجلساتي» بالحساب السحابي. اختار «الاسم والثقة»، اكتب اسم الجهاز وحدد الثقة ثم احفظ. الثقة علامة تعريف فقط. موقع الشبكة التقريبي اختياري من كل متصفح. آخر اتصال يعني آخر تواصل للتطبيق، مو بالضرورة استخدام شخصي."],"en":["Name & trust","On Lectures open My devices & sessions with a cloud account. Choose Name & trust, give the browser a name, set trust and save. Trust is a label only. Approximate network location is optional per browser. Last app contact does not confirm human activity."]}]
+},{
   id:'remember-study-period-v1',date:'2026-12-21',
   features:[{ar:['تثبيت الدراسة بعد التحديث','تحديث الصفحة بنفس التبويب يبقيك بالصباحي أو المسائي. للتغيير اضغط «تبديل الدراسة» بالقائمة الجانبية، أو سجّل خروج حتى تختار من جديد.'],en:['Keep your study period on refresh','Refreshing the same tab keeps Morning or Evening selected. Use Switch period in the sidebar or sign out to choose again.']}]
 },{

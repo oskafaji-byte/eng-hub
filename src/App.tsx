@@ -1,3 +1,4 @@
+import {useMobileBack} from './lib/useMobileBack'
 import {periodKey,period,clearPeriod} from './lib/period'
 import {SwitchPeriod} from './components/PeriodChooser'
 import {MySessions} from './components/MySessions'
@@ -203,6 +204,15 @@ export function App() {
     if (tab === 'study') setStudyTarget(null);
     setActiveTab(tab);
   };
+  const exitHint=useMobileBack(Boolean(state.currentUser),()=>{
+    if(document.querySelector('.modal-backdrop')){
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+    }else if(sidebarOpen) closeSidebar()
+    else if(topbarOpen) setTopbarOpen(false)
+    else if(activeTab!=='courses') navigate('courses')
+    else return false
+    return true
+  })
   const [announcementClock, setAnnouncementClock] = useState(Date.now);
   const [toastAnnouncement, setToastAnnouncement] = useState<Announcement | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -853,6 +863,7 @@ export function App() {
       </aside>
 
       {/* Main Content */}
+      {exitHint&&<div role="status" className="mobile-exit-hint">{lang==='ar'?'اضغط رجوع مرّة ثانية للخروج':'Press Back again to leave'}</div>}
       <div className="main-area" inert={sidebarOpen}>
         <header className={`topbar${topbarOpen ? ' topbar-is-open' : ''}`}>
           <div className="topbar-mobile-controls">
