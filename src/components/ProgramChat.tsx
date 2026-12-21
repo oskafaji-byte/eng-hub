@@ -145,8 +145,14 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
           <p>{label('لإظهار تصنيفات المشاركات عند تفعيلها، اختر «متقدم» من الشريط الرئيسي.', 'Select Advanced in the main bar to see enabled post categories.')}</p>
       </GuideDialog>
     </header>
-    {!!channels.stages.length&&<div className="program-chat-channels"><button className="btn" aria-pressed={topics} onClick={()=>toggle(!topics)}>{label('المناقشات الدراسية','Study discussions')}</button>{topics&&<button className="btn" onClick={()=>toggle(false)}>{label('رجوع للدردشة','Back to chat')}</button>}</div>}
-    {topics&&channels.stages.length?<><div className="program-chat-channels">{channels.stages.map(s=><button className="btn" key={s} aria-pressed={(active||channels.stages[0])===s} onClick={()=>setPreferred(s)}>{label('المرحلة','Stage')} {s}</button>)}</div>
+    {!!channels.stages.length && <div className="program-chat-channels topic-navigation">
+      <button className="btn" aria-pressed={topics} onClick={()=>toggle(!topics)}>{label('المناقشات الدراسية','Study discussions')}</button>
+      {topics && <>
+        <button className="btn" onClick={()=>toggle(false)}>{label('رجوع للدردشة','Back to chat')}</button>
+        {channels.stages.map(s=><button className="btn" key={s} aria-pressed={(active||channels.stages[0])===s} onClick={()=>setPreferred(s)}>{label('المرحلة','Stage')} {s}</button>)}
+      </>}
+    </div>}
+    {topics&&channels.stages.length?<>
     <StudyTopics key={viewer.id+':'+(active||channels.stages[0])} viewer={viewer} lang={lang} stage={active||channels.stages[0]} subjects={subjects} materials={materials} onOpenReference={onOpenReference}/></>:<>
     {!!active&&<LiveQuiz key={viewer.id+':'+active} viewer={viewer} stage={active} lang={lang}/>}
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}
