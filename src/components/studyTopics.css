@@ -72,7 +72,9 @@ button.topicCard {
   color: var(--danger, #d43c39);
 }
 
-.program-chat { grid-template-columns:minmax(0,1fr) }
+.program-chat {
+  grid-template-columns: minmax(0, 1fr);
+}
 
 .topic-navigation {
   min-width: 0;
@@ -85,7 +87,55 @@ button.topicCard {
 }
 @media (max-width: 480px) {
   .topic-navigation .btn {
-    font-size: .8rem;
-    padding-inline: .35rem;
+    font-size: 0.8rem;
+    padding-inline: 0.35rem;
+  }
+}
+
+.topicDesk form.topicCreate {
+  container-type: inline-size;
+  gap: 0.5rem;
+  padding: 0.65rem;
+}
+.topicSources,
+.topicFields,
+.topicSubmit {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+.topicCreate :is(input, select) {
+  width: 100%;
+}
+.topicCreate .topicRow label,
+.topicUpload {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  min-width: 0;
+}
+.topicCreate .topicRow label {
+  flex: auto;
+}
+.topicCreate .topicUpload input {
+  flex: 1;
+  width: 0;
+}
+@container (max-width:620px) {
+  .topicSources,
+  .topicSubmit {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .topicSources > :nth-child(3),
+  .topicSubmit > .topicRow {
+    grid-column: 1/-1;
+  }
+  .topicCreate :is(input, select) {
+    font-size: 0.82rem;
+    padding: 0.4rem;
   }
 }

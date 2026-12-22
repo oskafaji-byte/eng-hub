@@ -48,6 +48,8 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
   const [id, select] = useState('');
   const [offset, page] = useState(0);
   const [archive, tab] = useState(false);
+  const [draftSubject, draft] = useState('');
+  const [attachment, attach] = useState('');
   const [create, form] = useState(false);
   const [subject, filter] = useState('');
   const [duration, days] = useState('7');
@@ -127,6 +129,11 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
     if (!viewer.cloudAccount) form.set('device', viewer.id);
     if (post) form.set('download', post.id);
     if (file) form.set('file', file);
+    if (args.subject) {
+      form.set('creating', 'true');
+      for (const key of ['subject', 'title', 'description', 'locked', 'days'])
+        if (args[key] != null) form.set(key, String(args[key]));
+    }
     for (const key of ['body', 'kind', 'material', 'parent']) if (args[key]) form.set(key, String(args[key]));
     const headers = new Headers({ apikey: import.meta.env.VITE_SUPABASE_ANON_KEY });
     if (viewer.cloudAccount) {
@@ -143,7 +150,11 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
       a.download = post.file_name || 'attachment';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    } else if (!(await res.json()).success) throw Error();
+    } else {
+      const result = await res.json();
+      if (!result.success) throw Error();
+      return result.room;
+    }
   }
   async function act(op: string, args: Record<string, unknown> = {}, el?: HTMLFormElement) {
     if (busy) return;
@@ -194,6 +205,19 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
         }
         if (file instanceof File && file.size)
           args.image = (await prepareQuestionImage(file, (data?.kb || 0) * 1024)).split(',')[1];
+      }
+      if (op === 'create' && args.link) {
+        const url = String(args.link);
+        if (
+          !URL.canParse(url) ||
+          new URL(url).protocol !== 'https:' ||
+          new URL(url).username ||
+          new URL(url).password
+        ) {
+          warn(t('استخدم رابط HTTPS صالح', 'Use a valid HTTPS link'));
+          return;
+        }
+        args.link = new URL(url).href;
       }
       const result = upload ? await transfer(upload, args) : await rpc(op, args);
       if (op === 'create') {
@@ -290,8 +314,8 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
           {data?.admin && (
             <p>
               {t(
-                'اختار مرحلة، نقاش جديد، المادة والعنوان. حدّد مدة من يوم إلى ٣٦٥ أو دائم، ثم نشر وتثبيت. القراءة فقط توقف النشر. بنهاية المدة ينتقل للأرشيف وتكدر تعيد فتحه بمدة جديدة.',
-                'Choose stage, New discussion, subject and title. Choose 1–365 days or Permanent, then Publish and pin. Read only pauses posts. Expired discussions move to the archive and can be reopened with a new duration.',
+                'اختار مرحلة، نقاش جديد، المادة والعنوان. من مرفق اختياري اربط محاضرة من نفس المادة أو أرفق ملف أو رابط. يظهر بأول مشاركة مميزة. حدّد مدة من يوم إلى ٣٦٥ أو دائم، ثم نشر وتثبيت. القراءة فقط توقف النشر. بنهاية المدة ينتقل للأرشيف وتكدر تعيد فتحه بمدة جديدة.',
+                'Choose stage, New discussion, subject and title. Optional attachment links a lecture, file or URL in a featured first post. Choose 1–365 days or Permanent, then Publish and pin. Read only pauses posts. Expired discussions move to the archive and can be reopened with a new duration.',
               )}
             </p>
           )}
@@ -330,49 +354,116 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
               {choices}
             </select>
             {data.admin && courses.length > 0 && (
-              <button className="btn" aria-pressed={create} disabled={busy} onClick={() => form(!create)}>
+              <button
+                className="btn"
+                aria-pressed={create}
+                disabled={busy}
+                onClick={() => {
+                  draft(subject);
+                  attach('');
+                  form(!create);
+                }}
+              >
                 {create ? t('إلغاء', 'Cancel') : t('نقاش جديد', 'New discussion')}
               </button>
             )}
           </div>
           {create && data.admin && (
             <form
+              className="topicCreate"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
-                void act('create', {
-                  subject: f.get('subject'),
-                  title: f.get('title'),
-                  description: f.get('description'),
-                  locked: f.get('mode') === 'lock',
-                  days: length,
-                });
+                void act(
+                  'create',
+                  {
+                    subject: f.get('subject'),
+                    material: f.get('material') || null,
+                    link: f.get('link') || null,
+                    title: f.get('title'),
+                    description: f.get('description'),
+                    locked: f.get('mode') === 'lock',
+                    days: length,
+                  },
+                  e.currentTarget,
+                );
               }}
             >
-              <select name="subject" required defaultValue={subject}>
-                <option value="">{t('اختار المادة', 'Select subject')}</option>
-                {choices}
-              </select>
-              <input
-                name="title"
-                placeholder={t('عنوان النقاش', 'Discussion title')}
-                required
-                maxLength={120}
-                pattern=".*\S.*"
-              />
-              <textarea
-                name="description"
-                placeholder={t('وصف اختياري', 'Optional description')}
-                maxLength={1200}
-              />
-              {durationPicker}
-              <select name="mode">
-                <option value="open">{t('مفتوح', 'Open')}</option>
-                <option value="lock">{t('للقراءة فقط', 'Read only')}</option>
-              </select>
-              <button className="btn" aria-pressed="true" disabled={busy}>
-                {t('نشر وتثبيت', 'Publish and pin')}
-              </button>
+              <div className="topicSources">
+                <select
+                  name="subject"
+                  required
+                  value={draftSubject}
+                  onChange={(e) => {
+                    draft(e.target.value);
+                    attach('');
+                  }}
+                >
+                  <option value="">{t('اختار المادة', 'Select subject')}</option>
+                  {choices}
+                </select>
+                {draftSubject && (
+                  <select
+                    aria-label={t('نوع المرفق', 'Attachment type')}
+                    value={attachment}
+                    onChange={(e) => attach(e.target.value)}
+                  >
+                    <option value="">{t('مرفق اختياري', 'Optional attachment')}</option>
+                    <option value="lecture">{t('اختار محاضرة', 'Link lecture')}</option>
+                    {!!data.kb && <option value="file">{t('إرفاق ملف', 'Attach file')}</option>}
+                    <option value="link">{t('رابط خارجي', 'External link')}</option>
+                  </select>
+                )}
+                {attachment === 'lecture' && (
+                  <select name="material" required defaultValue="">
+                    <option value="">
+                      {materials.some((m) => m.subjectId === draftSubject)
+                        ? t('محاضرات المادة', 'Course lectures')
+                        : t('ماكو محاضرات بعد', 'No lectures yet')}
+                    </option>
+                    {materials
+                      .filter((m) => m.subjectId === draftSubject)
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.title}
+                        </option>
+                      ))}
+                  </select>
+                )}
+                {attachment === 'file' && (
+                  <label className="topicUpload">
+                    <input type="file" name="original" required />
+                    20 MB
+                  </label>
+                )}
+                {attachment === 'link' && (
+                  <input name="link" type="url" required placeholder="https://" maxLength={2048} />
+                )}
+              </div>
+              <div className="topicFields">
+                <input
+                  name="title"
+                  placeholder={t('عنوان النقاش', 'Discussion title')}
+                  required
+                  maxLength={120}
+                  pattern=".*\S.*"
+                />
+                <input
+                  name="description"
+                  placeholder={t('وصف اختياري', 'Optional description')}
+                  maxLength={1200}
+                />
+              </div>
+              <div className="topicSubmit">
+                {durationPicker}
+                <select name="mode">
+                  <option value="open">{t('مفتوح', 'Open')}</option>
+                  <option value="lock">{t('للقراءة فقط', 'Read only')}</option>
+                </select>
+                <button className="btn" aria-pressed="true" disabled={busy}>
+                  {t('نشر وتثبيت', 'Publish and pin')}
+                </button>
+              </div>
             </form>
           )}
           {!list.length && !create && (

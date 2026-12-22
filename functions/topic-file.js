@@ -9,7 +9,8 @@ export async function onRequestPost({ request, env }) {
   const key = env.VITE_SUPABASE_ANON_KEY || request.headers.get('apikey');
   if (!secret || !endpoint || !key) return fail(503);
   const form = await request.formData();
-  const room = form.get('room'),
+  const creating = form.get('creating') === 'true';
+  const room = creating ? crypto.randomUUID() : form.get('room'),
     evening = form.get('period') === 'evening';
   if (typeof room !== 'string' || !uuid.test(room)) return fail(400);
   const headers = { apikey: key, 'Content-Type': 'application/json' };
@@ -52,7 +53,7 @@ export async function onRequestPost({ request, env }) {
   if (!file?.size || file.size > limit) return fail(413);
   const name = file.name.replace(/[\\/\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '_').trim();
   if (!name || name.length > 180) return fail(400, 'filename');
-  const check = await rpc('file_check', {});
+  const check = await rpc(creating ? 'create_file_check' : 'file_check', {});
   if (!check.ok) return fail(403, (await check.json()).message);
   const bucket = await fetch(base + '/bucket/topic-files', { headers: storage });
   if (!bucket.ok) {
@@ -71,7 +72,16 @@ export async function onRequestPost({ request, env }) {
     body: file,
   });
   if (!upload.ok) return fail(503);
-  const posted = await rpc('post', {
+  const posted = await rpc(creating ? 'create' : 'post', {
+    ...(creating
+      ? {
+          subject: form.get('subject'),
+          title: form.get('title'),
+          description: form.get('description'),
+          locked: form.get('locked') === 'true',
+          days: form.get('days'),
+        }
+      : {}),
     body: form.get('body') || name,
     kind: form.get('kind'),
     parent: form.get('parent'),
@@ -83,5 +93,5 @@ export async function onRequestPost({ request, env }) {
     if (posted.status < 500) await fetch(obj, { method: 'DELETE', headers: storage });
     return fail(400, (await posted.json()).message);
   }
-  return Response.json({ success: true });
+  return Response.json({ success: true, room });
 }

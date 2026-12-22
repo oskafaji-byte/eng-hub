@@ -1,3 +1,4 @@
+import './copyCourse.css'
 import { useState } from 'react';
 import { period } from '../lib/period';
 import { supabase } from '../lib/supabase';
@@ -89,9 +90,9 @@ export function CopyCourse({
         <option value="none">{t('المادة فقط', 'Course only')}</option>
       </select>
       {mode === 'some' && (
-        <div style={{ maxHeight: 240, overflow: 'auto' }}>
+        <div className="copyLectureGrid">
           {items.map((m) => (
-            <label key={m.id} style={{ display: 'block', padding: 6 }}>
+            <label key={m.id} title={m.title}>
               <input
                 type="checkbox"
                 disabled={busy}
@@ -101,7 +102,7 @@ export function CopyCourse({
                   say('');
                 }}
               />{' '}
-              {m.title}
+              <bdi>{m.title}</bdi>
             </label>
           ))}
         </div>
@@ -112,7 +113,7 @@ export function CopyCourse({
         disabled={busy || (mode === 'some' && !selected.length)}
         onClick={copy}
       >
-        {busy ? '…' : title}
+        {busy ? '…' : title}{mode==='some'&&' ('+selected.length+'/'+items.length+')'}
       </button>
       <p role="status">{note}</p>
     </details>
