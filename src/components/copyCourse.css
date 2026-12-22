@@ -25,3 +25,7 @@
   border-color: var(--primary);
 }
 .copyLectureGrid input {flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--primary)}
+
+.copyPanelSlot:empty{display:none}
+.copyPanelSlot .courseCopyPanel{margin-block:0 .6rem}
+.courseCopyPanel p{margin-block:.3rem .6rem}

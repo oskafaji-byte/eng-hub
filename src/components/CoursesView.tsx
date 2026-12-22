@@ -40,6 +40,7 @@ import { materialFileAccept } from '../lib/materialAttachment';
 import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder, SubjectWriteError } from '../lib/cloud';
 
 interface CoursesViewProps {
+  copyPanel?: HTMLDivElement|null;
   shortcutBar?: HTMLDivElement|null;
   lang: Lang;
   settings: PlatformSettings;
@@ -66,6 +67,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   materials,
   offlineIds,
   currentUser,
+  copyPanel,
   shortcutBar,
   onlyOffline = false,
   isModalOpen = false,
@@ -869,7 +871,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
-        {!onlyOffline&&<CopyCourse bar={shortcutBar} key={selectedSubject.id} user={currentUser} subject={selectedSubject} materials={materials} lang={lang}/>}
+        {!onlyOffline&&<CopyCourse panel={copyPanel} bar={shortcutBar} key={selectedSubject.id} user={currentUser} subject={selectedSubject} materials={materials} lang={lang}/>}
         {canUpload && showUpload && renderUploadForm(selectedSubject.id)}
         {materialDeleteError && <div className="card" role="alert">{materialDeleteError}</div>}
 

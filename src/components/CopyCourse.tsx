@@ -6,12 +6,14 @@ import { supabase } from '../lib/supabase';
 import type { Lang, Material, Subject, UserProfile } from '../types';
 import { trashedAt } from '../lib/recovery';
 export function CopyCourse({
+  panel,
   bar,
   user,
   subject,
   materials,
   lang,
 }: {
+  panel?: HTMLDivElement|null;
   bar?: HTMLDivElement | null;
   user: UserProfile;
   subject: Subject;
@@ -74,11 +76,8 @@ export function CopyCourse({
       {title}
     </button>
   );
-  return (
-    <>
-      {bar ? createPortal(button, bar) : button}
-      {open && (
-        <div className="card" style={{ padding: '.6rem' }}>
+  const content=open && (
+        <div className="card courseCopyPanel" style={{ padding: '.6rem' }}>
           <p>
             {t(
               'تبقى المادة الأصلية. تنسخ لنفس المرحلة والفصل بنفس روابط الملفات، بدون المناقشات. اختار المحتوى واضغط نسخ.',
@@ -129,7 +128,6 @@ export function CopyCourse({
           </button>
           <p role="status">{note}</p>
         </div>
-      )}
-    </>
   );
+  return <>{bar?createPortal(button,bar):button}{panel&&bar?createPortal(content,panel):content}</>;
 }

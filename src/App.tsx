@@ -166,6 +166,7 @@ export function App() {
     };
   }, [sidebarOpen]);
 
+  const [copyPanel,setCopyPanel]=useState<HTMLDivElement|null>(null)
   const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
@@ -1132,6 +1133,7 @@ export function App() {
               onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
               onStudy={(stage,id)=>{if(!advanced)toggle();setStudyTarget({id,stage});setActiveTab('study')}}
               onSaved={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
+            {activeTab==='courses'&&shortcutBar&&<div ref={setCopyPanel} className="copyPanelSlot"/>}
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>
@@ -1144,7 +1146,7 @@ export function App() {
               }}>{lang === 'ar' ? 'كمّل من وين وقفت' : 'Continue reading'}</button>
             </div>}
             {activeTab === 'courses' && (
-              <CoursesView shortcutBar={shortcutBar}
+              <CoursesView copyPanel={copyPanel} shortcutBar={shortcutBar}
                 lang={lang}
                 settings={state.settings}
                 subjects={state.subjects}
