@@ -1223,3 +1223,11 @@ button, input, select, textarea {
 .reading-resume { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; padding: .75rem 1rem; margin-block-end: .75rem; }
 .reading-resume > span { flex: 1 1 10rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .reading-resume small { display: block; color: var(--text-muted); }
+
+.topbar .app-sound { position: relative; flex-shrink: 0; }
+.topbar .app-sound[aria-pressed="true"] { color: var(--primary); }
+.topbar .app-sound[aria-pressed="false"]::after {
+  content: ""; position: absolute; width: 21px; height: 2px;
+  background: currentColor; transform: rotate(45deg); border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--surface);
+}

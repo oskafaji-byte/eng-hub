@@ -1,6 +1,6 @@
 import { voices, replyPath } from './guideVoices';
 import { Completion, PronunciationNote, remembered } from './GuideExtras';
-import { tone } from '../lib/studySound';
+import { tone, useAppSound } from '../lib/studySound';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -9,8 +9,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Volume2,
-  VolumeX,
   MousePointer2,
   CheckCircle2,
   ShieldCheck,
@@ -82,6 +80,7 @@ function Snapshot({ topic, index, en }: { topic: Topic; index: number; en: boole
       t('كل المناقشات','All discussions'),t('الرياضيات · مؤرشف','Math · Archived'),
       t('مثلاً ١٠ أيام','For example, 10 days'),t('مفتوح · ١٠ أيام','Open · 10 days')
     ],
+    sounds: [t('♫ النوتة بالشريط الرئيسي','♫ Main bar'),t('♫ اضغط النوتة مرّة ثانية','♫ Press the note again')],
     agenda: [
       t('يومي', 'My day'),
       t('جلساتي وواجباتي', 'Sessions & tasks'),
@@ -193,8 +192,9 @@ export function Training({
   const [i, setIndex] = useState(0);
   const [replay, repeat] = useState(0);
   const [paused, pause] = useState(false);
-  const [muted, mute] = useState(false);
+  const muted = !useAppSound();
   const [manualRate, speed] = useState(0);
+  const [queued,setQueued]=useState<boolean|null>(null);
   const [failed, fail] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'retry' | 'cheer'; id: number } | null>(null);
   const [pointing, point] = useState(false);
@@ -235,7 +235,7 @@ export function Training({
         ? '/guide-iq/' +
           recorded.id +
           '.mp3' +
-          (['devices-3', 'weekly-1'].includes(recorded.id) ? '?v=2' : '')
+          (['bioTalk-5','bioTalk-1','weekly-0','dailyAudit-2','catch-2','joinTalk-3','sounds-0','sounds-1'].includes(recorded.id)?'?v=sanad-3':['devices-3', 'weekly-1'].includes(recorded.id) ? '?v=2' : '')
         : '/guide-v1/' +
           lang +
           '-' +
@@ -243,11 +243,12 @@ export function Training({
           '-' +
           (feedback?.id ?? i) +
           '.mp3' +
-          (lang === 'ar' ? '?v=iraq-2' : '');
+          (lang === 'ar' ? (lesson==='courses'&&i===2?'?v=sanad-3':'?v=iraq-2') : '');
   const move = (index: number) => {
     setWaiting(false);
     setMisses(0);
     setShowing(false);
+    setQueued(null);
     setBrief(false);
     setNote(null);
     if (index === 0) {
@@ -276,7 +277,7 @@ export function Training({
         move(i + 1);
         return;
       }
-      setBrief(streak.current >= 2);
+      setBrief(muted && streak.current >= 2);
     } else {
       streak.current = 0;
       setMisses((n) => n + 1);
@@ -296,6 +297,11 @@ export function Training({
     end(false);
     repeat((n) => n + 1);
   }
+  useEffect(()=>{
+    if(queued===null||paused||(!muted&&!failed&&!ended))return
+    const timer=setTimeout(()=>{setQueued(null);choose(queued)},180)
+    return ()=>clearTimeout(timer)
+  },[queued,paused,ended,muted,failed])
   const local = en && lesson in actions;
   const speaking = useRef<SpeechSynthesisUtterance | null>(null);
   const rateRef = useRef(rate);
@@ -303,6 +309,7 @@ export function Training({
   useEffect(() => {
     const a = audio.current;
     if (!active || !a || muted || brief) return;
+    end(false);
     if (local) {
       const synth = window.speechSynthesis;
       const voice = synth?.getVoices().find((v) => v.localService && v.lang.startsWith(lang));
@@ -345,8 +352,8 @@ export function Training({
     a.onerror = () => {
       if (live) fail(true);
     };
-    void a.play().catch(() => {
-      if (live) fail(true);
+    void a.play().catch((error) => {
+      if (live && error?.name !== 'AbortError') fail(true);
     });
     return () => {
       window.clearTimeout(timeout);
@@ -588,9 +595,9 @@ export function Training({
                     type="button"
                     key={label}
                     className={correct ? 'walk-target' : ''}
-                    disabled={paused || showing || mode === 'listen' || feedback?.kind === 'cheer'}
+                    disabled={queued!==null || paused || showing || mode === 'listen' || feedback?.kind === 'cheer'}
                     data-hit={correct && pointing}
-                    onClick={() => choose(correct)}
+                    onClick={() => muted||ended||failed ? choose(correct) : setQueued(correct)}
                   >
                     {label}
                     {correct && <MousePointer2 className="walk-cursor" size={23} aria-hidden="true" />}
@@ -598,7 +605,7 @@ export function Training({
                 ))}
               </div>
               <small>
-                {showing && !paused
+                {queued!==null&&!paused?t('وصل اختيارك، خلّ نكمّل الجملة…','Choice saved. Finishing the sentence…'):showing && !paused
                   ? t('هسّه دور سَنَد', 'Sanad is demonstrating')
                   : paused
                     ? t('موقوف مؤقتاً', 'Paused')
@@ -647,21 +654,6 @@ export function Training({
                   onClick={() => move(i)}
                 >
                   <RotateCcw size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  aria-label={muted ? t('شغّل الصوت', 'Unmute') : t('كتم الشرح', 'Mute narration')}
-                  onClick={() => {
-                    mute(!muted);
-                    if (muted) {
-                      pause(false);
-                      end(false);
-                      point(false);
-                    }
-                  }}
-                >
-                  {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
                 </button>
                 <select
                   className="select"

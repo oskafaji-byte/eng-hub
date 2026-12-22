@@ -1,3 +1,4 @@
+import { SoundButton } from './components/SoundButton'
 import {useMobileBack} from './lib/useMobileBack'
 import {periodKey,period,clearPeriod} from './lib/period'
 import {SwitchPeriod} from './components/PeriodChooser'
@@ -165,6 +166,7 @@ export function App() {
     };
   }, [sidebarOpen]);
 
+  const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
       const saved = sessionStorage.getItem(periodKey('enghub_active_tab'));
@@ -889,6 +891,7 @@ export function App() {
             </button>
             {presenceLabel}
             {modeButton}
+            <SoundButton lang={lang}/>
             <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
             <PageGuide lang={lang} page="program" iconOnly />
             <button
@@ -962,6 +965,7 @@ export function App() {
 
             <div className="topbar-actions">
               <div className="app-desktop-guide">{modeButton}</div>
+              <div className="app-desktop-guide"><SoundButton lang={lang}/></div>
               <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
               <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
@@ -1123,7 +1127,7 @@ export function App() {
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
-            {(flags.desk||(!advanced&&currentUser.role==="student"&&options.config?.flags.desk!==false))&&<StudentDesk simple={!advanced} go={tab=>{navigate(tab);if(tab==="courses")document.querySelector(".study-shortcuts")?.nextElementSibling?.scrollIntoView()}} key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
+            {(flags.desk||(!advanced&&currentUser.role==="student"&&options.config?.flags.desk!==false))&&<StudentDesk barRef={setShortcutBar} simple={!advanced} go={tab=>{navigate(tab);if(tab==="courses")document.querySelector(".study-shortcuts")?.nextElementSibling?.scrollIntoView()}} key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
               subjects={state.subjects} materials={library} notices={activeAnnouncements} settings={state.settings}
               onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
               onStudy={(stage,id)=>{if(!advanced)toggle();setStudyTarget({id,stage});setActiveTab('study')}}
@@ -1140,7 +1144,7 @@ export function App() {
               }}>{lang === 'ar' ? 'كمّل من وين وقفت' : 'Continue reading'}</button>
             </div>}
             {activeTab === 'courses' && (
-              <CoursesView
+              <CoursesView shortcutBar={shortcutBar}
                 lang={lang}
                 settings={state.settings}
                 subjects={state.subjects}

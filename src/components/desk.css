@@ -44,3 +44,13 @@
 .plan-panel{background:linear-gradient(125deg,#5684fc10,#23be9010);border-radius:16px;padding:12px}.plan-panel summary,.desk summary{cursor:pointer}.plan-panel .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}.desk-summary textarea{display:block;width:100%;resize:vertical}.desk-summary label{min-width:0}.desk progress{accent-color:#4274d8}
 
 .desk label input[type=checkbox]{width:auto!important}.desk .desk-summary textarea.input{width:100%}.desk .desk-body>div:first-child{background:var(--surface);padding-block:5px}.desk>header{z-index:3}.desk>header .desk-line{margin:0}.desk>header strong{font-size:.92rem}.desk .desk-body>div:first-child .btn{flex:1;font-size:.84rem}.study-shortcuts .btn{flex:1 1 auto;justify-content:center}.desk-summary progress{max-width:100%}@media(max-width:540px){.desk .desk-body>div:first-child,.study-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:5px}.study-shortcuts .btn:last-child{grid-column:1/-1}.desk .desk-body{padding-inline:10px}.desk .desk-body>div:first-child .btn{padding:6px 4px}}
+
+.desk-line.study-shortcuts {
+  display:flex; flex-wrap:nowrap; gap:.35rem; overflow-x:auto;
+  max-width:100%; min-width:0; padding-block:3px;
+}
+.desk-line.study-shortcuts .btn,.btn.copyTrigger{
+  width:fit-content; flex:0 0 auto; white-space:nowrap;
+  min-width:0; padding:.32rem .55rem; gap:.3rem;
+}
+.copyTrigger[aria-expanded=true]{color:var(--primary);border-color:var(--primary)}

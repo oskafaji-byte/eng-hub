@@ -1,6 +1,6 @@
 import {periodKey} from '../lib/period'
 import {CatchUp,Commute} from './StudyCompanion'
-import {soundsEnabled,tone} from '../lib/studySound'
+import {tone} from '../lib/studySound'
 import {dayPlan,readiness} from '../lib/dayPlan'
 import {Clips} from './Clips'
 import { karbalaZone, karbalaDay as day } from '../lib/karbalaTime';
@@ -21,20 +21,12 @@ import {PageGuide} from './PageGuide';
 import './desk.css';
 
 
-type Props={simple?:boolean;go?:(tab:"courses"|"announcements")=>void;visible:boolean;lang:Lang;user:UserProfile;subjects:Subject[];materials:Material[];notices:Announcement[];settings:PlatformSettings;
+type Props={barRef?:(node:HTMLDivElement|null)=>void;simple?:boolean;go?:(tab:"courses"|"announcements")=>void;visible:boolean;lang:Lang;user:UserProfile;subjects:Subject[];materials:Material[];notices:Announcement[];settings:PlatformSettings;
   onOpen:(id:string,page?:number)=>void; onStudy:(stage:number,id:string)=>void;onSaved:(id:string)=>void};
 type Tab='day'|'library'|'review'|'tools';
 export function StudentDesk(props:Props){
   const {lang,user,visible}=props;
   const t=(a:string,b:string)=>lang==='ar'?a:b;
-  const [audio,setAudio]=useState(soundsEnabled)
-  const [audioError,setAudioError]=useState(false)
-  const soundSwitch=<button className="btn" aria-pressed={audio} onClick={()=>{
-    try{
-      localStorage.setItem('enghub-study-tones',audio?'no':'yes')
-      setAudio(!audio);setAudioError(false);tone('finish')
-    }catch{setAudioError(true)}
-  }}>{audioError?t('تعذّر حفظ الصوت','Audio preference failed'):audio?t('كتم الصوت','Mute'):t('تشغيل الصوت','Enable sound')}</button>
   const dialog=useRef<HTMLDialogElement>(null);
   const [tab,setTab]=useState<Tab>('day');
   const [active,setActive]=useState(false);
@@ -52,15 +44,15 @@ export function StudentDesk(props:Props){
     return ()=>window.removeEventListener('keydown',shortcut);
   },[]);
   return <>
-    {visible&&props.simple?<div className="desk-line study-shortcuts"><button className="btn" onClick={()=>props.go?.("courses")}>{t("محاضراتي","Lectures")}</button><button className="btn btn-primary" onClick={()=>show("day")}>{tabs.day}</button><button className="btn" onClick={()=>show("review")}>{t("امتحاناتي","Exams")}</button><button className="btn" onClick={()=>props.go?.("announcements")}>{t("تبليغاتي","Notices")}</button><PageGuide openTab={show} page="desk" lang={lang} iconOnly={false} buttonLabel={t("ساعدني يا سَنَد","Help me, Sanad")}/></div>:visible&&<div className="desk-line study-shortcuts">
+    {visible&&props.simple?<div ref={props.barRef} className="desk-line study-shortcuts"><button className="btn" onClick={()=>props.go?.("courses")}>{t("محاضراتي","Lectures")}</button><button className="btn btn-primary" onClick={()=>show("day")}>{tabs.day}</button><button className="btn" onClick={()=>show("review")}>{t("امتحاناتي","Exams")}</button><button className="btn" onClick={()=>props.go?.("announcements")}>{t("تبليغاتي","Notices")}</button><PageGuide openTab={show} page="desk" lang={lang} iconOnly={false} buttonLabel={t("ساعدني يا سَنَد","Help me, Sanad")}/></div>:visible&&<div ref={props.barRef} className="desk-line study-shortcuts">
       <button className="btn btn-primary" onClick={()=>show('day')}><CalendarDays size={16}/>{tabs.day}</button>
       <button className="btn" onClick={()=>show('library')}><Search size={16}/>{tabs.library}</button>
       <button className="btn" onClick={()=>show('review')}>{tabs.review}</button>
       <button className="btn" onClick={()=>show('tools')}><Calculator size={16}/>{tabs.tools}</button>
-      {soundSwitch}
+
     </div>}
     <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={e=>{if(e.target===e.currentTarget&&!e.currentTarget.open)setActive(false)}}>
-      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line">{soundSwitch}<PageGuide openTab={show} page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
+      <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line"><PageGuide openTab={show} page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
         <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
         <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
