@@ -1,3 +1,4 @@
+import {reactSanad} from './SanadCompanion'
 import {scopeName} from '../lib/period'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Bookmark, BookOpen, Check, ChevronDown, FileQuestion, ImagePlus, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
@@ -208,7 +209,7 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
   function recordChoice(value: number | null) {
     setChoice(value);
     saveStudyData(`${key}:choice`, { value });
-    if (value !== null && answerKey !== null) onAnswer(value !== answerKey);
+    if (value !== null && answerKey !== null) {onAnswer(value !== answerKey);reactSanad(value===answerKey?'win':'retry')}
   }
 
   function updateGeneratedChoices(value: StudyGeneratedChoices | null) {

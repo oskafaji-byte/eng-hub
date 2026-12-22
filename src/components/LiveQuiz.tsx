@@ -1,3 +1,4 @@
+import {reactSanad} from './SanadCompanion'
 import {scopeName,periodKey} from '../lib/period'
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -76,7 +77,10 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
         return;
       }
       const next = data as Round;
-      if (next.ended && !round?.ended) tone('finish');
+      if (next.ended && !round?.ended) {
+ tone('finish')
+ if(!next.host&&next.answer!==null&&next.solution!==null)reactSanad(next.answer===next.solution?'win':'retry')
+}
       else if (!round || action === 'vote') tone();
       setRound(next);
       setCode(next.code);

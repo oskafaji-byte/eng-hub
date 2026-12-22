@@ -1,3 +1,4 @@
+import {Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
 import { SoundButton } from './components/SoundButton'
 import {useMobileBack} from './lib/useMobileBack'
 import {periodKey,period,clearPeriod} from './lib/period'
@@ -166,6 +167,7 @@ export function App() {
     };
   }, [sidebarOpen]);
 
+  const companion=useCompanion(state.currentUser?.id)
   const [copyPanel,setCopyPanel]=useState<HTMLDivElement|null>(null)
   const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
   const [activeTab, setActiveTab] = useState<Tab>(() => {
@@ -892,7 +894,7 @@ export function App() {
             </button>
             {presenceLabel}
             {modeButton}
-            <SoundButton lang={lang}/>
+            <SoundButton lang={lang}/><CompanionSwitch lang={lang} {...companion}/>
             <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
             <PageGuide lang={lang} page="program" iconOnly />
             <button
@@ -966,7 +968,7 @@ export function App() {
 
             <div className="topbar-actions">
               <div className="app-desktop-guide">{modeButton}</div>
-              <div className="app-desktop-guide"><SoundButton lang={lang}/></div>
+              <div className="app-desktop-guide"><SoundButton lang={lang}/></div><div className="app-desktop-guide"><CompanionSwitch lang={lang} {...companion}/></div>
               <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
               <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
@@ -1416,6 +1418,7 @@ export function App() {
             )}
           </div>
         </main>
+        {companion.enabled&&!openMaterialId&&!temporaryPassword&&activeTab!=="admin"&&<Companion key={currentUser.id} lang={lang} tab={activeTab}/>}
       </div>
 
       {/* Mobile Bottom Navigation */}

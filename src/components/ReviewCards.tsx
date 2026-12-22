@@ -1,3 +1,4 @@
+import {reactSanad} from './SanadCompanion'
 import {tone} from '../lib/studySound'
 import { karbalaZone } from '../lib/karbalaTime';
 import {useState} from 'react';
@@ -17,7 +18,7 @@ export function ReviewCards({guides,base,lang,mistakes=[]}:{mistakes?:string[];g
   const g=due.find(c=>mistakes.includes(c.id))??due[0];
   if(!cards.length)return null;
   function rate(ok:boolean){
-    tone(ok?'finish':'alert')
+    tone(ok?'finish':'alert');reactSanad(ok?'great':'again')
     const level=ok?Math.min(5,(history[key(g)]?.level||0)+1):0;
     const next={...history,[key(g)]:{level,due:Date.now()+[10/1440,1,3,7,14,30][level]*86400000}};
     setHistory(next);setFailed(!saveStudyData(base,next));setReveal(false);

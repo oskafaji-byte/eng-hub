@@ -1,9 +1,12 @@
+import {reactSanad} from './SanadCompanion'
 import { useEffect, useId, useRef, useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+id:'sanad-companion-v1',date:'2026-12-22',features:[{ar:['سَنَد التفاعلي','اضغط شخصية سَنَد بجانب النوتة في الشريط الرئيسي لتفعيلها أو إخفائها. يتفاعل مع التمارين والإنجازات بعبارات عراقية ويبتعد عن مساحة القراءة.'],en:['Sanad companion','Toggle the character beside the music note on the main bar. Sanad reacts to practice and achievements, leaving reading space clear.']},{ar:['بطاقة النسخ','افتح المادة واضغط نسخ. تظهر الخيارات أسفل الاختصارات مباشرة.'],en:['Copy panel','Open a subject and choose Copy. The panel opens directly below the shortcuts.']}]
+},{
 id:'sound-note-v1',date:'2026-12-22',features:[{ar:['نوتة الصوت','من الشريط الرئيسي اضغط النوتة لتشغيل أو كتم النغمات وشرح سَنَد. تبقى إعدادات جرس الدردشة مستقلة.'],en:['Sound control','Use the music note on the main bar to toggle tones and guide narration. Chat notifications stay separate.']}]
 },{
 id:'topic-source-v1',date:'2026-12-22',features:[{ar:['تحديد المحاضرات','بنسخ المادة اختار محاضرات محددة وحدد من الشبكة. العدد يظهر بزر النسخ.'],en:['Lecture selection','Choose Selected lectures when copying a course. Select from the grid and check the count on the copy button.']},{ar:['مرفق عند إنشاء النقاش','من المناقشات الدراسية ← نقاش جديد، اختار المادة ثم مرفق اختياري لربط محاضرة أو ملف أو رابط بأول مشاركة.'],en:['Discussion attachment','Under Study discussions → New discussion choose a subject and optional lecture, file or link for the first post.']}]
@@ -340,6 +343,7 @@ export function ReleaseNotes({ viewer, lang, mobile = false }: { viewer: string;
     <button type="button" className={mobile ? 'btn btn-icon release-trigger' : 'btn release-trigger release-trigger--desktop'}
       title={title} aria-label={unread ? (lang === 'ar' ? 'ما الجديد؟ توجد ميزات جديدة' : 'What’s new? New features available') : title}
       onClick={() => {
+        reactSanad('news')
         dialog.current?.showModal();
         setUnread(false);
         try {

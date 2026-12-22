@@ -1,3 +1,4 @@
+import {reactSanad} from './SanadCompanion'
 import {periodKey} from '../lib/period'
 import {CatchUp,Commute} from './StudyCompanion'
 import {tone} from '../lib/studySound'
@@ -84,7 +85,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
     const next={...done}
     if(complete(m))delete next[m.id]
     else next[m.id]={url:m.fileUrl,time:Date.now()}
-    praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
+    if(!complete(m))reactSanad('done');praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
   }
   const [sanad,level]=useState(()=>readStudyData<string>(base+'sanad','normal'))
   const [praise,praiseFor]=useState('')

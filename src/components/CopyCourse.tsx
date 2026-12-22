@@ -1,3 +1,4 @@
+import { reactSanad } from './SanadCompanion';
 import { createPortal } from 'react-dom';
 import './copyCourse.css';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ export function CopyCourse({
   materials,
   lang,
 }: {
-  panel?: HTMLDivElement|null;
+  panel?: HTMLDivElement | null;
   bar?: HTMLDivElement | null;
   user: UserProfile;
   subject: Subject;
@@ -60,6 +61,7 @@ export function CopyCourse({
         );
         return;
       }
+      if (data.created || data.copied) reactSanad('copy');
       say(
         [
           data.created ? t('أُنشئت المادة', 'Course created') : t('المادة موجودة', 'Existing course'),
@@ -76,58 +78,63 @@ export function CopyCourse({
       {title}
     </button>
   );
-  const content=open && (
-        <div className="card courseCopyPanel" style={{ padding: '.6rem' }}>
-          <p>
-            {t(
-              'تبقى المادة الأصلية. تنسخ لنفس المرحلة والفصل بنفس روابط الملفات، بدون المناقشات. اختار المحتوى واضغط نسخ.',
-              'The original stays. Copy to the same stage and semester using existing file links, excluding discussions. Choose content and press Copy.',
-            )}
-          </p>
-          <select
-            disabled={busy}
-            value={mode}
-            onChange={(e) => {
-              choose(e.target.value);
-              say('');
-            }}
-            className="input"
-          >
-            <option value="all">
-              {t('المادة وكل المحاضرات', 'Course and all lectures')} ({items.length})
-            </option>
-            <option value="some">{t('محاضرات محددة', 'Selected lectures')}</option>
-            <option value="none">{t('المادة فقط', 'Course only')}</option>
-          </select>
-          {mode === 'some' && (
-            <div className="copyLectureGrid">
-              {items.map((m) => (
-                <label key={m.id} title={m.title}>
-                  <input
-                    type="checkbox"
-                    disabled={busy}
-                    checked={selected.includes(m.id)}
-                    onChange={(e) => {
-                      pick(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id));
-                      say('');
-                    }}
-                  />{' '}
-                  <bdi>{m.title}</bdi>
-                </label>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy || (mode === 'some' && !selected.length)}
-            onClick={copy}
-          >
-            {busy ? '…' : title}
-            {mode === 'some' && ' (' + selected.length + '/' + items.length + ')'}
-          </button>
-          <p role="status">{note}</p>
+  const content = open && (
+    <div className="card courseCopyPanel" style={{ padding: '.6rem' }}>
+      <p>
+        {t(
+          'تبقى المادة الأصلية. تنسخ لنفس المرحلة والفصل بنفس روابط الملفات، بدون المناقشات. اختار المحتوى واضغط نسخ.',
+          'The original stays. Copy to the same stage and semester using existing file links, excluding discussions. Choose content and press Copy.',
+        )}
+      </p>
+      <select
+        disabled={busy}
+        value={mode}
+        onChange={(e) => {
+          choose(e.target.value);
+          say('');
+        }}
+        className="input"
+      >
+        <option value="all">
+          {t('المادة وكل المحاضرات', 'Course and all lectures')} ({items.length})
+        </option>
+        <option value="some">{t('محاضرات محددة', 'Selected lectures')}</option>
+        <option value="none">{t('المادة فقط', 'Course only')}</option>
+      </select>
+      {mode === 'some' && (
+        <div className="copyLectureGrid">
+          {items.map((m) => (
+            <label key={m.id} title={m.title}>
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={selected.includes(m.id)}
+                onChange={(e) => {
+                  pick(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id));
+                  say('');
+                }}
+              />{' '}
+              <bdi>{m.title}</bdi>
+            </label>
+          ))}
         </div>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={busy || (mode === 'some' && !selected.length)}
+        onClick={copy}
+      >
+        {busy ? '…' : title}
+        {mode === 'some' && ' (' + selected.length + '/' + items.length + ')'}
+      </button>
+      <p role="status">{note}</p>
+    </div>
   );
-  return <>{bar?createPortal(button,bar):button}{panel&&bar?createPortal(content,panel):content}</>;
+  return (
+    <>
+      {bar ? createPortal(button, bar) : button}
+      {panel && bar ? createPortal(content, panel) : content}
+    </>
+  );
 }

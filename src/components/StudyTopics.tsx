@@ -1,3 +1,4 @@
+import {reactSanad} from './SanadCompanion'
 import { useState, useEffect, useRef } from 'react';
 import { Pin, MessagesSquare, Paperclip } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -227,7 +228,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
       } else if (op === 'image') show((p) => ({ ...p, [String(args.id)]: result }));
       else {
         if (op === 'post') {
-          el?.reset();
+          reactSanad('share');el?.reset();
           quote(undefined);
           page(0);
         }

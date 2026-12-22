@@ -1,0 +1,187 @@
+.topbar .sanadSwitch {
+  padding: 1px;
+  flex: none;
+}
+.sanadSwitch svg {
+  width: 28px;
+  height: 31px;
+}
+.sanadSwitch[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  border-color: var(--primary);
+}
+.sanadBuddy,
+.sanadBuddy * {
+  pointer-events: none !important;
+  user-select: none;
+}
+.sanadBuddy {
+  position: fixed;
+  z-index: 24;
+  width: 72px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  animation: sanadIn 0.38s ease-out;
+  isolation: isolate;
+}
+.sanadBuddy > .sanadFigure {
+  width: 64px;
+  height: 74px;
+  filter: drop-shadow(0 3px 3px #24366925);
+  overflow: visible;
+}
+.sanadLine {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 156px;
+  border-radius: 14px;
+  padding: 8px 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #182452);
+  border: 1px solid #8986ef70;
+  box-shadow: 0 4px 14px #25276c14;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-align: center;
+  max-height: 86px;
+  overflow: hidden;
+}
+.sanadLine.left {
+  right: calc(100% + 3px);
+}
+.sanadLine.right {
+  left: calc(100% + 3px);
+}
+.sanadHappy,
+.sanadYawn {
+  display: none;
+}
+.sanadBuddy .sanadFloat {
+  animation: sanadHover 3.8s ease-in-out infinite;
+}
+.sanadBuddy .sanadEyes {
+  transform-origin: 64px 57px;
+  animation: sanadBlink 4.7s ease-in-out infinite;
+}
+.sanadBuddy .sanadHead {
+  transform-origin: 64px 86px;
+  animation: sanadNod 0.55s ease-in-out;
+}
+.sanadHand {
+  transform-origin: 40px 92px;
+}
+.sanadBuddy:is([data-action='welcome'], [data-action='back']) .sanadHand.right {
+  animation: sanadWave 0.65s ease-in-out 3 alternate;
+}
+.sanadBuddy:is(
+    [data-action='win'],
+    [data-action='great'],
+    [data-action='done'],
+    [data-action='copy'],
+    [data-action='share']
+  )
+  .sanadEyes {
+  display: none;
+}
+.sanadBuddy:is(
+    [data-action='win'],
+    [data-action='great'],
+    [data-action='done'],
+    [data-action='copy'],
+    [data-action='share']
+  )
+  .sanadHappy {
+  display: block;
+}
+.sanadBuddy:is(
+    [data-action='win'],
+    [data-action='great'],
+    [data-action='done'],
+    [data-action='copy'],
+    [data-action='share']
+  )
+  .sanadHand {
+  transform: rotate(97deg);
+  animation: sanadWave 0.42s ease-in-out 4 alternate;
+}
+.sanadBuddy:is([data-action='win'], [data-action='great']) .sanadFloat {
+  animation: sanadHop 0.6s ease-in-out 3;
+}
+.sanadBuddy:is([data-action='retry'], [data-action='again']) .sanadHead {
+  transform: rotate(-9deg);
+}
+.sanadBuddy[data-action='idle'] .sanadHead {
+  transform: rotate(9deg);
+}
+.sanadBuddy[data-action='idle'] .sanadEyes {
+  animation: none;
+  transform: scaleY(0.12);
+}
+.sanadBuddy[data-action='idle'] .sanadSmile {
+  display: none;
+}
+.sanadBuddy[data-action='idle'] .sanadYawn {
+  display: block;
+}
+@keyframes sanadHover {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes sanadBlink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.06);
+  }
+}
+@keyframes sanadIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.85);
+  }
+}
+@keyframes sanadWave {
+  from {
+    transform: rotate(75deg);
+  }
+  to {
+    transform: rotate(124deg);
+  }
+}
+@keyframes sanadNod {
+  50% {
+    transform: rotate(8deg) translateY(3px);
+  }
+}
+@keyframes sanadHop {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sanadBuddy,
+  .sanadBuddy * {
+    animation: none !important;
+  }
+}
+@media (max-width: 390px) {
+  .topbar-mobile-controls .btn-icon {
+    min-width: 29px;
+    width: 29px;
+  }
+  .topbar-mobile-controls .display-mode {
+    padding-inline: 4px;
+  }
+}
+
+.sanadSwitch:is([data-action=win],[data-action=great],[data-action=done],[data-action=share],[data-action=copy]) .sanadEyes{display:none}
+.sanadSwitch:is([data-action=win],[data-action=great],[data-action=done],[data-action=share],[data-action=copy]) .sanadHappy{display:block}
+@media(prefers-reduced-motion:no-preference){.sanadSwitch[data-action] .sanadHead{transform-origin:64px 86px;animation:sanadNod .55s ease-in-out}}
+@media(max-width:420px){.topbar-mobile-controls{max-width:100%;overflow-x:auto;gap:2px}.topbar-mobile-controls>.btn{flex-shrink:0}}
