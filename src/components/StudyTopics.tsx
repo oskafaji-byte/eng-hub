@@ -27,6 +27,8 @@ type Post = {
   parent: string | null;
   featured: boolean;
   image: boolean;
+  file_name: string | null;
+  file_size: number | null;
   material: string | null;
 };
 type Result = { admin: boolean; rooms?: Room[]; room?: Room; posts?: Post[]; write?: boolean; kb?: number };
@@ -116,17 +118,84 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
     warn('');
   }
   const length = duration === 'custom' ? custom : Number(duration) || null;
+  async function transfer(file: File | null, args: Record<string, unknown>, post?: Post) {
+    if (!supabase) throw Error();
+    const form = new FormData();
+    form.set('stage', String(stage));
+    form.set('room', id);
+    form.set('period', period);
+    if (!viewer.cloudAccount) form.set('device', viewer.id);
+    if (post) form.set('download', post.id);
+    if (file) form.set('file', file);
+    for (const key of ['body', 'kind', 'material', 'parent']) if (args[key]) form.set(key, String(args[key]));
+    const headers = new Headers({ apikey: import.meta.env.VITE_SUPABASE_ANON_KEY });
+    if (viewer.cloudAccount) {
+      const token = (await supabase.auth.getSession()).data.session?.access_token;
+      if (!token) throw Error();
+      headers.set('Authorization', 'Bearer ' + token);
+    }
+    const res = await fetch('/topic-file', { method: 'POST', headers, body: form });
+    if (!res.ok) throw Error((await res.json()).error);
+    if (post) {
+      if (!res.headers.get('Content-Type')?.startsWith('application/octet-stream')) throw Error();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = post.file_name || 'attachment';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } else if (!(await res.json()).success) throw Error();
+  }
   async function act(op: string, args: Record<string, unknown> = {}, el?: HTMLFormElement) {
     if (busy) return;
     wait(true);
     warn('');
     try {
+      if (op === 'download') {
+        await transfer(null, {}, args.post as Post);
+        return;
+      }
+      const original = el && new FormData(el).get('original');
+      const upload = original instanceof File && original.name ? original : null;
+      if (upload && (!upload.size || upload.size > 20971520)) {
+        warn(t('اختار ملف غير فارغ لحد ٢٠ ميغابايت', 'Select a nonempty file up to 20 MB'));
+        return;
+      }
       if (el && op === 'post') {
         const file = new FormData(el).get('image');
+        if (upload && file instanceof File && file.size) {
+          warn(t('اختار صورة أو ملف واحد لكل مشاركة', 'Choose either an image or one file per post'));
+          return;
+        }
+        if (!String(args.body || '').trim())
+          args.body =
+            upload?.name ||
+            (file instanceof File ? file.name : '') ||
+            (args.material ? t('محاضرة مرفقة', 'Linked lecture') : '');
+        const link = String(new FormData(el).get('link') || '').trim();
+        if (link) {
+          if (
+            !URL.canParse(link) ||
+            new URL(link).protocol !== 'https:' ||
+            new URL(link).username ||
+            new URL(link).password
+          ) {
+            warn(t('استخدم رابط HTTPS صالح', 'Enter a valid HTTPS link'));
+            return;
+          }
+          args.body = [args.body, link].filter(Boolean).join('\n');
+          if (String(args.body).length > 3000) {
+            warn(t('قصّر النص أو الرابط', 'Shorten text or link'));
+            return;
+          }
+        }
+        if (!String(args.body).trim()) {
+          warn(t('اكتب نص أو اختار ملف', 'Write a message or choose a file'));
+          return;
+        }
         if (file instanceof File && file.size)
           args.image = (await prepareQuestionImage(file, (data?.kb || 0) * 1024)).split(',')[1];
       }
-      const result = await rpc(op, args);
+      const result = upload ? await transfer(upload, args) : await rpc(op, args);
       if (op === 'create') {
         tab(false);
         filter('');
@@ -142,7 +211,13 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
         refresh((n) => n + 1);
       }
     } catch (e) {
-      warn(discussionError(e, lang));
+      warn(
+        e instanceof Error && e.message === 'storage_full'
+          ? t('المساحة المتاحة ما تكفي', 'Storage full')
+          : e instanceof Error && e.message === 'filename'
+            ? t('قصّر اسم الملف', 'Shorten the file name')
+            : discussionError(e, lang),
+      );
     } finally {
       wait(false);
     }
@@ -208,8 +283,8 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
         >
           <p>
             {t(
-              'افتح المادة من المثبّتة، واختار سؤال أو ملخص أو ملاحظة. اكتب النص وأرفق صورة أو ملف من محاضرات المادة. للجواب اضغط رد. المشاركات المميزة تظهر أولاً.',
-              'Choose a pinned topic. Write a question, summary or note, optionally attach an image or course file. Choose Reply to answer. Featured posts come first.',
+              'افتح المادة من المثبّتة، واختار سؤال أو ملخص أو ملاحظة. اختار صورة للمعاينة أو «ملف من الجهاز» لأي صيغة لحد ٢٠ ميغابايت واضغط إرسال. الصق رابط HTTPS أو اختار «ملف المادة · ربط محاضرة» بدون رفع جديد، حتى بدون كتابة نص. نزّل الملفات من مصادر تثق بيها فقط. للجواب اضغط رد. المشاركات المميزة تظهر أولاً.',
+              'Choose a pinned topic. Choose Image for a preview or Device file for any format up to 20 MB, then Send. Paste an HTTPS link or select Course file · Link lecture without uploading again. Text is optional. Download only from trusted sources. Choose Reply to answer. Featured posts come first.',
             )}
           </p>
           {data?.admin && (
@@ -383,12 +458,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
                   ))}
                 </select>
               )}
-              <textarea
-                required
-                name="body"
-                maxLength={3000}
-                placeholder={t('اكتب مشاركتك هنا…', 'Write a post…')}
-              />
+              <textarea name="body" maxLength={3000} placeholder={t('اكتب مشاركتك هنا…', 'Write a post…')} />
               <div className="topicRow">
                 {!!data.kb && (
                   <label className="btn">
@@ -397,9 +467,22 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
                     <input type="file" accept="image/*" name="image" />
                   </label>
                 )}
+                {!!data.kb && (
+                  <label className="btn">
+                    <Paperclip size={15} />
+                    {t('ملف من الجهاز', 'Device file')} · 20 MB
+                    <input type="file" name="original" />
+                  </label>
+                )}
+                <input
+                  type="url"
+                  name="link"
+                  placeholder={t('رابط خارجي https://', 'External link https://')}
+                  maxLength={2048}
+                />
                 {!!materialList.length && (
                   <select name="material">
-                    <option value="">{t('ملف المادة', 'Course file')}</option>
+                    <option value="">{t('ملف المادة · ربط محاضرة', 'Course file · Link lecture')}</option>
                     {materialList.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.title}
@@ -428,8 +511,28 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
                 </blockquote>
               )}
               <div style={{ whiteSpace: 'pre-wrap' }} dir="auto">
-                {p.body}
+                {p.body.split(/(https:\/\/[^\s]+)/gi).map((v, i) =>
+                  i % 2 && URL.canParse(v) && !new URL(v).username && !new URL(v).password ? (
+                    <a key={i} href={v} target="_blank" rel="noopener noreferrer nofollow" dir="ltr">
+                      {v}
+                    </a>
+                  ) : (
+                    v
+                  ),
+                )}
               </div>
+              {p.file_name && (
+                <button
+                  className="btn"
+                  style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+                  disabled={busy}
+                  onClick={() => act('download', { post: p })}
+                >
+                  <Paperclip size={15} />
+                  {t('تنزيل', 'Download')} <bdi>{p.file_name}</bdi> · {Math.ceil((p.file_size || 0) / 1024)}{' '}
+                  KB
+                </button>
+              )}
               {p.image &&
                 (pictures[p.id] ? (
                   <img alt={t('صورة مرفقة', 'Attachment')} src={'data:image/jpeg;base64,' + pictures[p.id]} />

@@ -1,3 +1,4 @@
+import {CopyCourse} from './CopyCourse'
 import { PageGuide } from './PageGuide';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -866,6 +867,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           )}
         </div>
 
+        {!onlyOffline&&<CopyCourse key={selectedSubject.id} user={currentUser} subject={selectedSubject} materials={materials} lang={lang}/>}
         {canUpload && showUpload && renderUploadForm(selectedSubject.id)}
         {materialDeleteError && <div className="card" role="alert">{materialDeleteError}</div>}
 

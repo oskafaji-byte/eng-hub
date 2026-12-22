@@ -214,3 +214,17 @@
   .discussion-item { align-items: start; flex-direction: column; gap: .4rem; }
   .discussion-message-meta time { margin-inline-start: 0; }
 }
+
+.discussion-tools.chat-quick { flex-wrap:nowrap; min-width:0; overflow-x:auto; gap:.3rem; padding-block:.2rem }
+.chat-quick .btn { white-space:nowrap; flex:none; padding-inline:.45rem }
+@media(max-width:520px){
+  .chat-quick .btn { font-size:.76rem; padding-inline:.28rem }
+  .discussion-tools.chat-quick { gap:.16rem }
+}
+
+.chat-quick:dir(rtl) > .btn-icon { order: -1; }
+.chat-quick:dir(ltr) > .btn-icon { order: 1; }
+@media(max-width:420px){
+ .chat-quick .btn {font-size:.72rem; padding-inline:.2rem; min-inline-size:0}
+ .chat-quick button[aria-expanded] {font-size:0; gap:0}
+}

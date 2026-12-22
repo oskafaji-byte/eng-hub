@@ -498,6 +498,11 @@ export async function cloudUpdateMaterial(
 
 export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: Lang = 'ar'): Promise<boolean> {
   if (!supabase) return true;
+  if (fileUrl) {
+    const shared = await supabase.rpc(scopeName('enghub_shared_file'),{item:id,url:fileUrl});
+    if(shared.error || typeof shared.data!=='boolean')throw shared.error || Error('File check failed');
+    if(shared.data)fileUrl=undefined;
+  }
   const directKey = fileUrl && URL.canParse(fileUrl, window.location.origin)
     ? new URL(fileUrl, window.location.origin).pathname.split('/').pop()
     : undefined;

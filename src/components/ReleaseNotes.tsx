@@ -4,6 +4,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'topic-files-v1',date:'2026-12-22',features:[{ar:['النسخ بين الدراستين','افتح المادة من المحاضرات والمواد ثم نسخ للصباحي أو للمسائي. للأدمن والأستاذ والممثل ضمن مرحلته. يبقى الأصل بلا إعادة رفع.'],en:['Copy across periods','In Lectures and materials open a subject, then Copy to morning or evening. Admins and stage staff can reuse files without removing the originals.']},{ar:['روابط المناقشات','بالدردشة العامة اختار المناقشات الدراسية. الصق رابط HTTPS أو اربط محاضرة من ملف المادة.'],en:['Discussion links','In Program chat → Study discussions paste an HTTPS link or link a lecture from Course file.']},{ar:['مرفقات المناقشات','من الدردشة العامة ← المناقشات الدراسية افتح نقاش واختار «ملف من الجهاز» لإرسال ملف بأي صيغة لحد ٢٠ ميغابايت.'],en:['Discussion files','In Program chat → Study discussions open a topic and select Device file to send any file up to 20 MB.']}]
+},{
  id:'subject-rooms-v1',date:'2026-12-21',
  features:[{ar:['المناقشات الدراسية','من الدردشة العامة افتح المناقشات الدراسية، اختار المادة واسأل أو شارك ملخّص. تلقى النقاشات المنتهية بالأرشيف، والتدريب بعلامة الاستفهام بجانب المرحلة.'],en:['Study discussions','In Program chat open Study discussions, select a subject and ask or share a summary. Find expired topics in the archive and training beside the stage.']}]
 },{

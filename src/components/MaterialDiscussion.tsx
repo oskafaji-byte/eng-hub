@@ -276,14 +276,14 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
       {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
     </button>}
     {open && <div className="discussion-content">
-      <div className="discussion-tools">
+      <div className={channel&&!selected?"discussion-tools chat-quick":"discussion-tools"}>
       {!channel && <GuideDialog topic="discussion" lang={lang} title={label("دليل نقاش المحاضرة", "Lecture discussion guide")}>
         <p>{label('عندي نفس السؤال يضيف ❓ وجواب مفيد يضيف ✅. اضغط مجدداً لإلغاء تفاعلك.','Same question adds ❓ and Helpful answer adds ✅. Press again to undo.')}</p>
         <p>{label('اسأل عن فكرة أو صفحة في هذه المحاضرة. اختر «ردّ على هذه الرسالة» للاقتباس، أو الابتسامة للتفاعل، أو «تعديل الرد» لتصحيح ردّك. تقدر تبلغ عن الإساءة أو تكتم تنبيه المحاضرة.', 'Ask about a concept or page in this lecture. Use “Reply to this message” to quote it, the smile button to react, or “Edit reply” to correct your own response. You can report abuse or mute lecture alerts.')}</p>
       </GuideDialog>}
         {selected ? <button className="btn" type="button" disabled={busy} onClick={() => choose(null)}>
           {channel ? label('الرجوع للدردشة', 'Back to chat') : label('كل الأسئلة', 'All questions')}</button>
-          : channel ? <button className="btn" type="button" aria-expanded={searchOpen} onClick={() => {
+          : channel ? <button className="btn" type="button" aria-label={label('بحث','Search')} aria-expanded={searchOpen} onClick={() => {
             setSearchOpen(!searchOpen);
             if (searchOpen) { setQuery(''); setOffset(0); followLatest.current = true; }
           }}><Search size={16} />{label('بحث', 'Search')}</button>
@@ -298,12 +298,12 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
             setMutedAlerts(!mutedAlerts);
             saveDiscussionPreference(`${deviceKey}:mute`, mutedAlerts ? '0' : '1');
           }}>{mutedAlerts ? <BellOff size={17} /> : <Bell size={17} />}</button>}
-      </div>
-      {showTopics&&channel&&!selected&&<div className="desk-line">
-        {topics.map(([tag,ar,en])=><button className="btn" type="button" key={tag} aria-pressed={query===tag}
+      {showTopics&&channel&&!selected&&<>
+        {topics.map(([tag,ar,en],index)=><button title={label(ar,en)} className="btn" type="button" key={tag} aria-pressed={query===tag}
           onClick={()=>{setSearchOpen(query!==tag);setOffset(0);setQuery(query===tag?'':tag)}}>
-          {query===tag?'✓ ':''}{label(ar,en)}</button>)}
-      </div>}
+          {label(['الأسئلة','المكتبة','مقترحات','مجموعات'][index],['Questions','Library','Ideas','Groups'][index])}</button>)}
+      </>}
+      </div>
       {channel && !selected && searchOpen && <label className="discussion-search discussion-channel-search"><Search size={17} />
         <input type="search" value={query} aria-label={label('ابحث في رسائل القناة', 'Search channel messages')}
           placeholder={label('ابحث في الرسائل', 'Search messages')} maxLength={130} autoFocus

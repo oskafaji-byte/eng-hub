@@ -74,7 +74,7 @@ function Snapshot({ topic, index, en }: { topic: Topic; index: number; en: boole
     ],
     joinTalk: [
       t('الدردشة العامة','Program chat'),t('الرياضيات · المثبّتة','Math · Pinned'),t('شلون أكامل س تربيع؟','How do I integrate x squared?'),
-      '∫ x² dx',t('سؤال + صورة الحل','Question + photo'),t('زميلك يسأل عن ثابت التكامل','A classmate asks about the constant'),
+      t('أو ملف من الجهاز · ٢٠ ميغابايت','Or Device file · 20 MB'),t('سؤال + صورة الحل','Question + photo'),t('زميلك يسأل عن ثابت التكامل','A classmate asks about the constant'),
       '∫ x² dx = x³/3 + C'
     ],
     manageTalk: [
