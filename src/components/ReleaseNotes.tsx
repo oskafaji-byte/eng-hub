@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+id:'sanad-smart-v2',date:'2026-12-22',features:[{ar:['سَنَد الذكي','فعّله يم النوتة، اسحبه بإصبعك أو الماوس واضغط عليه للسؤال. جرّب «وديني للرياضيات» أو «مؤقت ربع ساعة». دگّتين على البطن للمزح. لإيقافه اختار إخفاء من المحادثة.'],en:['Smart Sanad','Enable beside the music note. Drag with touch or mouse and tap to chat. Try a course name or “timer 15”. Double tap the tummy for a joke. Choose Hide in chat to disable.']}]
+},{
 id:'sanad-companion-v1',date:'2026-12-22',features:[{ar:['سَنَد التفاعلي','اضغط شخصية سَنَد بجانب النوتة في الشريط الرئيسي لتفعيلها أو إخفائها. يتفاعل مع التمارين والإنجازات بعبارات عراقية ويبتعد عن مساحة القراءة.'],en:['Sanad companion','Toggle the character beside the music note on the main bar. Sanad reacts to practice and achievements, leaving reading space clear.']},{ar:['بطاقة النسخ','افتح المادة واضغط نسخ. تظهر الخيارات أسفل الاختصارات مباشرة.'],en:['Copy panel','Open a subject and choose Copy. The panel opens directly below the shortcuts.']}]
 },{
 id:'sound-note-v1',date:'2026-12-22',features:[{ar:['نوتة الصوت','من الشريط الرئيسي اضغط النوتة لتشغيل أو كتم النغمات وشرح سَنَد. تبقى إعدادات جرس الدردشة مستقلة.'],en:['Sound control','Use the music note on the main bar to toggle tones and guide narration. Chat notifications stay separate.']}]

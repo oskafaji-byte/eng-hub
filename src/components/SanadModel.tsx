@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react';
+import { SanadFigure } from './SanadFigure';
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+export default function SanadModel({ mood, pulse }: { mood: string; pulse: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [ready, set] = useState(false);
+  const state = useRef({ mood, pulse });
+  state.current = { mood, pulse };
+  useEffect(() => {
+    const el = canvas.current!;
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({
+        canvas: el,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      return;
+    }
+    renderer.setSize(240, 270, false);
+    const scene = new T.Scene(),
+      cam = new T.OrthographicCamera(-2.04, 2.04, 2.3, -2.3, 0.1, 30);
+    cam.position.z = 9;
+    const body = new T.Group(),
+      head = new T.Group();
+    scene.add(body);
+    body.add(head);
+    head.position.y = 0.48;
+    const shell = new T.MeshStandardMaterial({ color: 0xe7efff, roughness: 0.27, metalness: 0.22 });
+    const blue = new T.MeshStandardMaterial({ color: 0x4943e8, roughness: 0.32, metalness: 0.27 });
+    const gold = new T.MeshStandardMaterial({ color: 0xffbf30, roughness: 0.26, metalness: 0.4 });
+    const glass = new T.MeshStandardMaterial({ color: 0x08152f, roughness: 0.19, metalness: 0.32 });
+    const light = new T.MeshBasicMaterial({ color: 0x56faff });
+    const pink = new T.MeshBasicMaterial({ color: 0xff95ae });
+    const white = new T.MeshBasicMaterial({ color: 0xffffff });
+    function put(parent: T.Group, shape: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
+      const o = new T.Mesh(shape, mat);
+      parent.add(o);
+      o.position.set(x, y, z);
+      return o;
+    }
+    function ball(
+      g: T.Group,
+      m: T.Material,
+      x: number,
+      y: number,
+      z: number,
+      a: number,
+      b: number,
+      c: number,
+    ) {
+      const o = put(g, new T.SphereGeometry(1, 24, 16), m, x, y, z);
+      o.scale.set(a, b, c);
+      return o;
+    }
+    function arc(g: T.Group, m: T.Material, x: number, y: number, z: number, r: number, up: boolean) {
+      const a = put(g, new T.TorusGeometry(r, 0.04, 8, 20, Math.PI), m, x, y, z);
+      if (!up) a.rotation.z = Math.PI;
+      return a;
+    }
+    put(head, new RoundedBoxGeometry(2.65, 1.92, 1.64, 5, 0.72), shell, 0, 0, 0);
+    put(head, new RoundedBoxGeometry(2.31, 1.4, 0.82, 5, 0.4), glass, 0, -0.03, 0.54);
+    const eyes: T.Mesh[] = [],
+      joy: T.Mesh[] = [],
+      hands: T.Group[] = [];
+    for (const s of [-1, 1]) {
+      ball(head, blue, 1.31 * s, 0, 0, 0.2, 0.42, 0.41);
+      eyes.push(ball(head, light, 0.49 * s, 0.02, 0.956, 0.13, 0.26, 0.055));
+      joy.push(arc(head, light, 0.49 * s, 0.015, 0.96, 0.19, true));
+      ball(head, pink, 0.74 * s, -0.24, 0.957, 0.115, 0.05, 0.02);
+      const hand = new T.Group();
+      body.add(hand);
+      hand.position.set(0.59 * s, -0.63, 0);
+      ball(hand, blue, 0.25 * s, -0.14, 0, 0.28, 0.14, 0.14);
+      ball(hand, shell, 0.48 * s, -0.32, 0.1, 0.27, 0.41, 0.31);
+      hands.push(hand);
+    }
+    const smile = arc(head, white, 0, -0.22, 0.975, 0.15, false);
+    const mouth = ball(head, light, 0, -0.32, 0.975, 0.085, 0.13, 0.025);
+    const cap = put(head, new T.CylinderGeometry(0.86, 0.91, 0.28, 36), blue, 0, 0.91, 0);
+    cap.rotation.x = 0.12;
+    const board = put(head, new RoundedBoxGeometry(2.25, 0.12, 2.25, 2, 0.045), blue, 0, 1.08, 0);
+    board.rotation.order = 'XYZ';
+    board.rotation.x = 0.21;
+    board.rotation.y = Math.PI / 4;
+    ball(head, gold, 0, 1.17, 0, 0.12, 0.07, 0.12);
+    put(head, new T.CylinderGeometry(0.028, 0.028, 0.69, 10), gold, 1.27, 0.72, 0.28);
+    put(head, new T.CylinderGeometry(0.05, 0.115, 0.29, 12), gold, 1.27, 0.38, 0.28);
+    ball(body, blue, 0, -0.96, 0, 0.77, 0.79, 0.61);
+    ball(body, shell, 0, -0.92, 0.34, 0.57, 0.55, 0.38);
+    ball(body, light, 0, -1.7, 0, 0.31, 0.11, 0.29);
+    const star = new T.Shape();
+    for (let j = 0; j < 10; j++) {
+      const a = (j * Math.PI) / 5,
+        r = j % 2 ? 0.15 : 0.32;
+      star[j ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r);
+    }
+    star.closePath();
+    put(
+      body,
+      new T.ExtrudeGeometry(star, { depth: 0.055, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2 }),
+      gold,
+      0,
+      -1.04,
+      0.71,
+    );
+    const key = new T.DirectionalLight(0xffffff, 2.6);
+    key.position.set(-3, 5, 5);
+    const rim = new T.DirectionalLight(0x99ceff, 3.5);
+    rim.position.set(3, 2, -3);
+    scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x927fe8, 1.65));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0,
+      last = 0,
+      px = 0.12,
+      py = 0,
+      start = 0,
+      prev = -1,
+      old = '';
+    function pointer(e: PointerEvent) {
+      const r = el.getBoundingClientRect();
+      px = Math.max(-0.39, Math.min(0.39, (e.clientX - r.x - r.width / 2) / 460));
+      py = Math.max(-0.2, Math.min(0.2, (e.clientY - r.y - r.height / 2) / 650));
+    }
+    function draw(ms: number) {
+      frame = requestAnimationFrame(draw);
+      const { mood: m, pulse: p } = state.current;
+      const changed = p !== prev || m !== old;
+      if (document.hidden || el.offsetParent === null || (!changed && (ms - last < 42 || reduced.matches)))
+        return;
+      if (changed) {
+        start = ms;
+        prev = p;
+        old = m;
+      }
+      last = ms;
+      const time = reduced.matches ? 0 : ms / 1000,
+        q = reduced.matches ? 10 : (ms - start) / 1000;
+      const laugh = ['win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
+      const sleepy = m === 'idle',
+        giggle = (m === 'tickle' || m === 'belly') && q < 1.3;
+      const blink = sleepy || time % 4.3 > 4.16;
+      eyes.forEach((e) => {
+        e.visible = !laugh;
+        e.scale.y = blink ? 0.025 : 0.26;
+      });
+      joy.forEach((e) => (e.visible = laugh));
+      smile.visible = !sleepy;
+      mouth.visible = sleepy;
+      body.position.y =
+        -0.1 + 0.052 * Math.sin(time * 2) + (laugh && q < 1.4 ? 0.21 * Math.abs(Math.sin(q * 7)) : 0);
+      body.rotation.z = giggle ? Math.sin(q * 32) * 0.13 : Math.sin(time) * 0.035;
+      head.rotation.y += ((reduced.matches ? 0.12 : px) - head.rotation.y) * 0.15;
+      head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : py) - head.rotation.x) * 0.16;
+      head.rotation.z = sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
+      hands.forEach((h, i) => {
+        const s = i ? 1 : -1;
+        h.rotation.z =
+          s *
+          (giggle
+            ? -1.6
+            : laugh
+              ? 1.58 + 0.24 * Math.sin(time * 9)
+              : i && q < 1.55
+                ? 1.6 + 0.44 * Math.sin(q * 13)
+                : 0.12 * Math.sin(time * 2));
+        h.position.z = giggle ? 0.68 : 0;
+      });
+      renderer.render(scene, cam);
+    }
+    draw(performance.now());
+    set(true);
+    window.addEventListener('pointermove', pointer, { passive: true });
+    const lost = () => {
+      cancelAnimationFrame(frame);
+      set(false);
+    };
+    el.addEventListener('webglcontextlost', lost);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', pointer);
+      el.removeEventListener('webglcontextlost', lost);
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) o.geometry.dispose();
+      });
+      for (const mat of [shell, blue, gold, glass, light, pink, white]) mat.dispose();
+      renderer.dispose();
+    };
+  }, []);
+  return (
+    <>
+      <canvas ref={canvas} className="sanad3d" style={{ opacity: ready ? 1 : 0 }} aria-hidden="true" />
+      {!ready && <SanadFigure />}
+    </>
+  );
+}

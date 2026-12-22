@@ -5,7 +5,7 @@ import {readStudyData,saveStudyData} from '../lib/study'
 import {useEffect,useState} from 'react';
 import type { Lang,Material } from '../types';
 
-export function StudentTools({lang,admin,files,user}:{user:string;lang:Lang;admin:boolean;files:Material[]}) {
+export function StudentTools({request,lang,admin,files,user}:{request?:{minutes:number};user:string;lang:Lang;admin:boolean;files:Material[]}) {
   const [term,setTerm]=useState('');
   const [backlog,setBacklog]=useState(['','','']);
   const [usage,setUsage]=useState('');
@@ -32,6 +32,12 @@ export function StudentTools({lang,admin,files,user}:{user:string;lang:Lang;admi
     return ()=>clearInterval(id)
   },[start,end])
   const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+   if(!request)return
+   const ts=Date.now()
+   if(end<=ts){setStart(ts);setNow(ts);setEnd(ts+request.minutes*60000);tone()}
+   document.getElementById('focusTimer')?.scrollIntoView({block:'center'})
+  },[request])
   const seconds=Math.max(0,Math.ceil((end-now)/1000));
   const units:[string,number,number][]=[['mmHg → kPa',.133322387,0],['mV → V',.001,0],['µF → F',.000001,0],['bpm → Hz',1/60,0],['mL/min → L/h',.06,0],['km → m',1000,0],['m → ft',1/0.3048,0],['kg → lb',1/0.45359237,0],['bar → Pa',100000,0],['MPa → psi',145.037738,0],['kWh → J',3600000,0],['°C → °F',1.8,32],['°F → °C',5/9,-32*5/9],['rad → °',180/Math.PI,0]];
   useEffect(()=>{
@@ -63,7 +69,7 @@ export function StudentTools({lang,admin,files,user}:{user:string;lang:Lang;admi
       <div className="desk-line">{[t('عدد المحاضرات','Lectures'),t('دقائق لكل محاضرة','Minutes each'),t('دقائق يومياً','Minutes per day')].map((l,i)=>field(l,backlog[i],v=>setBacklog(backlog.map((x,j)=>i===j?v:x))))}</div>
       {valid(backlog)&&Number.isInteger(+backlog[0])&&+backlog[1]>0&&+backlog[2]>0&&<p>{fmt(+backlog[0]*+backlog[1]/60)} {t('ساعة','hours')} · {Math.ceil(+backlog[0]*+backlog[1]/+backlog[2])} {t('يوم','days')}</p>}
     </details>
-    <h3>{t('مؤقت التركيز','Focus timer')}</h3>
+    <h3 id="focusTimer">{t('مؤقت التركيز','Focus timer')}</h3>
     <div className="desk-line">{[5,10,20,25,60].map(n=><button key={n} className="btn" onClick={()=>{const ts=Date.now();setStart(ts);setNow(ts);setEnd(ts+60000*n);tone()}}>{n} {t('د','min')}</button>)}
     {!!end && <><strong dir="ltr">{seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):t('انتهى الوقت','Time up')}</strong><button className="btn" onClick={()=>{setStart(0);setEnd(0)}}>{t('إيقاف','Stop')}</button></>}</div>
     <details className="desk-summary"><summary>{t('المعدل والنجاح والغياب','Grades, pass target & absence')}</summary>

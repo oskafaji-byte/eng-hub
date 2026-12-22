@@ -30,6 +30,12 @@ export function StudentDesk(props:Props){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const dialog=useRef<HTMLDialogElement>(null);
   const [tab,setTab]=useState<Tab>('day');
+  const [timerRequest,timer]=useState<{minutes:number}>()
+  useEffect(()=>{
+    const open=(e:Event)=>{const {target,n}=(e as CustomEvent).detail;show(target);if(n)timer({minutes:n})}
+    window.addEventListener('sanad-desk',open)
+    return ()=>window.removeEventListener('sanad-desk',open)
+  },[])
   const [active,setActive]=useState(false);
   const [packing,setPacking]=useState(false);
   const tabs={day:t('يومي','My day'),library:t('البحث والمفضلة','Search & favorites'),review:t('حقيبة الامتحان','Exam pack'),tools:t('أدوات الطالب','Student tools')};
@@ -56,7 +62,7 @@ export function StudentDesk(props:Props){
       <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line"><PageGuide openTab={show} page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
         <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
-        <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
+        <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools request={timerRequest} user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
         {(active||packing)&&<Workspace key={user.id} {...props} reviewTab={()=>{setTab('review');dialog.current?.scrollTo(0,0)}} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
       </div>
     </dialog>

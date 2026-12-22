@@ -40,6 +40,7 @@ import { materialFileAccept } from '../lib/materialAttachment';
 import { cloudUploadMaterialFile, directUploadThreshold, fetchMaterialOrder, SubjectWriteError } from '../lib/cloud';
 
 interface CoursesViewProps {
+  requested?:{id:string}|null; handled?:()=>void;
   copyPanel?: HTMLDivElement|null;
   shortcutBar?: HTMLDivElement|null;
   lang: Lang;
@@ -67,7 +68,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   materials,
   offlineIds,
   currentUser,
-  copyPanel,
+  requested,handled,copyPanel,
   shortcutBar,
   onlyOffline = false,
   isModalOpen = false,
@@ -151,6 +152,12 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     }
     return 'all';
   });
+  useEffect(()=>{
+    if(!requested)return
+    const target=subjects.find(s=>s.id===requested.id)
+    if(target)setSelectedStage(target.stage)
+    setSearch('');setCategoryFilter('all');setSemesterFilter('all');setSelectedSubject(target||null);handled?.()
+  },[requested])
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingMaterialId, setDeletingMaterialId] = useState<string | null>(null);
   const [materialDeleteError, setMaterialDeleteError] = useState('');

@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SanadFigure } from './SanadFigure';
 import type { Lang } from '../types';
 import './sanad.css';
 
+const Model = lazy(() => import('./SanadModel').catch(() => ({ default: SanadFigure })));
 const lines = {
+  drag: ['وصلنا لو بعدنا؟ دوّختني!', 'Are we there yet? I’m dizzy!'],
+  tickle: ['آخ بطني! تره آني روبوت هم أدغدغ!', 'Ouch! Even robots are ticklish!'],
+  belly: ['ها، بطني مو زر إرسال!', 'Hey, my tummy isn’t the send button!'],
+  head: ['دير بالك عالقبعة، بعدني ما متخرّج!', 'Careful with the cap, I haven’t graduated yet!'],
   welcome: ['هلا بيك! آني سَنَد، وياك خطوة بخطوة.', 'Hi! I’m Sanad, your study buddy.'],
   win: ['عاشت إيدك! هاي شلون سوّيتها؟', 'Nailed it! How did you do that?'],
   great: ['إي والله، حلّك مضبوط!', 'Spot on! Nice work.'],
@@ -23,6 +28,25 @@ const lines = {
   wave: ['هلا بالمهندس!', 'Hi, engineer!'],
 };
 type Action = keyof typeof lines;
+const variants: Partial<Record<Action, string[]>> = {
+  win: [
+    lines.win[0],
+    lines.great[0],
+    'يا عيني عالترتيب!',
+    'هاي الإجابة تستاهل استكان چاي',
+    'عاشت هاليد، رفعت راسي وگبعتي!',
+  ],
+  retry: [lines.retry[0], lines.again[0], 'عادي، نرجعها عالهادي', 'خل نفكّها حبة حبة', 'شد حيلك، آني وياك'],
+  tickle: [lines.tickle[0], 'آخ يا ضلع، مو طبلة بطني!'],
+  drag: ['وين تريد توصل يمعود؟', lines.drag[0]],
+  belly: [lines.belly[0], 'هاي شبيك؟ دفضه عاد ههههه', 'شويّة شويّة، بعدني متريّگ!'],
+  head: [lines.head[0], 'گبعتي أمانة، لا تطيّرها'],
+  idle: [lines.idle[0], 'بس أغمّض عيوني، لا تحسبني نمت'],
+  back: ['شكو ماكو يمعود؟ مشتاقين!', lines.back[0], 'نوّرت، چنت أحرس المحاضرات', 'هلا باللي عليه المعوّل!'],
+  courses: [lines.courses[0], 'هسّه نبلّش لو نرتّب الأقلام مرّة ثانية؟', 'يلا نفتحها، يمكن المحاضرة مشتاقتلنا'],
+  study: [lines.study[0], 'صفحة اليوم تسهّل باچر'],
+};
+
 const eventName = 'enghub-sanad-action';
 export function reactSanad(action: Action) {
   window.dispatchEvent(new CustomEvent(eventName, { detail: action }));
@@ -48,36 +72,44 @@ export function useCompanion(user?: string) {
 export function CompanionSwitch({
   lang,
   enabled,
+  ask,
   toggle,
 }: {
   lang: Lang;
+  ask: () => void;
   enabled: boolean;
   toggle: () => void;
 }) {
-  const [reaction,change]=useState<Action|null>(null)
-  useEffect(()=>{
-    if(!enabled){change(null);return}
-    let timer=0
-    const cue=(e:Event)=>{
-      const key=(e as CustomEvent).detail
-      if(!Object.hasOwn(lines,key))return
-      change(key)
-      clearTimeout(timer)
-      timer=window.setTimeout(()=>change(null),3600)
+  const [reaction, change] = useState<Action | null>(null);
+  useEffect(() => {
+    if (!enabled) {
+      change(null);
+      return;
     }
-    window.addEventListener(eventName,cue)
-    return ()=>{clearTimeout(timer);window.removeEventListener(eventName,cue)}
-  },[enabled])
-  const label = lang === 'ar' ? (enabled ? 'إخفاء سَنَد' : 'تفعيل سَنَد') : enabled ? 'Hide Sanad' : 'Show Sanad';
+    let timer = 0;
+    const cue = (e: Event) => {
+      const key = (e as CustomEvent).detail;
+      if (!Object.hasOwn(lines, key)) return;
+      change(key);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => change(null), 3600);
+    };
+    window.addEventListener(eventName, cue);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(eventName, cue);
+    };
+  }, [enabled]);
+  const label = lang === 'ar' ? (enabled ? 'اسأل سَنَد' : 'تفعيل سَنَد') : enabled ? 'Ask Sanad' : 'Show Sanad';
   return (
     <button
       type="button"
       className="btn btn-icon sanadSwitch"
-      data-action={reaction||undefined}
-      title={reaction?lines[reaction][lang==="ar"?0:1]:label}
+      data-action={reaction || undefined}
+      title={reaction ? lines[reaction][lang === 'ar' ? 0 : 1] : label}
       aria-label={label}
       aria-pressed={enabled}
-      onClick={toggle}
+      onClick={enabled ? ask : toggle}
     >
       <SanadFigure />
     </button>
@@ -85,9 +117,10 @@ export function CompanionSwitch({
 }
 
 type Spot = { x: number; y: number; side: 'left' | 'right' | ''; root: Element };
-function freeSpot(offset: number, talking: boolean): Spot | null {
+function freeSpot(offset: number, talking: boolean, pin?: { x: number; y: number } | null): Spot | null {
   const modal = Array.from(document.querySelectorAll('dialog[open]')).at(-1);
-  const area = modal || document.querySelector('main.content-scroll');
+  if (modal) return null;
+  const area = document.querySelector('main.content-scroll');
   if (
     !area ||
     document.hidden ||
@@ -110,7 +143,7 @@ function freeSpot(offset: number, talking: boolean): Spot | null {
     const seen = new Set<Element>();
     for (let i = 3; i < w; i += 18)
       for (let j = 3; j < h; j += 16) {
-        const el = document.elementFromPoint(x + i, y + j);
+        const el = document.elementsFromPoint(x + i, y + j).find((v) => !v.closest('.sanadBuddy'));
         if (
           !el ||
           !area!.contains(el) ||
@@ -131,6 +164,17 @@ function freeSpot(offset: number, talking: boolean): Spot | null {
       }
     return true;
   }
+  if (pin && clear(pin.x, pin.y, 72, 88))
+    return {
+      ...pin,
+      root: document.body,
+      side:
+        talking && clear(pin.x + 72, pin.y, 162, 88)
+          ? 'right'
+          : talking && clear(pin.x - 162, pin.y, 162, 88)
+            ? 'left'
+            : '',
+    };
   const slots = [0, 1, 0.5, 0.25, 0.75];
   let backup: Spot | null = null;
   for (let i = 0; i < slots.length; i++) {
@@ -147,10 +191,71 @@ function freeSpot(offset: number, talking: boolean): Spot | null {
   }
   return backup;
 }
-export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
+export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: () => void }) {
   const [spot, place] = useState<Spot | null>(null);
   const [action, show] = useState<Action | null>('welcome');
+  const [phrase, setPhrase] = useState('');
   const [motion, animate] = useState(0);
+  const pinned = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
+  const tap = useRef(0);
+  const jokes = useRef(0);
+  useEffect(() => () => clearTimeout(tap.current), []);
+  function press(e: React.PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0 || !spot) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      dx: e.clientX - spot.x,
+      dy: e.clientY - spot.y,
+      moved: false,
+    };
+  }
+  function move(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || !spot || !e.isPrimary) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+    clearTimeout(tap.current);
+    tap.current = 0;
+    d.moved = true;
+    place({
+      ...spot,
+      x: Math.max(0, Math.min(innerWidth - 72, e.clientX - d.dx)),
+      y: Math.max(0, Math.min(innerHeight - 88, e.clientY - d.dy)),
+      side: '',
+    });
+  }
+  function lift(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || !e.isPrimary || !spot) return;
+    drag.current = null;
+    if (d.moved) {
+      pinned.current = { x: spot.x, y: spot.y };
+      place(freeSpot(0, false, pinned.current));
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 140) reactSanad('drag');
+      return;
+    }
+    if (tap.current) {
+      clearTimeout(tap.current);
+      tap.current = 0;
+      reactSanad(d.dy < 33 ? 'head' : jokes.current++ % 2 ? 'belly' : 'tickle');
+    } else
+      tap.current = window.setTimeout(() => {
+        tap.current = 0;
+        ask();
+      }, 340);
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && pinned.current) {
+        pinned.current = null;
+        place(freeSpot(0, false));
+      }
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
   const previous = useRef(tab);
   useEffect(() => {
     if (previous.current === tab) return;
@@ -162,8 +267,8 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
       last = 0,
       lastMove = Date.now(),
       idle = false,
-      talking = true,
-      alternate = false;
+      talking = true;
+    const counts: Partial<Record<Action, number>> = {};
     let idleTimer = 0,
       frame = 0,
       hide = 0,
@@ -171,7 +276,9 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     function layout() {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => place(freeSpot(offset, talking)));
+      frame = requestAnimationFrame(() => {
+        if (!drag.current) place(freeSpot(offset, talking, pinned.current));
+      });
     }
     function rest() {
       clearTimeout(hide);
@@ -182,9 +289,14 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
     }
     function say(type: Action) {
       if (document.hidden) return;
-      if (type === 'win' || type === 'retry') {
-        alternate = !alternate;
-        if (!alternate) type = type === 'win' ? 'great' : 'again';
+      const index = counts[type] || 0;
+      counts[type] = index + 1;
+      const pool =
+        variants[type] || (type === 'great' ? variants.win : type === 'again' ? variants.retry : undefined);
+      setPhrase(pool ? pool[index % pool.length] : lines[type][0]);
+      if (index % 2 === 1) {
+        if (type === 'win') type = 'great';
+        else if (type === 'retry') type = 'again';
       }
       talking = true;
       last = Date.now();
@@ -235,11 +347,16 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
       settle = window.setTimeout(layout, 180);
     }
     const observer = new MutationObserver((events) => {
-      if(events.some(e=> {
-        if(e.target instanceof Element&&e.target.closest('.sanadBuddy'))return false
-        if(e.type==='attributes')return true
-        return [...e.addedNodes,...e.removedNodes].some(n=>!(n instanceof Element&&n.matches('.sanadBuddy')))
-      }))layout()
+      if (
+        events.some((e) => {
+          if (e.target instanceof Element && e.target.closest('.sanadBuddy')) return false;
+          if (e.type === 'attributes') return true;
+          return [...e.addedNodes, ...e.removedNodes].some(
+            (n) => !(n instanceof Element && n.matches('.sanadBuddy')),
+          );
+        })
+      )
+        layout();
     });
     observer.observe(document.body, {
       subtree: true,
@@ -248,10 +365,16 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
       attributeFilter: ['open', 'hidden'],
     });
     const roam = setInterval(() => {
-      if (!idle && !document.hidden && !reduced.matches && Date.now() - lastMove >= 26000) {
+      if (
+        !pinned.current &&
+        !idle &&
+        !document.hidden &&
+        !reduced.matches &&
+        Date.now() - lastMove >= 26000
+      ) {
         lastMove = Date.now();
         offset = (offset + 1) % 5;
-        animate(v=>v+1);
+        animate((v) => v + 1);
         layout();
       }
     }, 27000);
@@ -283,22 +406,38 @@ export function Companion({ lang, tab }: { lang: Lang; tab: string }) {
       document.removeEventListener('visibilitychange', layout);
     };
   }, []);
-  if (!spot) return null;
+
   return createPortal(
     <div
-      key={motion}
-      aria-hidden="true"
+      role="button"
+      tabIndex={0}
+      aria-label={lang === 'ar' ? 'اسأل سَنَد' : 'Ask Sanad'}
+      onPointerDown={press}
+      onPointerMove={move}
+      onPointerUp={lift}
+      onPointerCancel={() => {
+        drag.current = null;
+        place(freeSpot(0, false, pinned.current));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          ask();
+        }
+      }}
       className="sanadBuddy"
       data-action={action || 'rest'}
-      style={{ left: spot.x, top: spot.y }}
+      style={{ left: spot?.x, top: spot?.y, display: spot ? 'grid' : 'none' }}
     >
-      <SanadFigure />
-      {action && spot.side && (
-        <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
-          {lines[action][lang === 'ar' ? 0 : 1]}
+      <Suspense fallback={<SanadFigure />}>
+        <Model mood={action || 'rest'} pulse={motion} />
+      </Suspense>
+      {action && spot?.side && (
+        <div aria-hidden="true" dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
+          {lang === 'ar' ? phrase || lines[action][0] : lines[action][1]}
         </div>
       )}
     </div>,
-    spot.root,
+    document.body,
   );
 }

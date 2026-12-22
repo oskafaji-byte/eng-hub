@@ -1,3 +1,4 @@
+import {SanadChat} from './components/SanadChat'
 import {Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
 import { SoundButton } from './components/SoundButton'
 import {useMobileBack} from './lib/useMobileBack'
@@ -167,6 +168,9 @@ export function App() {
     };
   }, [sidebarOpen]);
 
+  const [askSanad,asking]=useState(false)
+  const [requestedSubject,requestSubject]=useState<{id:string}|null>(null)
+  const [requestedTopics,requestTopics]=useState(false)
   const companion=useCompanion(state.currentUser?.id)
   const [copyPanel,setCopyPanel]=useState<HTMLDivElement|null>(null)
   const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
@@ -894,7 +898,7 @@ export function App() {
             </button>
             {presenceLabel}
             {modeButton}
-            <SoundButton lang={lang}/><CompanionSwitch lang={lang} {...companion}/>
+            <SoundButton lang={lang}/><CompanionSwitch lang={lang} {...companion} ask={()=>asking(true)}/>
             <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
             <PageGuide lang={lang} page="program" iconOnly />
             <button
@@ -968,7 +972,7 @@ export function App() {
 
             <div className="topbar-actions">
               <div className="app-desktop-guide">{modeButton}</div>
-              <div className="app-desktop-guide"><SoundButton lang={lang}/></div><div className="app-desktop-guide"><CompanionSwitch lang={lang} {...companion}/></div>
+              <div className="app-desktop-guide"><SoundButton lang={lang}/></div><div className="app-desktop-guide"><CompanionSwitch lang={lang} {...companion} ask={()=>asking(true)}/></div>
               <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
               <ReleaseNotes viewer={currentUser.id} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
@@ -1148,7 +1152,7 @@ export function App() {
               }}>{lang === 'ar' ? 'كمّل من وين وقفت' : 'Continue reading'}</button>
             </div>}
             {activeTab === 'courses' && (
-              <CoursesView copyPanel={copyPanel} shortcutBar={shortcutBar}
+              <CoursesView requested={requestedSubject} handled={()=>requestSubject(null)} copyPanel={copyPanel} shortcutBar={shortcutBar}
                 lang={lang}
                 settings={state.settings}
                 subjects={state.subjects}
@@ -1283,7 +1287,7 @@ export function App() {
               })}
             />}
 
-            {activeTab === 'chat' && (chat ? <ProgramChat viewer={currentUser} channels={chat} materials={library}
+            {activeTab === 'chat' && (chat ? <ProgramChat requested={requestedTopics} handled={()=>requestTopics(false)} viewer={currentUser} channels={chat} materials={library}
               subjects={state.subjects} lang={lang} onOpenReference={id => {
                 setOpenInEditMode(false);
                 setOpenPdfPage(undefined);
@@ -1418,7 +1422,28 @@ export function App() {
             )}
           </div>
         </main>
-        {companion.enabled&&!openMaterialId&&!temporaryPassword&&activeTab!=="admin"&&<Companion key={currentUser.id} lang={lang} tab={activeTab}/>}
+        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
+        close={()=>asking(false)} disable={()=>{asking(false);companion.toggle()}}
+        course={s=>{requestSubject({id:s.id});navigate('courses')}}
+        lecture={m=>{setOpenInEditMode(false);setOpenPdfPage(undefined);setOpenMaterialId(m.id)}}
+        go={(target,n)=>{
+        if(target==='resume'){
+          if(!readingMaterial)return false
+          setOpenInEditMode(false);setOpenPdfPage(reading?.page||undefined);setOpenMaterialId(readingMaterial.id);return true
+        }
+        if(target==='topics'){
+          if(!chat?.stages.length)return false
+          requestTopics(true);navigate('chat');return true
+        }
+        if(target==='tools'||target==='day'||target==='library'||target==='review'){
+          if(!(flags.desk||(!advanced&&currentUser.role==='student'&&options.config?.flags.desk!==false)))return false
+          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target,n}})));return true
+        }
+        if(!visibleNav.some(x=>x.id===target))return false
+        if(target==='courses')requestSubject({id:''})
+        navigate(target);return true
+        }}/>}
+        {companion.enabled&&!openMaterialId&&!temporaryPassword&&activeTab!=="admin"&&<Companion ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
       </div>
 
       {/* Mobile Bottom Navigation */}

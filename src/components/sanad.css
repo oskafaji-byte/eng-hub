@@ -181,7 +181,113 @@
   }
 }
 
-.sanadSwitch:is([data-action=win],[data-action=great],[data-action=done],[data-action=share],[data-action=copy]) .sanadEyes{display:none}
-.sanadSwitch:is([data-action=win],[data-action=great],[data-action=done],[data-action=share],[data-action=copy]) .sanadHappy{display:block}
-@media(prefers-reduced-motion:no-preference){.sanadSwitch[data-action] .sanadHead{transform-origin:64px 86px;animation:sanadNod .55s ease-in-out}}
-@media(max-width:420px){.topbar-mobile-controls{max-width:100%;overflow-x:auto;gap:2px}.topbar-mobile-controls>.btn{flex-shrink:0}}
+.sanadSwitch:is(
+    [data-action='win'],
+    [data-action='great'],
+    [data-action='done'],
+    [data-action='share'],
+    [data-action='copy']
+  )
+  .sanadEyes {
+  display: none;
+}
+.sanadSwitch:is(
+    [data-action='win'],
+    [data-action='great'],
+    [data-action='done'],
+    [data-action='share'],
+    [data-action='copy']
+  )
+  .sanadHappy {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sanadSwitch[data-action] .sanadHead {
+    transform-origin: 64px 86px;
+    animation: sanadNod 0.55s ease-in-out;
+  }
+}
+@media (max-width: 420px) {
+  .topbar-mobile-controls {
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 2px;
+  }
+  .topbar-mobile-controls > .btn {
+    flex-shrink: 0;
+  }
+}
+
+.sanadBuddy[role='button'] {
+  pointer-events: auto !important;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: 2px;
+}
+.sanadBuddy:active {
+  cursor: grabbing;
+}
+.sanad3d {
+  position: absolute;
+  width: 76px;
+  height: 85px;
+  filter: drop-shadow(0 4px 3px #30267d35);
+}
+.sanadChat {
+  width: min(360px, 94vw);
+  max-height: 80dvh;
+  padding: 14px;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--border, #aaa6);
+  border-radius: 18px;
+  box-shadow: 0 14px 55px #17194738;
+  margin: auto;
+}
+.sanadChat::backdrop {
+  background: #1b235130;
+}
+.sanadChat header,
+.sanadChat form,
+.sanadChips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sanadChat .sanadFigure {
+  width: 40px;
+  height: 45px;
+}
+.sanadChat strong,
+.sanadChat input {
+  flex: 1;
+  min-width: 0;
+}
+.sanadChat input {
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid #8993c588;
+  border-radius: 11px;
+  padding: 0.65rem;
+  font: inherit;
+}
+.sanadChat p {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  padding: 0.7rem;
+  border-radius: 12px;
+  white-space: pre-line;
+  line-height: 1.6;
+  margin: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+.sanadChips {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  max-height: 26vh;
+  overflow: auto;
+}
+.sanadChips .btn,
+.sanadChat header .btn {
+  padding: 0.35rem 0.45rem;
+  font-size: 0.84rem;
+}

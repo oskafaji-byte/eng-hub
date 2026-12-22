@@ -73,7 +73,8 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
   return result?.viewer === viewerId ? result : undefined;
 }
 
-export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpenReference }: {
+export function ProgramChat({ requested,handled,viewer, channels, materials, subjects, lang, onOpenReference }: {
+  requested?:boolean;handled?:()=>void;
   viewer: UserProfile;
   channels: DiscussionChannels;
   materials: Material[];
@@ -84,6 +85,7 @@ export function ProgramChat({ viewer, channels, materials, subjects, lang, onOpe
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const key = `enghub-program-chat:${viewer.id}:channel`;
   const [topics,toggle]=useState(false)
+  useEffect(()=>{if(requested){toggle(true);handled?.()}},[requested])
   const [preferred, setPreferred] = useState(() => Number(discussionPreference(key)));
   const [, redraw] = useState(0);
   const stages = channels.general ? [0, ...channels.stages] : channels.stages;
