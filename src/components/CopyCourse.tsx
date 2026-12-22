@@ -80,13 +80,8 @@ export function CopyCourse({
   );
   const content = open && (
     <div className="card courseCopyPanel" style={{ padding: '.6rem' }}>
-      <p>
-        {t(
-          'تبقى المادة الأصلية. تنسخ لنفس المرحلة والفصل بنفس روابط الملفات، بدون المناقشات. اختار المحتوى واضغط نسخ.',
-          'The original stays. Copy to the same stage and semester using existing file links, excluding discussions. Choose content and press Copy.',
-        )}
-      </p>
       <select
+        aria-label={t('محتوى النسخ', 'Content to copy')}
         disabled={busy}
         value={mode}
         onChange={(e) => {
@@ -126,7 +121,7 @@ export function CopyCourse({
         onClick={copy}
       >
         {busy ? '…' : title}
-        {mode === 'some' && ' (' + selected.length + '/' + items.length + ')'}
+        {mode === 'some' && <span dir="ltr">({selected.length}/{items.length})</span>}
       </button>
       <p role="status">{note}</p>
     </div>

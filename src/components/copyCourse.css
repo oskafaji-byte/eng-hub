@@ -28,4 +28,31 @@
 
 .copyPanelSlot:empty{display:none}
 .copyPanelSlot .courseCopyPanel{margin-block:0 .6rem}
-.courseCopyPanel p{margin-block:.3rem .6rem}
+.courseCopyPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  container-type: inline-size;
+}
+.courseCopyPanel > select.input {
+  min-width: 0;
+  width: 100%;
+  padding-block: .35rem;
+  text-overflow: ellipsis;
+}
+.courseCopyPanel > button {
+  grid-area: 1 / 2;
+  white-space: nowrap;
+  padding-inline: .65rem;
+  gap: .3rem;
+}
+.courseCopyPanel > :is(.copyLectureGrid, p) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.courseCopyPanel p:empty { display: none }
+@container (max-width: 380px) {
+  .courseCopyPanel > button { padding-inline: .4rem }
+  .courseCopyPanel > select.input { padding-inline: .25rem }
+}
