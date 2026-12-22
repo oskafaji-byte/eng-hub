@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Send, Power } from 'lucide-react';
-import { clean, findCourses, lectureNumber, matchingLectures, minutes } from '../lib/sanadCommands';
+import { sanadBanter,clean, findCourses, lectureNumber, matchingLectures, minutes } from '../lib/sanadCommands';
 import { supabase } from '../lib/supabase';
 import { scopeName } from '../lib/period';
 import type { Subject, Material, Lang } from '../types';
@@ -52,6 +52,7 @@ export function SanadChat({
   const [options, list] = useState<{ label: string; run: () => void }[]>([]);
   const [busy, wait] = useState(false);
   const count = useRef(0);
+  const banterIndex=useRef(new Map<string,number>())
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
@@ -110,6 +111,9 @@ export function SanadChat({
       return say(
         t('أگدر أفتحلك الصفحات، بس ما أغيّر بياناتك.', 'I can navigate, but cannot change your data.'),
       );
+    const turn=banterIndex.current.get(q)||0
+    const fun=sanadBanter(q,turn)
+    if(fun&&lang==='ar'){banterIndex.current.set(q,turn+1);return say(fun)}
     if (/^(شكو ماكو( يمعود)?|مشتاقين|يمعود)$/.test(q))return say(t('شكو ماكو يمعود؟ مشتاقين!', 'Welcome back!'))
     if (/شلونك|شخبارك|كيف حالك|شلون الصحه|how are you/.test(q))
       return say(t('تمام، بطاريتي فل! إنت شلونك؟', 'Fully charged! How are you?'));
