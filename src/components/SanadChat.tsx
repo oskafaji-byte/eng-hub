@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Send, Power, ChevronUp } from 'lucide-react';
 import {
-  sanadBanter,
+  sanadBanter, nextLine,
   clean,
   findCourses,
   lectureNumber,
@@ -60,8 +60,14 @@ export function SanadChat({
   );
   const [options, list] = useState<{ label: string; run: () => void }[]>([]);
   const [busy, wait] = useState(false);
-  const count = useRef(0);
-  const banterIndex = useRef(new Map<string, number>());
+  const opening = useRef(false);
+  useLayoutEffect(()=>{
+    if(lang==='ar' && !opening.current){
+      opening.current=true;
+      say(nextLine('chat-open',['هلا يمعود، اكتبلي «ودّيني للرياضيات».','هلا بيك! جرّب تسألني «شنو عندي باچر؟»','ها، شنو نفتح؟ اكتبلي اسم المادة.','تدلّل، تريد نكتة لو نبلّش دراسة؟','سمّعني، شتحتاج؟ جرّب «مؤقت ربع ساعة».']));
+    }
+  },[lang]);
+  const iraqi=(group:string,phrases:string[])=>lang==='ar'?nextLine(group,phrases):'';
   const [expanded, expand] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const updateGaze = useRef<() => void>(() => {});
@@ -257,14 +263,14 @@ export function SanadChat({
     }
     if (n !== quiz.answer) {
       reactSanad('retry');
-      say(t('خل نفكّها حبة حبة', 'One step at a time') + ' · ' + quiz.hint + '\n' + t(quiz.ar, quiz.en));
+      say(t(iraqi('talk5',["خل نفكّها حبة حبة","نجرّبها مرّة لخ؟","خل نباوع عالتلميح سوه","على مهلك، جرّب هالطريقة"]), 'One step at a time') + ' · ' + quiz.hint + '\n' + t(quiz.ar, quiz.en));
       return;
     }
     const p = dailyProgress(user, quiz.date);
     setQuiz(null);
     reactSanad('win');
     say(
-      t('عاشت إيدك!', 'Well done!') +
+      t(iraqi('talk6',["عاشت إيدك!","إي عيني، مضبوط!","خوش جواب، كفو!","يا سلام عليك!","هاي هيّ، جبتها!"]), 'Well done!') +
         ' ' +
         n +
         ' ✓ · ' +
@@ -367,39 +373,42 @@ export function SanadChat({
       return say(
         t('أگدر أفتحلك الصفحات، بس ما أغيّر بياناتك.', 'I can navigate, but cannot change your data.'),
       );
-    const turn = banterIndex.current.get(q) || 0;
-    const fun = sanadBanter(q, turn);
-    if (fun && lang === 'ar') {
-      banterIndex.current.set(q, turn + 1);
-      return say(fun);
-    }
-    if (/^(شكو ماكو( يمعود)?|مشتاقين|يمعود)$/.test(q))
-      return say(t('شكو ماكو يمعود؟ مشتاقين!', 'Welcome back!'));
-    if (/شلونك|شخبارك|كيف حالك|شلون الصحه|how are you/.test(q))
-      return say(t('تمام، بطاريتي فل! إنت شلونك؟', 'Fully charged! How are you?'));
-    if (/نكت|ضحكني|مزح|joke/.test(q))
+    const fun=lang==='ar'?sanadBanter(q):undefined;
+    if(fun) return say(fun);
+    if (/^(شكو ماكو( يمعود)?|شكوماكو|مشتاقين|يمعود|شمسوي|شنو اخبارك)$/.test(q))
+      return say(t(iraqi('talk0',["شكو ماكو يمعود؟ مشتاقين!","ها يمعود، شكو عندك من أخبار؟","مشتاقين أكثر! وين هالغيبة؟","ماكو غير الخير، إنت شلونك؟","هلا باللي جان بالبال!","ها حبيبي، شنو علومك؟"]), 'Welcome back!'));
+    if (/شلونك|شلونج|شونك|اشلونك|شخبارك|كيف حالك|شلون الصحه|how are you/.test(q))
+      return say(t(iraqi('talk1',["تمام، بطاريتي فل! إنت شلونك؟","آني زين دامك زين، شخبارك إنت؟","الحمد لله، بعدني أقاوم النعاس ههههه.","بخير وعافية، إنت شمسوّي؟","هسّه من شفتك صرت أحسن!","مثل اللوز، بس ناقصني استكان چاي."]), 'Fully charged! How are you?'));
+    if (/نكت|ضحكني|مزح|ونسني|سولفلي|joke/.test(q))
       return say(
         t(
-          [
+          iraqi('joke',[
             'المقاومة گالت للتيار «مو كلشي يمشي على كيفك!»',
             'ليش الكتاب بردان؟ لأن كل صفحاته مفتوحة!',
             'ليش المهندس يحب الشاي؟ لأن يعدّل المزاج بلا معادلات!',
             'الكتاب گال للدفتر، شبيك؟ گال له عندي هواية خطوط حمر!',
             'خطّي خرابيش بزون، زين أكتب بالكيبورد!',
-          ][count.current++ % 5],
+            'گلت للمنبّه گعّدني عالستة، گال لي منو يگعّدني آني؟',
+            'كتبت بالجدول «مراجعة سريعة»… أسرع شي بيها جان الوقت!',
+            'گلت أفتح الكتاب دقيقتين، فتحت الفهرس ولگيت نفسي أحتاج خريطة!',
+            'المحاضرة گالتلي وين صرت؟ گتلها بعدني أدوّر على قلم يكتب.',
+            'گلت للحاسبة عندي مشكلة، گالتلي لا تدخلني بالتفاصيل، انطيني أرقام!',
+            'أقصر استراحة بالتاريخ؟ من تگول بس أغمّض عيني وتفتحها باچر!',
+            'سألت القلم ليش ساكت؟ گال خلص الحچي، بعدني بس أخطّط!',
+          ]),
           'Why did the circuit take a break? Too much resistance!',
         ),
       );
-    if (/تعبان|نعسان|مليت|tired/.test(q))
+    if (/تعبان|نعسان|مليت|مالي خلك|مالي خلگ|ما عندي واهس|tired/.test(q))
       return say(
         t(
-          'نرتاح خمس دقايق؟ بس لا نخليها خمس ساعات!',
+          iraqi('talk2',["نرتاح خمس دقايق؟ بس لا نخليها خمس ساعات!","هوّنها على روحك، گوم اشرب مي وارجع.","خل نرتاح شويّة، المحاضرة ما تطير.","تعبت؟ نخلّيها صفحة وحدة وبعدين استراحة؟","حقّك تتعب، خذ راحتك وآني يمّك."]),
           'Five minute break? Just don’t turn it into five hours!',
         ),
       );
     if (/^(هلا|مرحبا|السلام عليكم|hi|hello)|شنو اسمك|منو انت/.test(q))
-      return say(t('هلا بيك، آني سَنَد. وين نروح؟', 'Hello, I’m Sanad. Where to?'));
-    if (/شكرا|عاشت ايدك|thanks/.test(q)) return say(t('تدلّل، آني بالخدمة!', 'Any time!'));
+      return say(t(iraqi('talk3',["هلا بيك، آني سَنَد. وين نروح؟","يا هلا، سمّيني سَنَد. شتحتاج؟","هلا وغلا، آني سَنَد. شنو ببالك؟","حيّاك الله، سَنَد وياك!","هلا يمعود، آني سَنَد. شلون أساعدك؟"]), 'Hello, I’m Sanad. Where to?'));
+    if (/شكرا|عاشت ايدك|تسلم|ممنون|thanks/.test(q)) return say(t(iraqi('talk4',["تدلّل، آني بالخدمة!","ولو يمعود، إحنا شعدنا غيرك؟","على راسي، تدلّل!","تسلملي، آني حاضر.","العفو حبيبي، بالخدمة!"]), 'Any time!'));
     if (/كمل|اخر محاضره|وين وقفت|resume/.test(q)) return run('resume');
     if (/باچر|باجر|بكره|غدا|tomorrow|شكد باقي|اقرب امتحان|next exam/.test(q)) {
       wait(true);
@@ -485,9 +494,9 @@ export function SanadChat({
     if (!matches.length && /المواد|محاضراتي|courses/.test(q)) return run('courses');
     say(
       matches.length
-        ? t('أي مادة تقصد؟', 'Which subject?')
+        ? t(iraqi('talk7',["أي مادة تقصد؟","طَلَعن أكثر من وحدة، يا وحدة تريد؟","حدّدلي يا مادة من هذني؟","هاي المواد اللي لگيتها، يا وحدة نفتح؟"]), 'Which subject?')
         : t(
-            'بعدني أتعلّم! جرّب اسم مادة، «شنو عندي باچر؟» أو «مؤقت ربع ساعة».',
+            iraqi('talk8',["بعدني أتعلّم! جرّب اسم مادة، «شنو عندي باچر؟» أو «مؤقت ربع ساعة».","ما لگطتها يمعود، اكتبلي اسم المادة وحده.","عيدها إليّ بطريقة ثانية، مثلاً «ودّيني للرياضيات».","اممم، هاي ما فهمتها. تقصد مادة؟ اكتب اسمها."]),
             'Try a subject, “tomorrow” or “timer 15”.',
           ),
     );

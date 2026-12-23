@@ -85,17 +85,43 @@ export function minutes(q: string) {
           : n || 25;
 }
 
+// Only fixed category keys and numeric choices are saved, never chat text.
+const decks = new Map<string, number[]>();
+export function nextLine(category:string, lines:string[]) {
+  if (lines.length < 2) return lines[0] ?? '';
+  const key = 'enghub-sanad-lines-v1:' + category + ':' + lines.length;
+  let used = decks.get(key);
+  if (!used) {
+    used = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      if (Array.isArray(saved) && saved.length <= lines.length && new Set(saved).size === saved.length &&
+          saved.every(i=>Number.isInteger(i) && i>=0 && i<lines.length)) used=saved;
+    } catch { /* In-memory rotation still works. */ }
+  }
+  const last = used[used.length-1];
+  if (used.length === lines.length) used = [];
+  const choices = lines.map((_,i)=>i).filter(i=>i!==last && !used.includes(i));
+  const selected = choices[Math.floor(Math.random()*choices.length)];
+  used.push(selected);
+  decks.set(key,used);
+  try { localStorage.setItem(key,JSON.stringify(used)); } catch { /* Optional. */ }
+  return lines[selected];
+}
+
 const banter:[RegExp,string[]][]=[
- [/^(?:ها |يمعود )?دبرتها? لو لا$/,['أدبّرها وياك، بس گلي شنو المطلوب؟','آني حاضر، إنت بس سمّ المادة وخلي الباقي عليه!']],
- [/شغلتك تعبانه|شبيك تعبان|هاي شبيك/,['ههههه الظاهر شغلتي تعبانة، أحتاج استكان چاي وتحديث!','آني زين، بس الگبعة ضاغطة عالأسلاك ههههه']],
- [/^(?:ها |يمعود )?وين (?:صرت|رحت|مختفي)$/,['هنا يم النوتة، چنت أرتّب أفكاري!','آني يمّك، بس صغرت روحي حتى ما أغطي المحاضرة!']],
- [/^(?:ها )?تجي لو اروح$/,['جاي جاي! بس خل أعدّل گبعتي.','تعال نروح سوا، وين تريد توصل؟']],
- [/^(?:ها )?(?:وين تريد توصل|وين رايح)$/,['للنجاح وياك، بس إنت دلّيني عالطريق!','لأقرب استكان چاي، ومنّه للمحاضرة!']],
- [/^(?:ها )?(?:دفضه|دفضها|دفضه عاد|دفضها عاد)$/,['حاضر، رجعنا للجد! شنو نفتح؟']],
- [/^(?:ها )?(?:احسنت|كفو|عفيه|بطل|عاشت ايدك)$/,['عاشت أيامك! هسّه گبعتي ما تسعني من الفرحة.','الكفو إنت، آني بس أدلّيك عالطريق!']]
+[/^(?:ها |يمعود )?دبرتها? لو لا$/,['أدبّرها وياك، بس گلي شنو المطلوب؟','آني حاضر، إنت بس سمّ المادة وخلي الباقي عليه!',"ها، شنو اللي تريد ندبّره سوه؟","دبّرلي اسم المادة وآني أدبّرلك الباقي!"]],
+[/شغلتك تعبانه|شبيك تعبان|هاي شبيك/,['ههههه الظاهر شغلتي تعبانة، أحتاج استكان چاي وتحديث!','آني زين، بس الگبعة ضاغطة عالأسلاك ههههه',"ها شبيّه؟ چنّي نسيت أشحن گبعتي!","يمعود آني بخير، بس أريدلي فد استراحة."]],
+[/^(?:ها |يمعود )?وين (?:صرت|رحت|مختفي)$/,['هنا يم النوتة، چنت أرتّب أفكاري!','آني يمّك، بس صغرت روحي حتى ما أغطي المحاضرة!',"موجود يمعود، عيني عالشاشة!","هنا، بس چنت صافن بالمحاضرات."]],
+[/^(?:ها )?تجي لو اروح$/,['جاي جاي! بس خل أعدّل گبعتي.','تعال نروح سوا، وين تريد توصل؟',"لا تروح، آني جاي وياك!","دقيقة ألبس گبعتي وألحقك!"]],
+[/^(?:ها )?(?:وين تريد توصل|وين رايح)$/,['للنجاح وياك، بس إنت دلّيني عالطريق!','لأقرب استكان چاي، ومنّه للمحاضرة!',"وين ما تودّيني، بس لا للامتحان بلا مراجعة!","للصفحة الأخيرة، وبعدين نرتاح."]],
+[/^(?:ها )?(?:دفضه|دفضها|دفضه عاد|دفضها عاد)$/,['حاضر، رجعنا للجد! شنو نفتح؟',"تدلّل، خلّ نرجع لدراستنا.","على راسي، هسّه نبلّش.","صار يمعود، شنو تريد نفتح؟"]],
+[/^(?:ها )?(?:احسنت|كفو|عفيه|بطل|عاشت ايدك)$/,['عاشت أيامك! هسّه گبعتي ما تسعني من الفرحة.','الكفو إنت، آني بس أدلّيك عالطريق!',"تسلملي، هذا من ذوقك!","عاشت إيدك إنت، خوش فريق صرنا!","فدوة لهالحچي الحلو!"]]
 ]
-export function sanadBanter(raw:string,index:number){
+export function sanadBanter(raw:string,index?:number){
  const q=clean(raw).replace(/( ه{2,}| يمعود)+$/,'').trim()
- const pool=banter.find(([test])=>test.test(q))?.[1]
- return pool?.[index%pool.length]
+ const group=banter.findIndex(([test])=>test.test(q))
+ if(group<0)return
+ const pool=banter[group][1]
+ return index===undefined ? nextLine('banter'+group,pool) : pool[index%pool.length]
 }

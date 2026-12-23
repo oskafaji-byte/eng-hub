@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sanadBanter,clean,findCourses,lectureNumber,matchingLectures,minutes} from '../src/lib/sanadCommands.ts'
+import {nextLine,sanadBanter,clean,findCourses,lectureNumber,matchingLectures,minutes} from '../src/lib/sanadCommands.ts'
 const subjects=[{nameAr:'الرياضيات',nameEn:'Mathematics',code:'MA'},{nameAr:'علم المواد',nameEn:'Materials',code:'MS'}]
 test('Iraqi commands tolerate spelling and keep ambiguous matches',()=>{
  assert.deepEqual(findCourses('وديني على مادة الرياضايات',subjects),[subjects[0]])
@@ -22,4 +22,17 @@ test('Iraqi banter varies and does not take over navigation',()=>{
   assert.ok(sanadBanter(line,0))
  assert.notEqual(sanadBanter('وين صرت',0),sanadBanter('وين صرت',1))
  assert.equal(sanadBanter('وديني للرياضيات يمعود',0),undefined)
+})
+
+test('Sanad exhausts a set before repeating and changes across cycle boundaries',()=>{
+ for(const pool of [['A','B'],['A','B','C','D','E']]){
+   let previous
+   for(let round=0;round<12;round++){
+     const batch=pool.map(()=>nextLine('test',pool))
+     assert.notEqual(batch[0],previous)
+     assert.equal(new Set(batch).size,pool.length)
+     previous=batch.at(-1)
+   }
+ }
+ assert.notEqual(sanadBanter('وين صرت'),sanadBanter('وين رحت يمعود'))
 })

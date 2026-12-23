@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'sanad-variety-v1',date:'2026-12-23',features:[{ar:['سوالف سَنَد','اضغط سَنَد وجرّب «شكو ماكو» أو «ونسني». تتنوّع ردوده العراقية مع السؤال والحركة.'],en:['Sanad replies','Tap Sanad in Arabic and try “شكو ماكو” or “ونسني”. Iraqi Arabic replies rotate for chat and gestures.']}]
+},{
  id:'linked-lectures-v1',date:'2026-12-23',features:[{ar:['ربط المحاضرات','في المحاضرات والمواد تظهر 🔗 للأدمن بجانب المحاضرة المرتبطة. من التعديل استبدل الملف للدراستين أو اختر فك الربط عند الحفظ. راجع تقدير المساحة من الاستهلاك وسجل الإدارة.'],en:['Linked lectures','In Lectures and materials admins see 🔗 beside linked lectures. Edit to replace one file for both periods or unlink on save. Check the estimate in Usage & admin activity.']}]
 },{
  id:'security-center-v1',date:'2026-12-23',features:[{ar:['مركز الأمان والحماية','من إدارة المنصة اختر أمان المنصة للتنبيهات أو أمان حسابي لمراجعة الجلسات. افتح أي قسم لعرض تفاصيله بعرض الصف.'],en:['Security center','In Platform management open Security center for Platform security alerts or My account sessions. Expand a section to see full-width details.']}]

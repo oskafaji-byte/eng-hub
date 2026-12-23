@@ -1,3 +1,4 @@
+import {nextLine} from '../lib/sanadCommands';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SanadFigure } from './SanadFigure';
@@ -46,6 +47,106 @@ const variants: Partial<Record<Action, string[]>> = {
   courses: [lines.courses[0], 'هسّه نبلّش لو نرتّب الأقلام مرّة ثانية؟', 'يلا نفتحها، يمكن المحاضرة مشتاقتلنا'],
   study: [lines.study[0], 'صفحة اليوم تسهّل باچر'],
 };
+
+const extra: Partial<Record<Action,string[]>> = {
+  "welcome": [
+    "هلا بيك يمعود، شنو نفتح اليوم؟",
+    "يا هلا، آني سَنَد. شتحتاج منّي؟",
+    "هلا وغلا، آني يمّك. منين نبلّش؟",
+    "حيّاك، نرتّب يومك لو نطبّ عالدراسة؟"
+  ],
+  "wave": [
+    "هلا بيك يا طيّب!",
+    "ها يمعود، شلونك اليوم؟",
+    "يا هلا بالورد!"
+  ],
+  "win": [
+    "ولك عيني، منين جبت هالحل الحلو؟",
+    "إي هيچ، هسّه أصفّگلك بإيدي الثنتين!",
+    "عاشت إيدك، هاي إجابة تبرّد الگلب!",
+    "يا سلام، ضبطتها عدل!"
+  ],
+  "retry": [
+    "ولا يهمّك، نقرا السؤال مرّة لخ ونشوف.",
+    "هوّنها يمعود، نجرب سوه.",
+    "نرجع خطوة؟ يمكن فاتتنا شغلة صغيرة.",
+    "عادي حبيبي، من الغلط نتعلّم."
+  ],
+  "drag": [
+    "ها، نغيّر جو لو شنو؟",
+    "هاي وين مودّيني؟ لا تنساني بالزاوية!",
+    "خلّيني يمّك، أخاف أضيع بين المواد!"
+  ],
+  "head": [
+    "ها شبيك بگبعتي؟ توّني معدّلها!",
+    "على مهلك، الأفكار بعدهن بصفّ واحد!",
+    "هاي گبعة تخرّج لو جرس باب؟"
+  ],
+  "belly": [
+    "يمعود بطني تدغدغ، ارحمني ههههه!",
+    "ها، تريد تعرف شنو متريّگ؟",
+    "بس عاد، راح أگلب من الضحك!"
+  ],
+  "tickle": [
+    "آخ بطني، گتلك أدغدغ!",
+    "يمّه منك، هاي شلون لگيتها؟",
+    "ههههه خلّيني آخذ نفس!"
+  ],
+  "done": [
+    "دبّرناها يمعود، شنو بقى؟",
+    "خلصت هاي، هسّه يحقّلك تتمطّى!",
+    "عاشت إيدك، شطبنا وحدة!"
+  ],
+  "share": [
+    "عاشت إيدك، يمكن غيرك جان يدور عليها!",
+    "هاي سوالف أهل الفزعة!",
+    "خوش شغلة، خلي الكل يستفاد."
+  ],
+  "copy": [
+    "دبّرناها، والأصل بعده بمكانه!",
+    "تمّت يمعود، ما احتجنا نرفعها مرّة لخ.",
+    "هاي هم خلصت، والأصل ما مسّيناه."
+  ],
+  "news": [
+    "ها، نشوف شكو ماكو؟",
+    "تعال نباوع شنو مستجدّ!",
+    "أكو شي جديد، نطلّ عليه سوه؟"
+  ],
+  "idle": [
+    "ها وين صرت؟ تره آني ما تحرّكت!",
+    "چنت أعدّ الصفحات وضيّعت العدّ ههههه.",
+    "تجي لو أسوّي چاي وأرجع؟"
+  ],
+  "back": [
+    "هلا بيك، شلونها الغيبة؟",
+    "وين هالغيبة يمعود؟ نوّرت!",
+    "رجعت؟ خوش، هسّه نكمّل."
+  ],
+  "courses": [
+    "ها، شنو أوّل مادة ببالك؟",
+    "خل نفتح وحدة، والباقي يهون.",
+    "نبلّش بالسهلة لو نتحدّى الصعبة؟"
+  ],
+  "chat": [
+    "شكو ماكو بالدردشة؟",
+    "عندك سؤال؟ اسأل، يمكن نص المرحلة محتارة بيه.",
+    "نشوف شنو يحچون الربع؟"
+  ],
+  "planning": [
+    "خل نباوع عالجدول قبل لا نتوهّگ.",
+    "شنو عدنا باچر؟ خل نشوف.",
+    "ها، نرتّبها من هسّه ونرتاح؟"
+  ],
+  "study": [
+    "يلا يمعود، نجرب سؤال سوه؟",
+    "خل نجرّب وحدة ونشوف شلونها.",
+    "بسم الله، منين تحب نبلّش؟"
+  ]
+};
+function reactionLine(action:Action) {
+  const group=action==='great'?'win':action==='again'?'retry':action;
+  return nextLine('reaction-'+group,[...(variants[group] ?? [lines[group][0]]),...(extra[group] ?? [])]);
+}
 
 const eventName = 'enghub-sanad-action';
 export function reactSanad(action: Action) {
@@ -195,6 +296,8 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
   const [spot, place] = useState<Spot | null>(null);
   const [action, show] = useState<Action | null>('welcome');
   const [phrase, setPhrase] = useState('');
+  const greeted=useRef(false);
+  useEffect(()=>{if(lang==='ar' && !greeted.current){greeted.current=true;setPhrase(reactionLine('welcome'))}},[lang]);
   const [motion, animate] = useState(0);
   const pinned = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
@@ -291,9 +394,7 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
       if (document.hidden) return;
       const index = counts[type] || 0;
       counts[type] = index + 1;
-      const pool =
-        variants[type] || (type === 'great' ? variants.win : type === 'again' ? variants.retry : undefined);
-      setPhrase(pool ? pool[index % pool.length] : lines[type][0]);
+      if(lang==='ar') setPhrase(reactionLine(type));
       if (index % 2 === 1) {
         if (type === 'win') type = 'great';
         else if (type === 'retry') type = 'again';
