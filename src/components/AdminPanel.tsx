@@ -1,3 +1,4 @@
+import { SwitchPeriod } from './PeriodChooser';
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, KeyRound, MessageCircle, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { ALL_MATERIAL_CATEGORIES, InviteCode, Lang, Material, MaterialCategory, PlatformSettings, Subject } from '../types';
@@ -104,6 +105,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <MessageCircle size={16} />{lang === 'ar' ? 'إدارة الدردشة العامة' : 'Manage program chat'}
           </button>
         </>}
+        <SwitchPeriod lang={lang} />
         <div className="app-content-guide"><PageGuide lang={lang} page="admin" /></div>
       </div>
       {canManageAccounts && <>

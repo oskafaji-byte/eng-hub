@@ -1381,7 +1381,6 @@ export function App() {
               />
             )}
 
-            {activeTab==='admin'&&currentUser.role==='admin'&&<SwitchPeriod lang={lang}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}

@@ -7,17 +7,20 @@ import './period.css';
 export function SwitchPeriod({ lang }: { lang: Lang }) {
   const ar = lang === 'ar';
   const current = period === 'morning' ? (ar ? 'صباحي' : 'Morning') : ar ? 'مسائي' : 'Evening';
+  const label = current + ' · ' + (ar ? 'تبديل الدراسة' : 'Switch period');
   return (
     <button
       type="button"
       className="btn period-switch"
+      title={label}
+      aria-label={label}
       onClick={() => {
         clearPeriod();
         location.reload();
       }}
     >
       <ArrowLeftRight size={16} />
-      {current} · {ar ? 'تبديل الدراسة' : 'Switch period'}
+      {label}
     </button>
   );
 }
