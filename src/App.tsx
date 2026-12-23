@@ -9,7 +9,7 @@ import {MySessions} from './components/MySessions'
 import {WelcomeTour} from './components/PageGuide'
 import {AdminMfa} from './components/AdminMfa';
 import {sessionLevel} from './lib/sessionLevel';
-import {SecurityAlerts} from './components/SecurityAlerts';
+import {SecurityCenter} from './components/SecurityCenter';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -775,6 +775,13 @@ export function App() {
     { id: 'admin', label: dict.adminPanel, icon: <Settings size={18} />, adminOnly: true },
   ];
 
+  const adminTools = <>
+            {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
+              restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}
+  </>;
   const visibleNav = navItems.filter(n => (advanced||n.id!=='study')&&(!n.adminOnly||currentUser.role==='admin'));
   const modeButton=<ModeButton advanced={advanced} lang={lang} onClick={()=>{
     if(advanced&&activeTab==='study')setActiveTab('courses');
@@ -1135,9 +1142,13 @@ export function App() {
             <button type="button" className="btn btn-primary" autoFocus onClick={()=>deletion.finish(false)}>{lang==='ar'?'تراجع عن الحذف':'Undo deletion'}</button>
           </dialog>}
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword &&
-              <SecurityAlerts key={currentUser.id} account={currentUser.id} lang={lang} admin={activeTab==='admin'} openAdmin={()=>navigate('admin')}/>}
-            {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
+            {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword ?
+              <SecurityCenter key={currentUser.id} user={currentUser.id} lang={lang} admin={activeTab==='admin'} courses={activeTab==='courses'} openAdmin={()=>navigate('admin')}>
+                {adminTools}
+              </SecurityCenter> : <>
+                {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
+                {adminTools}
+              </>}
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
@@ -1381,11 +1392,6 @@ export function App() {
               />
             )}
 
-            {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&<RecoveryCenter lang={lang} state={state} user={currentUser.id}
-              restore={id=>moveMaterial(id,false)} purge={purgeMaterial}/>}
             {activeTab === 'admin' && state.currentUser.role === 'admin' && (
               <AdminPanel
                 canManageAccounts={Boolean(state.currentUser.cloudAccount)}

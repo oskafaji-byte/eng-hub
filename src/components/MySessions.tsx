@@ -1,3 +1,4 @@
+import type { Review } from './SecurityCenter';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Lang } from '../types';
@@ -24,7 +25,7 @@ type Session = {
   device: string;
   is_current: boolean;
 };
-export function MySessions({ lang, user }: { lang: Lang; user: string }) {
+export function MySessions({ lang, user, embedded, report }: { embedded?: boolean; report?: (value: Review) => void; lang: Lang; user: string }) {
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
   const key = 'enghub-session-review:' + user;
   const [seen, mark] = useState(() => {
@@ -34,6 +35,7 @@ export function MySessions({ lang, user }: { lang: Lang; user: string }) {
       return 0;
     }
   });
+  const [loaded, ready] = useState(false);
   const [rows, set] = useState<Session[]>([]);
   const [error, fail] = useState(false);
   const [busy, lock] = useState(false);
@@ -75,6 +77,7 @@ export function MySessions({ lang, user }: { lang: Lang; user: string }) {
       if (version !== serial.current) return;
       if (error || !Array.isArray(data)) throw Error();
       set(data);
+      ready(true);
       fail(false);
     } catch {
       fail(true);
@@ -92,6 +95,7 @@ export function MySessions({ lang, user }: { lang: Lang; user: string }) {
   }, [load]);
   const fresh = (s: Session) => !s.is_current && Date.parse(s.started) > seen;
   const count = rows.filter(fresh).length;
+  useEffect(() => report?.({ count, state: error ? 'failed' : loaded ? 'ready' : 'loading' }), [count, error, loaded, report]);
   async function save() {
     if (!edit || !supabase || busy) return;
     lock(true);
@@ -132,7 +136,7 @@ export function MySessions({ lang, user }: { lang: Lang; user: string }) {
     }
   }
   return (
-    <details className="desk-summary">
+    <details className="desk-summary" key={String(embedded)} open={embedded || undefined}>
       <summary>
         {t('أجهزتي وجلساتي', 'My devices & sessions')} · {rows.length}{' '}
         {count > 0 && (
@@ -142,6 +146,7 @@ export function MySessions({ lang, user }: { lang: Lang; user: string }) {
         )}{' '}
         {error && t('تعذّر التحديث', 'Update failed')}
       </summary>
+      {embedded && <p>{t("أجهزتي وجلساتي", "My devices & sessions")} · {rows.length} {error && t("تعذّر التحديث", "Update failed")}</p>}
       <p>
         {t(
           'لكل تسجيل دخول جلسة. نفس الجهاز ممكن يظهر أكثر من مرة. إنهاء الجلسة يمنع تجديدها وقد يبقى رمز الدخول صالحاً لحين انتهاء مدته.',

@@ -1,3 +1,4 @@
+import type { Review } from './SecurityCenter';
 import { useEffect, useState } from 'react';
 import { ShieldAlert, ShieldCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -10,10 +11,12 @@ export function SecurityAlerts({
   account,
   admin,
   openAdmin,
+  report,
 }: {
   lang: Lang;
   account: string;
   admin: boolean;
+  report: (value: Review) => void;
   openAdmin: () => void;
 }) {
   const t = (ar: string, en: string) => (lang === 'ar' ? ar : en);
@@ -87,6 +90,7 @@ export function SecurityAlerts({
   const alerts = groups.flat();
   const unread = groups.filter(([a]) => a.row.entry > seen).length;
   const urgent = groups.filter(([a]) => a.level === 'high' && a.row.entry > seen).length;
+  useEffect(() => report({ count: unread, urgent, state }), [report, unread, urgent, state]);
   const latest = Math.max(0, ...alerts.map((a) => a.row.entry));
   const [onlyNew, setOnlyNew] = useState(false);
   const advice = (reason?: string) => {
@@ -136,7 +140,7 @@ export function SecurityAlerts({
     ) : null;
   const Icon = unread || state === 'failed' ? ShieldAlert : ShieldCheck;
   return (
-    <details className="desk-summary" open={unread > 0 || state === 'failed'}>
+    <details className="desk-summary" open>
       <summary>
         <Icon size={18} style={{ verticalAlign: 'middle' }} /> {t('الأمان والتنبيهات', 'Security & alerts')} ·{' '}
         {state === 'failed' ? t('الرصد متوقف', 'Monitoring unavailable') : state === 'loading' ? '…' : unread}
