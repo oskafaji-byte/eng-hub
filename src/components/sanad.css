@@ -293,6 +293,22 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.sanadVersion {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:.8rem;
+  font-weight:700;
+  margin-bottom:3px;
+}
+.sanadVersion bdi {
+  background:#4940c5;
+  color:white;
+  padding:1px 7px;
+  border-radius:12px;
+  font-size:.73rem;
+  line-height:1.4;
+}
 .sanadReply:before,
 .sanadReply:after {
   content: '';

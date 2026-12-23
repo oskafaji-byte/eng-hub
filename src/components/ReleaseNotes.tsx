@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'sanad-version-3',date:'2026-12-23',features:[{ar:['سَنَد الذكي 3.0','اضغط على سَنَد، تلقى رقم الإصدار داخل غيمة الرد فوق كلامه.'],en:['Smart Sanad 3.0','Tap Sanad to see the version above his message inside the reply bubble.']}]
+},{
  id:'sanad-writing-v1',date:'2026-12-23',features:[{ar:['سَنَد وقت الكتابة','فعّل سَنَد من الشريط الرئيسي واكتب في بحث المحاضرات أو الدردشة. اضغط الاقتراح لتبديل الكلمة فقط، بدون إرسال تلقائي. من السهم فعّل تعلّم الكلمات اختيارياً أو امسح عدّاداتها.'],en:['Sanad while typing','Enable Sanad in the top bar and type in lecture search or chat. Tap a suggestion to replace just that word. Use the arrow to opt into local word counts or clear them. No automatic sending.']}]
 },{
  id:'sanad-variety-v1',date:'2026-12-23',features:[{ar:['سوالف سَنَد','اضغط سَنَد وجرّب «شكو ماكو» أو «ونسني». تتنوّع ردوده العراقية مع السؤال والحركة.'],en:['Sanad replies','Tap Sanad in Arabic and try “شكو ماكو” or “ونسني”. Iraqi Arabic replies rotate for chat and gestures.']}]

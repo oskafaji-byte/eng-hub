@@ -55,6 +55,8 @@ export function SanadChat({
 }: Props) {
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
 
+  const assistantName = t('سَنَد الذكي', 'Smart Sanad');
+  const version = '3.0';
   const [text, set] = useState('');
   const [reply, say] = useState(
     t('هلا! اكتبلي «وديني للرياضيات» أو اسألني شلونك.', 'Hi! Ask me to open a course, or say hello.'),
@@ -535,7 +537,7 @@ export function SanadChat({
       ref={panel}
       className="sanadChat"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      aria-label={t('سَنَد الذكي', 'Sanad')}
+      aria-label={assistantName + ' ' + version}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
@@ -611,8 +613,9 @@ export function SanadChat({
             )}
           </div>
         )}
-        <p className="sanadCloud" role="status">
-          {busy ? '…' : reply}
+        <p className="sanadCloud">
+          <span className="sanadVersion" aria-hidden="true">{assistantName} <bdi dir="ltr">{version}</bdi></span>
+          <span role="status">{busy ? '…' : reply}</span>
         </p>
       </div>
       <form
