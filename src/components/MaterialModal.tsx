@@ -1,3 +1,5 @@
+import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
+import {isCloudConfigured} from '../lib/supabase';
 import {ImageClarity} from './ImageClarity'
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -81,7 +83,7 @@ interface MaterialModalProps {
   onToggleOffline: (id: string) => Promise<boolean> | void;
   onSaveAiSummary: (materialId: string, summary: string, persist?: boolean) => void;
   onDeleteAiSummary: (materialId: string) => Promise<void>;
-  onUpdateMaterial: (id: string, patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>) => void;
+  onUpdateMaterial: (id: string, patch: Partial<Material>, detach: boolean) => Promise<void>;
   onDeleteMaterial: (id: string) => Promise<MaterialDeletionResult>;
 }
 
@@ -231,10 +233,42 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmDelete, deletingMaterial, isEditing, onClose]);
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const [detach, setDetach] = useState(false);
+  const [replacement, pick] = useState<File>();
+  const [saving, save] = useState(false);
+  const [saveError, showError] = useState('');
+  const uploaded = useRef<{file:File;url:string;sizeKb:number} | null>(null);
+  const arEdit = lang === 'ar';
+  useEffect(() => {
+    if (!isEditing) { pick(undefined); setDetach(false); showError(''); uploaded.current=null; }
+  },[isEditing]);
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editTitle.trim()) return;
-    onUpdateMaterial(material.id, {
+    if (!editTitle.trim() || saving) return;
+    save(true);
+    showError('');
+    try {
+      const filePatch:Partial<Material> = {};
+      if (replacement) {
+        if (!replacement.size) throw Error();
+        if (uploaded.current?.file !== replacement) {
+          const pass = replacement.size > directUploadThreshold
+            ? window.prompt(arEdit ? 'رمز رفع الملفات الكبيرة' : 'Large file passphrase') : undefined;
+          if (pass === null) return;
+          const result = await cloudUploadMaterialFile(replacement,pass);
+          if ('error' in result) {
+            showError(arEdit ? 'تعذّر رفع الملف. تأكد من الاتصال ورمز الرفع.' : 'Upload failed. Check connection and upload credentials.');
+            return;
+          }
+          uploaded.current={file:replacement,...result};
+        }
+        filePatch.fileUrl=uploaded.current.url;
+        filePatch.fileSizeKb=uploaded.current.sizeKb;
+        filePatch.fileType=replacement.type.startsWith('image/')?'image':/\.pdf$/i.test(replacement.name)||replacement.type==='application/pdf'?'pdf':'doc';
+        filePatch.aiSummary=undefined;
+      }
+      await onUpdateMaterial(material.id, {
+      ...filePatch,
       title: editTitle.trim(),
       subjectId: editSubjectId,
       category: editCategory,
@@ -243,8 +277,12 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         .split(',')
         .map((x) => x.trim())
         .filter(x=>x&&!x.startsWith('__enghub_trash_v1:')),
-    });
-    setIsEditing(false);
+      }, !!material.linked && detach);
+      setIsEditing(false);
+    } catch {
+      window.dispatchEvent(new Event('enghub-links'));
+      showError(arEdit?'تعذّر تأكيد الحفظ. راجع حالة الربط وحدّث الصفحة.':'Save not confirmed. Check link status and refresh.');
+    } finally { save(false); }
   };
 
   useEffect(() => {
@@ -552,6 +590,19 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               gap: 10,
             }}
           >
+            {isCloudConfigured && <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
+              {material.linked===undefined ? <button type="button" className="btn" onClick={()=>window.dispatchEvent(new Event('enghub-links'))}>{arEdit?'تحديث حالة الربط':'Refresh link status'}</button> :
+                material.linked && <>
+                  <strong>{detach ? (arEdit?'لهذه الدراسة فقط':'This period only') : (arEdit?'🔗 التعديل يشمل الدراستين':'🔗 Changes apply to both periods')}</strong>
+                  <label><input type="checkbox" checked={detach} disabled={saving} onChange={e=>{setDetach(e.target.checked);setEditSubjectId(material.subjectId)}}/> {arEdit?'فك الربط عند الحفظ':'Unlink on save'}</label>
+                </>}
+              <label className="btn" style={{maxWidth:'100%',overflowWrap:'anywhere'}}>
+                {replacement?.name || (arEdit?'استبدال الملف':'Replace file')}
+                <input hidden type="file" disabled={saving} onChange={e=>pick(e.target.files?.[0])}/>
+              </label>
+              {replacement && <button type="button" className="btn" disabled={saving} onClick={()=>pick(undefined)}>{arEdit?'تراجع':'Undo'}</button>}
+            </div>}
+            {saveError && <span role="alert">{saveError}</span>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <input
                 className="input"
@@ -579,6 +630,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               </label>
               <select
                 className="select"
+                disabled={!!material.linked && !detach}
                 value={editSubjectId}
                 onChange={(e) => setEditSubjectId(e.target.value)}
               >
@@ -622,8 +674,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               <button type="button" className="btn" onClick={() => setIsEditing(false)}>
                 {lang === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>
-              <button type="submit" className="btn btn-primary">
-                {lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}
+              <button type="submit" disabled={saving || (isCloudConfigured && material.linked===undefined)} className="btn btn-primary">
+                {saving?'…':lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}
               </button>
             </div>
           </form>

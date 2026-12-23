@@ -33,6 +33,7 @@ test('Morning keeps existing keys, evening gets independent keys and endpoints',
 test('All catalog RPC and realtime targets are scoped', () => {
   for (const file of [
     'lib/cloud.ts',
+    'lib/lectureIndex.ts',
     'lib/discussions.ts',
     'components/AcademicPlanning.tsx',
     'components/ProgramChat.tsx',
@@ -41,8 +42,10 @@ test('All catalog RPC and realtime targets are scoped', () => {
     'components/LiveQuiz.tsx',
   ]) {
     const s = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    // Pair operations are shared RPCs, but must explicitly select the caller's period.
+    const scoped = s.replace(/\.rpc\('enghub_(save_lecture|link_stats)',\s*\{\s*evening:\s*period\s*===\s*'evening'/g, '');
     assert.doesNotMatch(
-      s,
+      scoped,
       /\.rpc\('enghub_|(?<!storage)\.from\('(?:materials|subjects|weekly_classes|study_guides|room_seats|room_layouts|announcements|platform_settings)'|schema: 'public', table: '/,
     );
   }

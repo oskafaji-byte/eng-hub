@@ -1,4 +1,4 @@
-import {scopeName,periodHeaders} from './period'
+import {scopeName,periodHeaders,period} from './period'
 import {
   ALL_MATERIAL_CATEGORIES,
   Announcement,
@@ -482,18 +482,14 @@ export async function cloudSaveMaterialOrder(subjectId: string, order: MaterialO
   }
 }
 
-export async function cloudUpdateMaterial(
-  id: string,
-  patch: Partial<Pick<Material, 'title' | 'description' | 'category' | 'tags' | 'subjectId'>>
-): Promise<void> {
+export async function cloudUpdateMaterial(material: Material, patch: Partial<Material>, detach: boolean) {
   if (!supabase) return;
-  const payload: Record<string, unknown> = {};
-  if (patch.title !== undefined) payload.title = patch.title;
-  if (patch.description !== undefined) payload.description = patch.description ?? null;
-  if (patch.category !== undefined) payload.category = patch.category;
-  if (patch.tags !== undefined) payload.tags = patch.tags;
-  if (patch.subjectId !== undefined) payload.subject_id = patch.subjectId;
-  await supabase.from(scopeName('materials')).update(payload).eq('id', id);
+  if (material.linked === undefined) throw Error('Missing link status');
+  const {error}=await supabase.rpc('enghub_save_lecture',{
+    evening:period==='evening', item:material.id, expected_url:material.fileUrl,
+    linked:material.linked, detach, patch
+  });
+  if(error) throw error;
 }
 
 export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: Lang = 'ar'): Promise<boolean> {
@@ -511,6 +507,8 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
       ? 'أدخل رمز رفع الملفات الكبيرة لتأكيد حذف الملف.'
       : 'Enter the large-file upload passphrase to confirm deletion.');
     if (!passphrase) return false;
+    const check = await supabase.rpc(scopeName('enghub_shared_file'),{item:id,url:fileUrl});
+    if(check.error || check.data!==false) throw Error('Refresh file references');
     await directR2Request('DELETE', { key: directKey }, passphrase);
   }
   const { data, error } = await supabase.from(scopeName('materials')).delete().eq('id', id).select('id').maybeSingle();

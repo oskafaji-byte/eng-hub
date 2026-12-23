@@ -18,7 +18,7 @@ export function AdminActivity({
   storage,
 }: {
   lang: Lang;
-  storage: { usedMb: string; totalMb: number };
+  storage: { usedMb: string; totalMb: number; combined:boolean; filesCount:number };
 }) {
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
   const [rows, setRows] = useState<Row[]>([]);
@@ -79,7 +79,7 @@ export function AdminActivity({
             'تقدير تخزين الملفات حسب الفهرس · التنبيه عند ٨٠٪',
             'Indexed file storage estimate · warning at 80%',
           )}{' '}
-          · {storage.usedMb} / {storage.totalMb} MB
+          · {storage.combined ? t('الدراستان بدون تكرار','Both periods, unique files') : t('الدراسة الحالية فقط','Current period only')} · {storage.filesCount} {t('ملف','files')} · {storage.usedMb} / {storage.totalMb} MB
         </p>
         <p>
           {t('طلبات Gemini المباشرة اليوم من هذا المتصفح', 'Direct Gemini calls today from this browser')} ·{' '}

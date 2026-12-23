@@ -61,6 +61,7 @@ export function CopyCourse({
         );
         return;
       }
+      if (data.copied) window.dispatchEvent(new Event('enghub-links'));
       if (data.created || data.copied) reactSanad('copy');
       say(
         [

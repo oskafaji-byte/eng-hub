@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'linked-lectures-v1',date:'2026-12-23',features:[{ar:['ربط المحاضرات','في المحاضرات والمواد تظهر 🔗 للأدمن بجانب المحاضرة المرتبطة. من التعديل استبدل الملف للدراستين أو اختر فك الربط عند الحفظ. راجع تقدير المساحة من الاستهلاك وسجل الإدارة.'],en:['Linked lectures','In Lectures and materials admins see 🔗 beside linked lectures. Edit to replace one file for both periods or unlink on save. Check the estimate in Usage & admin activity.']}]
+},{
  id:'security-center-v1',date:'2026-12-23',features:[{ar:['مركز الأمان والحماية','من إدارة المنصة اختر أمان المنصة للتنبيهات أو أمان حسابي لمراجعة الجلسات. افتح أي قسم لعرض تفاصيله بعرض الصف.'],en:['Security center','In Platform management open Security center for Platform security alerts or My account sessions. Expand a section to see full-width details.']}]
 },{
  id:'login-guard-v1',date:'2026-12-23',features:[{ar:['حماية الدخول','في شاشة الدخول، بعد خمس محاولات خاطئة لرمز الطالب خلال الدقيقة انتظر دقيقة ثم جرّب مجدداً.'],en:['Sign-in protection','On the sign-in screen, wait a minute before retrying after five incorrect student codes in a minute.']}]

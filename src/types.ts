@@ -81,6 +81,7 @@ export interface Subject {
 export type SubjectDetails = Pick<Subject, 'stage' | 'semester' | 'code' | 'nameAr' | 'nameEn'>;
 
 export interface Material {
+  linked?: boolean;
   id: string;
   subjectId: string;
   category: MaterialCategory;

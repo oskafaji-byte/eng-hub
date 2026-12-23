@@ -1,3 +1,4 @@
+import {useLectureIndex} from './lib/lectureIndex';
 import {rememberSubject} from './lib/sanadExtras'
 import {SanadChat} from './components/SanadChat'
 import {Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
@@ -119,7 +120,7 @@ export function App() {
   }, [appearance]);
   const [mfa,setMfa]=useState<{pending:boolean;factors:{id:string;name:string}[]}>({pending:false,factors:[]});
   const [state, setState] = useState<AppState>(() => loadState());
-  const library=useMemo(()=>state.materials.filter(m=>!trashedAt(m)),[state.materials]);
+
   const options=useOptions();
   const {advanced,toggle}=useDisplayMode(state.currentUser?.id);
   const flags=advanced ? options.config?.flags??{desk:true,reader:true,downloads:true,topics:true}
@@ -293,6 +294,8 @@ export function App() {
 
   const [presence, setPresence] = useState<{ online: number; total: number } | null>(null);
   const viewerId = state.currentUser?.id;
+  const adminIndex=useLectureIndex(state.currentUser?.role==='admin' && state.currentUser.cloudAccount && !state.currentUser.temporaryPassword ? viewerId : undefined,state.materials,activeTab==='admin');
+  const library=useMemo(()=>state.materials.filter(m=>!trashedAt(m)).map(m=>adminIndex?{...m,linked:adminIndex.linked.has(m.id)}:m),[state.materials,adminIndex]);
   const [economyRevision,refreshEconomy]=useState(0);
   useEffect(()=>{
     const refresh=()=>refreshEconomy(x=>x+1);
@@ -633,16 +636,19 @@ export function App() {
 
   const storageStats = useMemo(() => {
     const totalMb = isR2Configured ? 11264 : 1024;
-    const totalKb = state.materials.reduce((sum, m) => sum + (m.fileSizeKb || 0), 0);
+    const unique=new Map<string,number>();
+    for(const m of state.materials) if(m.fileUrl && m.fileSizeKb>0) unique.set(m.fileUrl,Math.max(unique.get(m.fileUrl)||0,m.fileSizeKb));
+    const totalKb = adminIndex?.kb ?? Array.from(unique.values()).reduce((sum,kb)=>sum+kb,0);
     const usedMb = totalKb / 1024;
     const remainingMb = Math.max(0, totalMb - usedMb);
     return {
       totalMb,
       usedMb: usedMb.toFixed(2),
       remainingMb: remainingMb.toFixed(1),
-      filesCount: state.materials.length,
+      filesCount: adminIndex?.files ?? unique.size,
+      combined: !!adminIndex,
     };
-  }, [state.materials]);
+  }, [state.materials,adminIndex]);
 
   const formatDuration = (ms: number | null) => {
     if (ms === null) return '...';
@@ -1492,7 +1498,7 @@ export function App() {
       {/* Material Viewer + Q&A + AI Summary Modal */}
       {openMaterial && (
         <MaterialModal
-          key={JSON.stringify([currentUser.id, openMaterial.id])}
+          key={JSON.stringify([currentUser.id, openMaterial.id, openMaterial.fileUrl])}
           lang={lang}
           material={openMaterial}
           subjects={state.subjects}
@@ -1552,12 +1558,13 @@ export function App() {
               ),
             }));
           }}
-          onUpdateMaterial={(materialId, patch) => {
+          onUpdateMaterial={async (materialId, patch, detach) => {
+            await trackOperation('تعديل ملف', 'Update Material', cloudUpdateMaterial(openMaterial, patch, detach));
             setState((p) => ({
               ...p,
               materials: p.materials.map((m) => (m.id === materialId ? { ...m, ...patch } : m)),
             }));
-            void trackOperation('تعديل ملف', 'Update Material', cloudUpdateMaterial(materialId, patch));
+            setOpenInEditMode(false);
           }}
           onDeleteMaterial={deleteMaterial}
         />

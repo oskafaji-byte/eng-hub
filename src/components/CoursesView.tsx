@@ -766,7 +766,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {renderIcon(mat.fileType)}
                 <div>
-                    <strong style={{ fontSize: '0.96rem' }}>{mat.title}</strong>
+                    <strong style={{ fontSize: '0.96rem' }}>{mat.linked && <span title={lang==='ar'?'مرتبطة بالدراستين':'Linked across periods'}>🔗 </span>}{mat.title}</strong>
                     {mat.fileType !== 'link' && mat.fileSizeKb > 0 && (
                       <small className="material-size">{lang === 'ar' ? 'حجم الملف' : 'File size'} <bdi>{formatSize(mat.fileSizeKb)}</bdi></small>
                     )}
@@ -933,13 +933,13 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               onClick={() => onOpenMaterial(mat)}
             >
               {compactGrid ? (
-                <strong className="lecture-card-title" title={mat.title}>{mat.title}</strong>
+                <strong className="lecture-card-title" title={mat.title}>{mat.linked && <span title={lang==='ar'?'مرتبطة بالدراستين':'Linked across periods'}>🔗 </span>}{mat.title}</strong>
               ) : (
                 <>
               <div className="lecture-card-heading">
                   {renderIcon(mat.fileType)}
                   <div>
-                    <strong className="lecture-card-title" title={mat.title}>{mat.title}</strong>
+                    <strong className="lecture-card-title" title={mat.title}>{mat.linked && <span title={lang==='ar'?'مرتبطة بالدراستين':'Linked across periods'}>🔗 </span>}{mat.title}</strong>
                     {mat.fileType !== 'link' && mat.fileSizeKb > 0 && (
                       <small className="material-size">{lang === 'ar' ? 'حجم الملف' : 'File size'} <bdi>{formatSize(mat.fileSizeKb)}</bdi></small>
                     )}
