@@ -140,11 +140,14 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
       last = ms;
       const time = reduced.matches ? 0 : ms / 1000,
         q = reduced.matches ? 10 : (ms - start) / 1000;
-      const laugh = ['win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
-      const sleepy = m === 'idle',
+      const look = reduced.matches ? 0 : Number(document.body.style.getPropertyValue('--sanad-look'));
+      const laugh = !look && ['win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
+      const sleepy = !look && m === 'idle',
         giggle = (m === 'tickle' || m === 'belly') && q < 1.3;
       const blink = sleepy || time % 4.3 > 4.16;
-      eyes.forEach((e) => {
+      eyes.forEach((e, index) => {
+        e.position.x = (index === 0 ? -0.49 : 0.49) + look * 0.18;
+        e.position.y = look ? -0.065 : 0.02;
         e.visible = !laugh;
         e.scale.y = blink ? 0.025 : 0.26;
       });
@@ -154,8 +157,8 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
       body.position.y =
         -0.1 + 0.052 * Math.sin(time * 2) + (laugh && q < 1.4 ? 0.21 * Math.abs(Math.sin(q * 7)) : 0);
       body.rotation.z = giggle ? Math.sin(q * 32) * 0.13 : Math.sin(time) * 0.035;
-      head.rotation.y += ((reduced.matches ? 0.12 : px) - head.rotation.y) * 0.15;
-      head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : py) - head.rotation.x) * 0.16;
+      head.rotation.y += ((reduced.matches ? 0.12 : look || px) - head.rotation.y) * 0.15;
+      head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : look ? 0.3 : py) - head.rotation.x) * 0.16;
       head.rotation.z = sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
       hands.forEach((h, i) => {
         const s = i ? 1 : -1;

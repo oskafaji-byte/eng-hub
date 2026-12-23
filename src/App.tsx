@@ -214,6 +214,7 @@ export function App() {
     setActiveTab(tab);
   };
   const exitHint=useMobileBack(Boolean(state.currentUser),()=>{
+    if(askSanad){asking(false);return true}
     if(document.querySelector('.modal-backdrop')){
       document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
     }else if(sidebarOpen) closeSidebar()
@@ -1443,7 +1444,7 @@ export function App() {
         if(target==='courses')requestSubject({id:''})
         navigate(target);return true
         }}/>}
-        {companion.enabled&&!openMaterialId&&!temporaryPassword&&activeTab!=="admin"&&<Companion ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
+        {companion.enabled&&!temporaryPassword&&(askSanad||(!openMaterialId&&activeTab!=="admin"))&&<Companion ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
       </div>
 
       {/* Mobile Bottom Navigation */}

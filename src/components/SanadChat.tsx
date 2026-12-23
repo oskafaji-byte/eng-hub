@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Send, Power } from 'lucide-react';
-import { sanadBanter,clean, findCourses, lectureNumber, matchingLectures, minutes } from '../lib/sanadCommands';
+import { X, Send, Power, ChevronUp } from 'lucide-react';
+import {
+  sanadBanter,
+  clean,
+  findCourses,
+  lectureNumber,
+  matchingLectures,
+  minutes,
+} from '../lib/sanadCommands';
 import { supabase } from '../lib/supabase';
 import { scopeName } from '../lib/period';
 import type { Subject, Material, Lang } from '../types';
-import { SanadFigure } from './SanadFigure';
+
 export type Destination =
   | 'courses'
   | 'announcements'
@@ -44,7 +51,7 @@ export function SanadChat({
   lecture,
 }: Props) {
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
-  const dialog = useRef<HTMLDialogElement>(null);
+
   const [text, set] = useState('');
   const [reply, say] = useState(
     t('هلا! اكتبلي «وديني للرياضيات» أو اسألني شلونك.', 'Hi! Ask me to open a course, or say hello.'),
@@ -52,22 +59,82 @@ export function SanadChat({
   const [options, list] = useState<{ label: string; run: () => void }[]>([]);
   const [busy, wait] = useState(false);
   const count = useRef(0);
-  const banterIndex=useRef(new Map<string,number>())
-  useEffect(() => {
-    const el = dialog.current;
-    if (!el) return;
+  const banterIndex = useRef(new Map<string, number>());
+  const [expanded, expand] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const updateGaze=useRef<()=>void>(()=>{});
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const box = panel.current!;
+    const field = input.current!;
     const anchor = document.querySelector('.sanadBuddy')?.getBoundingClientRect();
-    el.showModal();
-    if (anchor && innerWidth >= 760) {
-      const right = anchor.right + 10;
-      const left = right + el.offsetWidth < innerWidth - 10 ? right : anchor.left - el.offsetWidth - 10;
-      el.style.margin = '0';
-      el.style.left = Math.max(10, left) + 'px';
-      el.style.top = Math.max(10, Math.min(innerHeight - el.offsetHeight - 10, anchor.top - 56)) + 'px';
-      el.style.maxHeight = innerHeight - parseFloat(el.style.top) - 8 + 'px';
+    const viewport = window.visualViewport;
+    const body = document.body;
+    const rtl = lang === 'ar';
+    const measure = document.createElement('canvas').getContext('2d');
+    function look() {
+      const style = getComputedStyle(field);
+      if (measure) measure.font = style.font;
+      const prefix = field.value.slice(0, field.selectionStart ?? field.value.length);
+      const width = field.clientWidth - 16;
+      const caret = Math.min(
+        width,
+        Math.max(0, (measure?.measureText(prefix).width ?? prefix.length * 8) - Math.abs(field.scrollLeft)),
+      );
+      const progress = caret / Math.max(width, 1);
+      body.style.setProperty('--sanad-look', String((rtl ? -1 : 1) * (0.16 + 0.32 * progress)));
+      body.style.setProperty('--sanad-eyes', (rtl ? -1 : 1) * (3 + 4 * progress) + 'px');
     }
-    el.querySelector('input')?.focus();
-  }, []);
+    function align() {
+      const w = viewport?.width ?? innerWidth,
+        h = viewport?.height ?? innerHeight;
+      const ox = viewport?.offsetLeft ?? 0,
+        oy = viewport?.offsetTop ?? 0;
+      const width = Math.min(373, w - 18);
+      const x =
+        ox +
+        Math.max(
+          9,
+          Math.min(
+            w - width - 9,
+            anchor?.width ? anchor.left - ox - (rtl ? width - 72 : 0) : (w - width) / 2,
+          ),
+        );
+      const y = oy + Math.max(5, Math.min(h - 154, Math.max(200,anchor?.height ? anchor.top - oy : h - 174)));
+      box.style.width = width + 'px';
+      box.style.left = x + 'px';
+      box.style.top = y + 'px';
+      box.style.setProperty('--available', Math.max(66, y - oy + 74) + 'px');
+      body.style.setProperty('--sanad-x', (rtl ? x + width - 72 : x) + 'px');
+      body.style.setProperty('--sanad-y', y + 'px');
+      look();
+    }
+    body.classList.add('sanadTalking');
+    align();
+    updateGaze.current=look;
+    field.focus({ preventScroll: true });
+    window.addEventListener('resize', align);
+    viewport?.addEventListener('resize', align);
+    viewport?.addEventListener('scroll', align);
+    document.addEventListener('selectionchange', look);
+    field.addEventListener('input', look);
+    field.addEventListener('scroll', look);
+    return () => {
+      body.classList.remove('sanadTalking');
+      for (const k of ['x', 'y', 'look', 'eyes']) body.style.removeProperty('--sanad-' + k);
+      window.removeEventListener('resize', align);
+      viewport?.removeEventListener('resize', align);
+      viewport?.removeEventListener('scroll', align);
+      document.removeEventListener('selectionchange', look);
+      field.removeEventListener('input', look);
+      field.removeEventListener('scroll', look);
+    };
+  }, [lang]);
+  useLayoutEffect(() => {
+    updateGaze.current();
+    const el = panel.current?.querySelector('.sanadCloud');
+    if (el) el.scrollTop = 0;
+  }, [reply]);
   function run(target: Destination, n?: number) {
     if (go(target, n)) close();
     else say(t('هالخيار مو متاح هسّه. جرّب خيار ثاني.', 'Unavailable right now. Try another command.'));
@@ -105,16 +172,21 @@ export function SanadChat({
     if (busy) return;
     const q = clean(raw);
     if (!q) return;
+    expand(false);
     list([]);
     set('');
     if (/احذف|امسح|انشر|ارسل|كلمه مرور|delete|publish/.test(q))
       return say(
         t('أگدر أفتحلك الصفحات، بس ما أغيّر بياناتك.', 'I can navigate, but cannot change your data.'),
       );
-    const turn=banterIndex.current.get(q)||0
-    const fun=sanadBanter(q,turn)
-    if(fun&&lang==='ar'){banterIndex.current.set(q,turn+1);return say(fun)}
-    if (/^(شكو ماكو( يمعود)?|مشتاقين|يمعود)$/.test(q))return say(t('شكو ماكو يمعود؟ مشتاقين!', 'Welcome back!'))
+    const turn = banterIndex.current.get(q) || 0;
+    const fun = sanadBanter(q, turn);
+    if (fun && lang === 'ar') {
+      banterIndex.current.set(q, turn + 1);
+      return say(fun);
+    }
+    if (/^(شكو ماكو( يمعود)?|مشتاقين|يمعود)$/.test(q))
+      return say(t('شكو ماكو يمعود؟ مشتاقين!', 'Welcome back!'));
     if (/شلونك|شخبارك|كيف حالك|شلون الصحه|how are you/.test(q))
       return say(t('تمام، بطاريتي فل! إنت شلونك؟', 'Fully charged! How are you?'));
     if (/نكت|ضحكني|مزح|joke/.test(q))
@@ -246,48 +318,49 @@ export function SanadChat({
     );
   }
   return createPortal(
-    <dialog
-      ref={dialog}
+    <section
+      ref={panel}
       className="sanadChat"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
       aria-label={t('سَنَد الذكي', 'Sanad')}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === dialog.current) {
-          const r = dialog.current.getBoundingClientRect();
-          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          if (expanded) expand(false);
+          else close();
         }
       }}
     >
-      <header>
-        <SanadFigure />
-        <strong>{t('سَنَد الذكي', 'Sanad')}</strong>
-        <button className="btn" onClick={disable}>
-          <Power size={15} />
-          {t('إخفاء', 'Hide')}
-        </button>
-        <button className="btn" onClick={close} aria-label={t('إغلاق', 'Close')}>
-          <X size={16} />
-        </button>
-      </header>
-      <p role="status">{busy ? '…' : reply}</p>
-      <div className="sanadChips">
-        {options.length
-          ? options.map((o, i) => (
-              <button className="btn" key={i} onClick={o.run}>
-                {o.label}
+      <div className="sanadReply">
+        {(expanded || options.length > 0) && (
+          <div className="sanadChips" id="sanad-actions">
+            {options.length
+              ? options.map((o, i) => (
+                  <button className="btn" key={i} onClick={o.run}>
+                    {o.label}
+                  </button>
+                ))
+              : [
+                  t('باچر', 'Tomorrow'),
+                  t('مناقشات', 'Discussions'),
+                  t('حقيبة الامتحان', 'Exam pack'),
+                  t('نكتة', 'Joke'),
+                ].map((v) => (
+                  <button key={v} className="btn" disabled={busy} onClick={() => ask(v)}>
+                    {v}
+                  </button>
+                ))}
+            {expanded && (
+              <button className="btn" type="button" onClick={disable}>
+                <Power size={14} />
+                {t('إخفاء سَنَد', 'Hide Sanad')}
               </button>
-            ))
-          : [
-              t('باچر', 'Tomorrow'),
-              t('مناقشات', 'Discussions'),
-              t('حقيبة الامتحان', 'Exam pack'),
-              t('نكتة', 'Joke'),
-            ].map((v) => (
-              <button key={v} className="btn" disabled={busy} onClick={() => ask(v)}>
-                {v}
-              </button>
-            ))}
+            )}
+          </div>
+        )}
+        <p className="sanadCloud" role="status">
+          {busy ? '…' : reply}
+        </p>
       </div>
       <form
         onSubmit={(e) => {
@@ -295,18 +368,31 @@ export function SanadChat({
           void ask(text);
         }}
       >
+        <button
+          type="button"
+          aria-label={t('اختصارات سَنَد', 'Sanad shortcuts')}
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          <ChevronUp size={19} />
+        </button>
         <input
-          autoFocus
+          ref={input}
+          aria-label={t('اكتب طلبك', 'Ask Sanad')}
+          autoComplete="off"
           maxLength={160}
           placeholder={t('اكتب طلبك هنا…', 'Ask here…')}
           value={text}
           onChange={(e) => set(e.target.value)}
         />
-        <button className="btn btn-primary" disabled={busy || !text.trim()} aria-label={t('إرسال', 'Send')}>
+        <button type="submit" disabled={busy || !text.trim()} aria-label={t('إرسال', 'Send')}>
           <Send size={18} />
         </button>
+        <button type="button" aria-label={t('إغلاق', 'Close')} onClick={close}>
+          <X size={17} />
+        </button>
       </form>
-    </dialog>,
+    </section>,
     document.body,
   );
 }

@@ -202,7 +202,7 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
   const jokes = useRef(0);
   useEffect(() => () => clearTimeout(tap.current), []);
   function press(e: React.PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0 || !spot) return;
+    if (document.body.classList.contains('sanadTalking') || !e.isPrimary || e.button !== 0 || !spot) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       x: e.clientX,
