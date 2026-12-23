@@ -3,11 +3,11 @@ import { SanadFigure } from './SanadFigure';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export default function SanadModel({ mood, pulse }: { mood: string; pulse: number }) {
+export default function SanadModel({ mood, pulse, lookAt, below }: { mood: string; pulse: number; lookAt?:number; below?:boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, set] = useState(false);
-  const state = useRef({ mood, pulse });
-  state.current = { mood, pulse };
+  const state = useRef({ mood, pulse, lookAt, below });
+  state.current = { mood, pulse, lookAt, below };
   useEffect(() => {
     const el = canvas.current!;
     let renderer: T.WebGLRenderer;
@@ -149,6 +149,8 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
         reading=!writing&&Boolean(document.querySelector('.sanadChat,.subject-toolbar-title'))
         checkAt=ms+220
       }
+      const thinking=state.current.lookAt!==undefined;
+      if(thinking){writing=false;reading=false}
       const changed = pencil.visible !== writing || glasses.visible !== reading || p !== prev || m !== old;
       if (!changed && (ms - last < 42 || reduced.matches))
         return;
@@ -162,14 +164,14 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
       last = ms;
       const time = reduced.matches ? 0 : ms / 1000,
         q = reduced.matches ? 10 : (ms - start) / 1000;
-      const look = reduced.matches ? 0 : Number(document.body.style.getPropertyValue('--sanad-look'));
+      const look = reduced.matches ? 0 : state.current.lookAt ?? Number(document.body.style.getPropertyValue('--sanad-look'));
       const laugh = !look && ['win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
       const sleepy = !look && m === 'idle',
         giggle = (m === 'tickle' || m === 'belly') && q < 1.3;
       const blink = sleepy || time % 4.3 > 4.16;
       eyes.forEach((e, index) => {
         e.position.x = (index === 0 ? -0.49 : 0.49) + look * 0.18;
-        e.position.y = look ? -0.065 : 0.02;
+        e.position.y = thinking ? (state.current.below ? .12 : -.12) : look ? -0.065 : 0.02;
         e.visible = !laugh;
         e.scale.y = blink ? 0.025 : 0.26;
       });
@@ -179,9 +181,9 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
       body.position.y =
         -0.1 + 0.052 * Math.sin(time * 2) + (laugh && q < 1.4 ? 0.21 * Math.abs(Math.sin(q * 7)) : 0);
       body.rotation.z = giggle ? Math.sin(q * 32) * 0.13 : Math.sin(time) * 0.035;
-      head.rotation.y += ((reduced.matches ? 0.12 : look || px) - head.rotation.y) * 0.15;
-      head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : look ? 0.3 : py) - head.rotation.x) * 0.16;
-      head.rotation.z = sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
+      head.rotation.y += ((reduced.matches ? 0.12 : thinking ? look : look || px) - head.rotation.y) * 0.15;
+      head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : thinking ? (state.current.below ? -.19 : .23) : look ? 0.3 : py) - head.rotation.x) * 0.16;
+      head.rotation.z = thinking ? (m==='suggest' ? -.2 : .1) : sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
       hands.forEach((h, i) => {
         const s = i ? 1 : -1;
         h.rotation.z =
@@ -195,6 +197,12 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
                 : 0.12 * Math.sin(time * 2));
         if (i && writing) h.rotation.z = 0.1;
         h.position.z = giggle ? 0.68 : 0;
+        h.position.x=.59*s;
+        if(thinking && i){
+          h.position.x=.46;
+          h.position.z=1.12;
+          h.rotation.z=-2.78+.07*Math.sin(time*3);
+        } else if(thinking) h.rotation.z=m==='suggest'?-.94:-.22;
       });
       renderer.render(scene, cam);
     }

@@ -1,3 +1,4 @@
+import {hasWordMemory,toggleWords} from '../lib/sanadWordMemory';
 import { challenge, dailyProgress, countsFor, memoryKey, suggest } from '../lib/sanadExtras';
 import { reactSanad } from './SanadCompanion';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -197,6 +198,21 @@ export function SanadChat({
     }
     list([]);
     expand(false);
+  }
+  const [learning,enableLearning]=useState(()=>hasWordMemory(user));
+  function wordsPrompt(){
+    expand(false);
+    setQuiz(null);
+    say(learning ? t('أمسح عدّادات الكلمات وأوقف التعلّم؟','Clear word counts and stop learning?') :
+      t('تسمح أعدّ تكرار كلمات المواد والمحاضرات ببحثك ورسائلك المرسلة على هالجهاز؟ ما أحفظ الجمل.','Count course words in searches and sent messages on this device? No sentences saved.'));
+    list([{label:learning?t('إيقاف ومسح','Disable & clear'):t('أوافق','Allow'),run:()=>{
+      try{
+        toggleWords(user,!learning);
+        enableLearning(!learning);
+        say(learning?t('مسحت الكلمات ووقفت التعلّم.','Word counts cleared.'):t('تم، أقدّم الكلمات اللي تكرّرها.','Repeated words will come first.'));
+      }catch{say(t('التخزين مو متاح.','Storage unavailable.'))}
+      list([]);
+    }},{label:t('إلغاء','Cancel'),run:()=>{list([]);say(t('ما غيّرنا شي.','Unchanged.'))}}]);
   }
   function memoryPrompt() {
     expand(false);
@@ -581,6 +597,7 @@ export function SanadChat({
                     {v}
                   </button>
                 ))}
+            {expanded && <button className="btn" onClick={wordsPrompt}>{learning?t('مسح كلمات سَنَد','Clear word memory'):t('تعلّم الكلمات','Word learning')}</button>}
             {expanded && (
               <button className="btn" onClick={memoryPrompt}>
                 {memory ? t('إيقاف الذاكرة', 'Disable memory') : t('ذاكرة المواد', 'Subject memory')}

@@ -86,7 +86,7 @@ export function StudentPreferences({lang,user,tab,go,files,saved,onSave}:Props){
       </div>
       <p>{t('تحديثات الملفات المحفوظة','Saved file changes')} · {files.filter(m=>updates.includes(m.id)).map(m=>m.title).join(' · ')||'—'}</p>
       <h3>{t('مركز التنزيلات','Download center')}</h3>
-      <input type="search" className="input" value={query} placeholder={t('ابحث عن الملف لإضافته','Find a file to queue')} onChange={e=>setQuery(e.target.value)}/>
+      <input type="search" data-sanad-field="search" className="input" value={query} placeholder={t('ابحث عن الملف لإضافته','Find a file to queue')} onChange={e=>setQuery(e.target.value)}/>
       {query.trim()&&candidates.map(m=><button className="btn" key={m.id} disabled={running} onClick={()=>updateQueue([...queue,m.id])}>+ {m.title} · {m.fileSizeKb||'?'} KB</button>)}
       {jobs.map(m=><div key={m.id} className="desk-row">{m.title} {failures.includes(m.id)&&t('· تعذّر الحفظ','· Failed')}<button className="btn" disabled={running} onClick={()=>updateQueue(queue.filter(id=>id!==m.id))}>{t('إزالة','Remove')}</button></div>)}
       <div className="desk-line"><button className="btn btn-primary" disabled={!jobs.length&&!running} onClick={()=>{if(running)stop.current=true;else void download()}}>

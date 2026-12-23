@@ -1,3 +1,4 @@
+import { useWritingBuddy, acceptWord } from './useWritingBuddy';
 import {nextLine} from '../lib/sanadCommands';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -292,8 +293,10 @@ function freeSpot(offset: number, talking: boolean, pin?: { x: number; y: number
   }
   return backup;
 }
-export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: () => void }) {
+export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:string; writingOnly:boolean; words:string[]; lang: Lang; tab: string; ask: () => void }) {
   const [spot, place] = useState<Spot | null>(null);
+  const dock=useWritingBuddy(user,words);
+  const lastSpot=useRef<{x:number;y:number} | null>(null);
   const [action, show] = useState<Action | null>('welcome');
   const [phrase, setPhrase] = useState('');
   const greeted=useRef(false);
@@ -302,6 +305,7 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
   const pinned = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
   const tap = useRef(0);
+  useEffect(()=>{if(spot && !dock) lastSpot.current=spot},[spot,dock]);
   const jokes = useRef(0);
   useEffect(() => () => clearTimeout(tap.current), []);
   function press(e: React.PointerEvent<HTMLDivElement>) {
@@ -508,10 +512,13 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
     };
   }, []);
 
+  if(writingOnly && !dock) return null;
   return createPortal(
+    <>
     <div
-      role="button"
-      tabIndex={0}
+      role={dock?undefined:'button'}
+      aria-hidden={dock?true:undefined}
+      tabIndex={dock?-1:0}
       aria-label={lang === 'ar' ? 'اسأل سَنَد' : 'Ask Sanad'}
       onPointerDown={press}
       onPointerMove={move}
@@ -526,19 +533,32 @@ export function Companion({ lang, tab, ask }: { lang: Lang; tab: string; ask: ()
           ask();
         }
       }}
-      className="sanadBuddy"
-      data-action={action || 'rest'}
-      style={{ left: spot?.x, top: spot?.y, display: spot ? 'grid' : 'none' }}
+      className={dock?"sanadBuddy sanadThinking":"sanadBuddy"}
+      data-action={dock?'thinking':action || 'rest'}
+      style={dock ? {
+        left:dock.x-12, top:dock.y-19,
+        '--flight-x':((lastSpot.current?.x??dock.x+50)-dock.x+12)+'px',
+        '--flight-y':((lastSpot.current?.y??dock.y-75)-dock.y+19)+'px',
+        '--gaze':dock.look*9+'px'
+      } as React.CSSProperties : { left: spot?.x, top: spot?.y, display: spot && !writingOnly ? 'grid' : 'none' }}
     >
+      {dock && <><i className="sanadWing"/><i className="sanadWing opposite"/></>}
       <Suspense fallback={<SanadFigure />}>
-        <Model mood={action || 'rest'} pulse={motion} />
+        <Model mood={dock ? dock.hint?'suggest':'thinking' : action || 'rest'} pulse={motion} lookAt={dock?.look} below={dock?.below}/>
       </Suspense>
-      {action && spot?.side && (
+      {!dock && action && spot?.side && (
         <div aria-hidden="true" dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
           {lang === 'ar' ? phrase || lines[action][0] : lines[action][1]}
         </div>
       )}
-    </div>,
-    document.body,
+    </div>
+    {dock?.hint && <button type="button" className="sanadHint" dir="auto"
+      style={{top:dock.y+8,left:dock.left?dock.x+48:undefined,right:dock.left?undefined:innerWidth-dock.x}}
+      onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()}
+      onClick={()=>acceptWord(dock)}>
+      {lang==='ar'?'تقصد «'+dock.hint.value+'»؟':'Try “'+dock.hint.value+'”'}
+    </button>}
+    </>,
+    dock?.host??document.body,
   );
 }

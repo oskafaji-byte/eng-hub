@@ -178,7 +178,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
         <button className="btn" aria-pressed={localOnly} onClick={()=>{setLocalOnly(!localOnly);setFailed(!saveStudyData(base+'local-only',!localOnly))}}>{t('المقارنة دون إنترنت فقط','Compare offline only')}</button>
         <button className="btn" disabled={!files.some(m=>notes(m).length)} onClick={exportNotes}>{t('تصدير ملاحظات المواد المحددة','Export selected subject notes')}</button>
       </div>
-      <input className="input desk-search" autoFocus type="search" placeholder={t('مادة، ملف، ملخص، ملاحظة أو تبليغ…','Subject, file, summary, note or notice…')} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <input className="input desk-search" autoFocus type="search" data-sanad-field="search" placeholder={t('مادة، ملف، ملخص، ملاحظة أو تبليغ…','Subject, file, summary, note or notice…')} value={query} onChange={e=>setQuery(e.target.value)}/>
       <div className="desk-line">{Object.entries({all:t('الكل','All'),fav:t('المفضلة','Favorites'),read:t('سبق فتحها','Opened'),notes:t('ملاحظاتي','Notes')}).map(([k,v])=><button key={k} className="btn" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</div>
     </>:<>
       <div className="desk-bar"><small>{sync?t('آخر تحديث للجدول','Schedule updated')+' · '+new Date(sync).toLocaleString(lang,{timeZone:karbalaZone}):t('افتح مسار الدراسة لتحميل الجدول والأسئلة','Open Study plan to load classes and questions')}</small>

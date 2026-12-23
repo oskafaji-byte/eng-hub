@@ -1,3 +1,4 @@
+import {learnSubmitted} from '../lib/sanadWordMemory';
 import {reactSanad} from './SanadCompanion'
 import { useState, useEffect, useRef } from 'react';
 import { Pin, MessagesSquare, Paperclip } from 'lucide-react';
@@ -228,6 +229,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
       } else if (op === 'image') show((p) => ({ ...p, [String(args.id)]: result }));
       else {
         if (op === 'post') {
+          learnSubmitted(String(args.body || ''),viewer.id);
           reactSanad('share');el?.reset();
           quote(undefined);
           page(0);
@@ -550,7 +552,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
                   ))}
                 </select>
               )}
-              <textarea name="body" maxLength={3000} placeholder={t('اكتب مشاركتك هنا…', 'Write a post…')} />
+              <textarea name="body" data-sanad-field="chat" maxLength={3000} placeholder={t('اكتب مشاركتك هنا…', 'Write a post…')} />
               <div className="topicRow">
                 {!!data.kb && (
                   <label className="btn">

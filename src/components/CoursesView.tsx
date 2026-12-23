@@ -825,7 +825,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <div id="subject-filters" className="subject-filters">
             <input
               className="input"
-              type="search"
+              type="search" data-sanad-field="search"
               aria-label={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
               placeholder={lang === 'ar' ? 'بحث داخل المادة' : 'Search within subject'}
               value={materialSearch}
@@ -1103,7 +1103,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           <input
             ref={searchInputRef}
             className="input"
-            type="search"
+            type="search" data-sanad-field="search"
             aria-label={dict.searchPlaceholder}
             placeholder={dict.searchPlaceholder}
             value={search}

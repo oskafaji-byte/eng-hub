@@ -315,6 +315,13 @@ export function App() {
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
   const temporaryPassword = state.currentUser?.temporaryPassword;
+  const writingWords=useMemo(()=>{
+    if(!companion.enabled || temporaryPassword) return [];
+    const subjects=state.subjects.filter(s=>s.stage===state.currentUser?.stage);
+    const ids=new Set(subjects.map(s=>s.id));
+    const titles=[...subjects.flatMap(s=>[s.nameAr,s.nameEn]),...library.filter(m=>ids.has(m.subjectId)).map(m=>m.title)];
+    return Array.from(new Set(titles.flatMap(s=>s?.match(/\p{L}[\p{L}\p{M}]{3,25}/gu)??[]))).slice(0,600);
+  },[companion.enabled,temporaryPassword,state.currentUser?.stage,state.subjects,library]);
   const programChat = useProgramChat(temporaryPassword ? undefined : viewerId, cloudAccount);
   const chat = programChat?.channels;
   const unreadChatCount = Object.values(programChat?.unread ?? {}).reduce((total, count) => total + count, 0);
@@ -1461,7 +1468,7 @@ export function App() {
         if(target==='courses')requestSubject({id:''})
         navigate(target);return true
         }}/>}
-        {companion.enabled&&!temporaryPassword&&(askSanad||(!openMaterialId&&activeTab!=="admin"))&&<Companion ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
+        {companion.enabled&&!temporaryPassword&&(askSanad||activeTab!=="admin")&&<Companion user={currentUser.id} writingOnly={!!openMaterialId&&!askSanad} words={writingWords} ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
       </div>
 
       {/* Mobile Bottom Navigation */}

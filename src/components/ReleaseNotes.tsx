@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'sanad-writing-v1',date:'2026-12-23',features:[{ar:['سَنَد وقت الكتابة','فعّل سَنَد من الشريط الرئيسي واكتب في بحث المحاضرات أو الدردشة. اضغط الاقتراح لتبديل الكلمة فقط، بدون إرسال تلقائي. من السهم فعّل تعلّم الكلمات اختيارياً أو امسح عدّاداتها.'],en:['Sanad while typing','Enable Sanad in the top bar and type in lecture search or chat. Tap a suggestion to replace just that word. Use the arrow to opt into local word counts or clear them. No automatic sending.']}]
+},{
  id:'sanad-variety-v1',date:'2026-12-23',features:[{ar:['سوالف سَنَد','اضغط سَنَد وجرّب «شكو ماكو» أو «ونسني». تتنوّع ردوده العراقية مع السؤال والحركة.'],en:['Sanad replies','Tap Sanad in Arabic and try “شكو ماكو” or “ونسني”. Iraqi Arabic replies rotate for chat and gestures.']}]
 },{
  id:'linked-lectures-v1',date:'2026-12-23',features:[{ar:['ربط المحاضرات','في المحاضرات والمواد تظهر 🔗 للأدمن بجانب المحاضرة المرتبطة. من التعديل استبدل الملف للدراستين أو اختر فك الربط عند الحفظ. راجع تقدير المساحة من الاستهلاك وسجل الإدارة.'],en:['Linked lectures','In Lectures and materials admins see 🔗 beside linked lectures. Edit to replace one file for both periods or unlink on save. Check the estimate in Usage & admin activity.']}]

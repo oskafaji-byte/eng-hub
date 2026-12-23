@@ -1,3 +1,4 @@
+import {learnSubmitted} from '../lib/sanadWordMemory';
 import {periodKey} from '../lib/period'
 import { GuideDialog } from './GuideDialog';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -225,6 +226,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
           choose(id);
         }
       }
+      learnSubmitted(payload.body,viewer.id);
       if (channel) setPending({ ...preview, sent: true });
       setVersion(v => v + 1);
       setStatus(label('تم النشر.', 'Posted.'));
@@ -287,7 +289,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
             setSearchOpen(!searchOpen);
             if (searchOpen) { setQuery(''); setOffset(0); followLatest.current = true; }
           }}><Search size={16} />{label('بحث', 'Search')}</button>
-          : <label className="discussion-search"><Search size={17} /><input type="search" value={query}
+          : <label className="discussion-search"><Search size={17} /><input type="search" data-sanad-field="search" value={query}
             aria-label={label('ابحث في هذا النقاش', 'Search this discussion')} placeholder={label('ابحث في الأسئلة والأجوبة', 'Search questions and answers')}
             maxLength={130} onChange={event => { setQuery(event.target.value); setOffset(0); }} /></label>}
         {!channel && !selected && writable && <button className="btn btn-primary" type="button" onClick={() => setCreating(!creating)} aria-expanded={creating}>
@@ -305,7 +307,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
       </>}
       </div>
       {channel && !selected && searchOpen && <label className="discussion-search discussion-channel-search"><Search size={17} />
-        <input type="search" value={query} aria-label={label('ابحث في رسائل القناة', 'Search channel messages')}
+        <input type="search" data-sanad-field="search" value={query} aria-label={label('ابحث في رسائل القناة', 'Search channel messages')}
           placeholder={label('ابحث في الرسائل', 'Search messages')} maxLength={130} autoFocus
           onChange={event => { setQuery(event.target.value); setOffset(0); }} />
       </label>}
@@ -375,7 +377,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
                 setStatus(label('تم تعديل الرد.', 'Reply updated.'));
               });
             }}>
-              <label>{label('نص الرد', 'Reply text')}<textarea className="input" name="body" rows={3} required maxLength={4000} defaultValue={post.body} autoFocus /></label>
+              <label>{label('نص الرد', 'Reply text')}<textarea className="input" name="body" data-sanad-field="chat" rows={3} required maxLength={4000} defaultValue={post.body} autoFocus /></label>
               <div className="discussion-tools"><button className="btn btn-primary" type="submit" disabled={busy || !canReply}>{label('حفظ التعديل', 'Save edit')}</button>
                 <button className="btn" type="button" onClick={() => setEditingReply(null)}>{label('إلغاء', 'Cancel')}</button></div>
             </form> : (post.body !== imageOnlyMessage || !post.has_image) && <p className="discussion-body" dir="auto">{messagePreview(post.body)}</p>}
@@ -558,7 +560,7 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
         {canAttach && <button type="button" className="btn btn-icon" aria-label={label('إضافة مرفق', 'Add attachment')}
           title={label('إضافة مرفق', 'Add attachment')} aria-controls={extrasId} aria-expanded={extrasOpen}
           onClick={() => setExtrasOpen(!extrasOpen)} disabled={busy || preparing}><Plus size={21} /></button>}
-        <textarea className="input" name="body" aria-label={messageLabel} placeholder={topic||messageLabel} dir="auto"
+        <textarea className="input" name="body" data-sanad-field="chat" aria-label={messageLabel} placeholder={topic||messageLabel} dir="auto"
           maxLength={4000} rows={1} readOnly={busy || preparing}
           onChange={() => { if (problem) setProblem(''); }}
           onKeyDown={event => {
@@ -589,7 +591,7 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
       </select>
     </label>}
     <label>{question ? label('تفاصيل السؤال', 'Question details') : label('اكتب الرد', 'Write a reply')}
-      <textarea className="input" name="body" required maxLength={4000} rows={3} /></label>
+      <textarea className="input" name="body" data-sanad-field="chat" required maxLength={4000} rows={3} /></label>
     {access.attachment_kb > 0 && <label>{label('صورة اختيارية', 'Optional image')} · {access.attachment_kb} KB
       <input className="input" type="file" name="image" accept="image/jpeg,image/png,image/webp" /></label>}
     {problem && <p role="alert" className="discussion-error">{problem}</p>}
