@@ -1,3 +1,4 @@
+import {rememberSubject} from './lib/sanadExtras'
 import {SanadChat} from './components/SanadChat'
 import {Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
 import { SoundButton } from './components/SoundButton'
@@ -213,6 +214,11 @@ export function App() {
     if (tab === 'study') setStudyTarget(null);
     setActiveTab(tab);
   };
+  useEffect(()=>{
+    const id=state.currentUser?.id
+    const subject=state.materials.find(m=>m.id===openMaterialId)?.subjectId
+    if(id&&subject)rememberSubject(id,subject)
+  },[openMaterialId,state.currentUser?.id])
   const exitHint=useMobileBack(Boolean(state.currentUser),()=>{
     if(askSanad){asking(false);return true}
     if(document.querySelector('.modal-backdrop')){
@@ -820,7 +826,7 @@ export function App() {
 
         {visibleNav.map((item) => (
           <button
-            key={item.id}
+            key={item.id} data-sanad={item.id}
             type="button"
             className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
             onClick={() => {
@@ -1451,7 +1457,7 @@ export function App() {
       <nav inert={sidebarOpen} className="mobile-nav">
         {visibleNav.map((item) => (
           <button
-            key={item.id}
+            key={item.id} data-sanad={item.id}
             type="button"
             className={activeTab === item.id ? 'active' : ''}
             onClick={() => navigate(item.id)}

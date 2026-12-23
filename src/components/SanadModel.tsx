@@ -64,6 +64,19 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
     }
     put(head, new RoundedBoxGeometry(2.65, 1.92, 1.64, 5, 0.72), shell, 0, 0, 0);
     put(head, new RoundedBoxGeometry(2.31, 1.4, 0.82, 5, 0.4), glass, 0, -0.03, 0.54);
+    const glasses = new T.Group();
+    head.add(glasses);
+    for (const sign of [-1, 1])
+      put(glasses, new T.TorusGeometry(0.39, 0.042, 8, 36), gold, sign * 0.49, -0.02, 1.04);
+    put(glasses, new T.BoxGeometry(0.23, 0.06, 0.06), gold, 0, -0.01, 1.045);
+    const pencil = new T.Group();
+    body.add(pencil);
+    pencil.position.set(1.12, -0.88, 0.52);
+    pencil.rotation.z = -0.35;
+    put(pencil, new T.CylinderGeometry(0.078, 0.078, 0.94, 12), gold, 0, 0, 0);
+    put(pencil, new T.CylinderGeometry(0.08, 0.08, 0.15, 12), pink, 0, 0.52, 0);
+    put(pencil, new T.CylinderGeometry(0.078, 0, 0.23, 12), shell, 0, -0.58, 0);
+    put(pencil, new T.CylinderGeometry(0.03, 0, 0.1, 12), glass, 0, -0.69, 0);
     const eyes: T.Mesh[] = [],
       joy: T.Mesh[] = [],
       hands: T.Group[] = [];
@@ -126,17 +139,26 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
       px = Math.max(-0.39, Math.min(0.39, (e.clientX - r.x - r.width / 2) / 460));
       py = Math.max(-0.2, Math.min(0.2, (e.clientY - r.y - r.height / 2) / 650));
     }
+    let writing=false,reading=false,checkAt=0
     function draw(ms: number) {
       frame = requestAnimationFrame(draw);
       const { mood: m, pulse: p } = state.current;
-      const changed = p !== prev || m !== old;
-      if (document.hidden || el.offsetParent === null || (!changed && (ms - last < 42 || reduced.matches)))
+      if(document.hidden||el.offsetParent===null)return
+      if(ms>=checkAt){
+        writing=Boolean(document.querySelector('[data-sanad-quiz="yes"]'))
+        reading=!writing&&Boolean(document.querySelector('.sanadChat,.subject-toolbar-title'))
+        checkAt=ms+220
+      }
+      const changed = pencil.visible !== writing || glasses.visible !== reading || p !== prev || m !== old;
+      if (!changed && (ms - last < 42 || reduced.matches))
         return;
       if (changed) {
         start = ms;
         prev = p;
         old = m;
       }
+      pencil.visible = writing;
+      glasses.visible = reading;
       last = ms;
       const time = reduced.matches ? 0 : ms / 1000,
         q = reduced.matches ? 10 : (ms - start) / 1000;
@@ -171,6 +193,7 @@ export default function SanadModel({ mood, pulse }: { mood: string; pulse: numbe
               : i && q < 1.55
                 ? 1.6 + 0.44 * Math.sin(q * 13)
                 : 0.12 * Math.sin(time * 2));
+        if (i && writing) h.rotation.z = 0.1;
         h.position.z = giggle ? 0.68 : 0;
       });
       renderer.render(scene, cam);

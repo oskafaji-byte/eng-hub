@@ -7,7 +7,7 @@ export function SoundButton({ lang }: { lang: Lang }) {
   return (
     <button
       type="button"
-      className="btn btn-icon app-sound"
+      data-sanad="sound" className="btn btn-icon app-sound"
       title={title}
       aria-label={title}
       aria-pressed={on}

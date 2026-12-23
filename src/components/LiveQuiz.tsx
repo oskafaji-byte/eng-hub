@@ -105,7 +105,7 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
     return () => clearInterval(timer);
   }, [round, open, error]);
   return (
-    <details className="desk-summary" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details data-sanad-quiz={open&&round&&!round.ended?"yes":undefined} className="desk-summary" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         {t('اختبار مباشر', 'Live quiz')} · {round?.code || t('١٠ دقائق', '10 minutes')}
       </summary>

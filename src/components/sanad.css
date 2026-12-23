@@ -327,6 +327,9 @@
   white-space: normal;
 }
 .sanadChat form {
+  background: transparent;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
   position: absolute;
   top: 88px;
   display: flex;
@@ -346,13 +349,15 @@
   min-width: 0;
   flex: 1;
   border: none;
-  background: var(--paper);
+  background: transparent;
+  text-shadow: 0 0 3px var(--paper), 0 0 1px var(--paper);
   padding: 6px 8px;
   font: inherit;
   font-size: 16px;
   outline: none;
   color: inherit;
 }
+.sanadChat input::placeholder { color: inherit; opacity: .8; }
 .sanadChat form button {
   display: grid;
   place-items: center;
@@ -386,3 +391,9 @@
     max-height: 78px;
   }
 }
+
+.sanadHighlight { outline:3px solid #ec9a0b!important;outline-offset:3px }
+.sanadHandPointer { position:fixed;font-size:30px;z-index:1200;pointer-events:none;line-height:38px }
+@media(prefers-reduced-motion:no-preference){.sanadHandPointer{animation:sanadPoint .65s ease-in-out infinite alternate}}
+@keyframes sanadPoint {to{transform:translateY(5px)}}
+.sanadChips .btn {overflow-wrap:anywhere;max-width:100%}

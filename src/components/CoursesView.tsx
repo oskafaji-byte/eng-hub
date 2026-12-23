@@ -1,3 +1,4 @@
+import {rememberSubject} from '../lib/sanadExtras'
 import {CopyCourse} from './CopyCourse'
 import { PageGuide } from './PageGuide';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -136,6 +137,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   );
   const setSelectedSubject = (sub: Subject | null) => {
     scrollCoursesToTop();
+    if(sub&&!onlyOffline)rememberSubject(currentUser.id,sub.id)
     setSelectedSubjectId(sub ? sub.id : null);
     setMaterialSearch('');
     setSubjectFiltersOpen(false);

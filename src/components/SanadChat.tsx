@@ -1,3 +1,5 @@
+import { challenge, dailyProgress, countsFor, memoryKey, suggest } from '../lib/sanadExtras';
+import { reactSanad } from './SanadCompanion';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Send, Power, ChevronUp } from 'lucide-react';
@@ -62,7 +64,7 @@ export function SanadChat({
   const banterIndex = useRef(new Map<string, number>());
   const [expanded, expand] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const updateGaze=useRef<()=>void>(()=>{});
+  const updateGaze = useRef<() => void>(() => {});
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const box = panel.current!;
@@ -100,7 +102,8 @@ export function SanadChat({
             anchor?.width ? anchor.left - ox - (rtl ? width - 72 : 0) : (w - width) / 2,
           ),
         );
-      const y = oy + Math.max(5, Math.min(h - 154, Math.max(200,anchor?.height ? anchor.top - oy : h - 174)));
+      const y =
+        oy + Math.max(5, Math.min(h - 154, Math.max(200, anchor?.height ? anchor.top - oy : h - 174)));
       box.style.width = width + 'px';
       box.style.left = x + 'px';
       box.style.top = y + 'px';
@@ -111,7 +114,7 @@ export function SanadChat({
     }
     body.classList.add('sanadTalking');
     align();
-    updateGaze.current=look;
+    updateGaze.current = look;
     field.focus({ preventScroll: true });
     window.addEventListener('resize', align);
     viewport?.addEventListener('resize', align);
@@ -168,6 +171,187 @@ export function SanadChat({
         : [{ label: lang === 'ar' ? s.nameAr : s.nameEn, run: () => choose(s, 0) }],
     );
   }
+  const [memory, recall] = useState(() => countsFor(user));
+  const [quiz, setQuiz] = useState<ReturnType<typeof challenge> | null>(null);
+  const results = suggest(text, subjects, items, memory);
+  const suggestions =
+    !busy && !expanded && !quiz && !options.length && !!(results.courses.length || results.files.length);
+  function changeMemory(on: boolean) {
+    try {
+      if (on) localStorage.setItem(memoryKey(user), '{}');
+      else localStorage.removeItem(memoryKey(user));
+      recall(on ? {} : null);
+      say(
+        on
+          ? t('تم التفعيل. تتذكر المواد الأكثر فتحاً هنا فقط.', 'Enabled on this device.')
+          : t('مسحت سجل المواد وأوقفت الذاكرة.', 'Subject history cleared.'),
+      );
+    } catch {
+      say(t('التخزين مو متاح على جهازك.', 'Storage unavailable.'));
+    }
+    list([]);
+    expand(false);
+  }
+  function memoryPrompt() {
+    expand(false);
+    setQuiz(null);
+    set('');
+    say(
+      memory
+        ? t('إيقاف الذاكرة يمسح عدادات فتح المواد من هالجهاز.', 'Turning off clears subject counts here.')
+        : t(
+            'تسمح أحفظ عدد مرات فتح كل مادة بهالجهاز حتى أقترحها عليك؟ ما أخزّن كلامك.',
+            'Save local subject open counts for suggestions? No chat is saved.',
+          ),
+    );
+    list([
+      {
+        label: memory ? t('إيقاف ومسح', 'Disable & clear') : t('أوافق', 'Allow'),
+        run: () => changeMemory(!memory),
+      },
+      {
+        label: t('إلغاء', 'Cancel'),
+        run: () => {
+          list([]);
+          say(t('ما غيّرنا شي.', 'Unchanged.'));
+        },
+      },
+    ]);
+  }
+  function awards() {
+    const p = dailyProgress(user);
+    if (!p) {
+      say(t('الحفظ المحلي غير متاح.', 'Storage unavailable.'));
+      return;
+    }
+    const badges = [
+      p.total >= 1 ? t('⭐ أول حل', '⭐ First solve') : '',
+      p.best >= 3 ? t('🔥 ٣ أيام متتالية', '🔥 3-day streak') : '',
+      p.total >= 7 ? t('🏅 ٧ تحديات', '🏅 7 challenges') : '',
+    ].filter(Boolean);
+    say(
+      [
+        t('تحديات محلولة ', 'Solved ') + p.total,
+        t('أفضل سلسلة أيام ', 'Best streak ') + p.best,
+        ...badges,
+        p.total < 1 ? t('حلّ تحدّي اليوم لأول وسام.', 'Solve today’s challenge for a badge.') : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  }
+  function daily() {
+    const next = challenge();
+    if (dailyProgress(user)?.last === next.date) {
+      awards();
+      return;
+    }
+    setQuiz(next);
+    say(t(next.ar, next.en));
+  }
+  function answer(n: number) {
+    if (!quiz) return;
+    if (quiz.date !== challenge().date) {
+      daily();
+      return;
+    }
+    if (n !== quiz.answer) {
+      reactSanad('retry');
+      say(t('خل نفكّها حبة حبة', 'One step at a time') + ' · ' + quiz.hint + '\n' + t(quiz.ar, quiz.en));
+      return;
+    }
+    const p = dailyProgress(user, quiz.date);
+    setQuiz(null);
+    reactSanad('win');
+    say(
+      t('عاشت إيدك!', 'Well done!') +
+        ' ' +
+        n +
+        ' ✓ · ' +
+        quiz.hint +
+        '\n' +
+        (p ? t('أيام متتالية ', 'Day streak ') + p.streak : t('الحفظ غير متاح', 'Storage unavailable')),
+    );
+    list([
+      {
+        label: t('أوسمتي', 'Badges'),
+        run: () => {
+          list([]);
+          awards();
+        },
+      },
+    ]);
+  }
+  function point(q: string) {
+    const entry = (
+      [
+        [/صوت|نوت|sound/, 'sound'],
+        [/مناقش|discussion/, 'topics'],
+        [/دردش|chat/, 'chat'],
+        [/جدول|timetable/, 'planning'],
+        [/تبليغ|notice/, 'announcements'],
+        [/محاضر|المواد|course/, 'courses'],
+        [/حقيبه|exam pack/, 'review'],
+        [/ادوات|tools/, 'tools'],
+        [/يومي|my day/, 'day'],
+        [/بحث|مفضله|library/, 'library'],
+      ] as const
+    ).find(([pattern]) => pattern.test(q));
+    if (!entry) return false;
+    const target = Array.from(document.querySelectorAll<HTMLElement>('[data-sanad="' + entry[1] + '"]')).find(
+      (el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width &&
+          r.height &&
+          r.left >= 0 &&
+          r.right <= innerWidth + 1 &&
+          r.top >= 0 &&
+          r.bottom <= innerHeight
+        );
+      },
+    );
+    if (!target) {
+      const to = entry[1] === 'topics' ? 'chat' : 'courses';
+      say(t('الزر مو ظاهر هنا.', 'That button is not visible here.'));
+      list([
+        {
+          label: to === 'chat' ? t('افتح الدردشة', 'Open chat') : t('افتح المواد', 'Open courses'),
+          run: () => run(to),
+        },
+      ]);
+      return true;
+    }
+    close();
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    target.classList.add('sanadHighlight');
+    const hand = document.createElement('span');
+    hand.className = 'sanadHandPointer';
+    hand.textContent = '👆';
+    hand.setAttribute('aria-hidden', 'true');
+    document.body.append(hand);
+    function place() {
+      if (!target?.isConnected) {
+        clear();
+        return;
+      }
+      const r = target.getBoundingClientRect();
+      hand.style.left = Math.max(0, Math.min(innerWidth - 38, r.left + r.width / 2 - 19)) + 'px';
+      hand.style.top = (r.bottom + 44 > innerHeight ? r.top - 42 : r.bottom + 1) + 'px';
+      hand.textContent = r.bottom + 44 > innerHeight ? '👇' : '👆';
+    }
+    function clear() {
+      target?.classList.remove('sanadHighlight');
+      hand.remove();
+      document.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    }
+    place();
+    document.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    setTimeout(clear, 4200);
+    return true;
+  }
   async function ask(raw: string) {
     if (busy) return;
     const q = clean(raw);
@@ -175,6 +359,10 @@ export function SanadChat({
     expand(false);
     list([]);
     set('');
+    setQuiz(null);
+    if (/تحدي اليوم|daily challenge/.test(q)) return daily();
+    if (/اوسمتي|انجازاتي|badges/.test(q)) return awards();
+    if (/^(وين|دلني|دليني|where)/.test(q) && point(q)) return;
     if (/احذف|امسح|انشر|ارسل|كلمه مرور|delete|publish/.test(q))
       return say(
         t('أگدر أفتحلك الصفحات، بس ما أغيّر بياناتك.', 'I can navigate, but cannot change your data.'),
@@ -331,7 +519,38 @@ export function SanadChat({
         }
       }}
     >
-      <div className="sanadReply">
+      <div className="sanadReply" data-sanad-quiz={quiz ? 'yes' : undefined}>
+        {suggestions && (
+          <div className="sanadChips" aria-label={t('اقتراحات', 'Suggestions')}>
+            {results.courses.map((s) => (
+              <button type="button" key={s.id} className="btn" onClick={() => choose(s, 0)}>
+                {lang === 'ar' ? s.nameAr : s.nameEn} · {s.stage}/{s.semester}
+              </button>
+            ))}
+            {results.files.map((m) => (
+              <button
+                type="button"
+                key={m.id}
+                className="btn"
+                onClick={() => {
+                  lecture(m);
+                  close();
+                }}
+              >
+                📄 {m.title}
+              </button>
+            ))}
+          </div>
+        )}
+        {quiz && !expanded && (
+          <div className="sanadChips">
+            {quiz.choices.map((n) => (
+              <button key={n} className="btn" onClick={() => answer(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
         {(expanded || options.length > 0) && (
           <div className="sanadChips" id="sanad-actions">
             {options.length
@@ -341,6 +560,9 @@ export function SanadChat({
                   </button>
                 ))
               : [
+                  t('تحدّي اليوم', 'Daily challenge'),
+                  t('أوسمتي', 'Badges'),
+                  t('وين زر الصوت؟', 'Where is sound?'),
                   t('باچر', 'Tomorrow'),
                   t('مناقشات', 'Discussions'),
                   t('حقيبة الامتحان', 'Exam pack'),
@@ -350,6 +572,11 @@ export function SanadChat({
                     {v}
                   </button>
                 ))}
+            {expanded && (
+              <button className="btn" onClick={memoryPrompt}>
+                {memory ? t('إيقاف الذاكرة', 'Disable memory') : t('ذاكرة المواد', 'Subject memory')}
+              </button>
+            )}
             {expanded && (
               <button className="btn" type="button" onClick={disable}>
                 <Power size={14} />
@@ -372,7 +599,7 @@ export function SanadChat({
           type="button"
           aria-label={t('اختصارات سَنَد', 'Sanad shortcuts')}
           aria-expanded={expanded}
-          onClick={() => expand(!expanded)}
+          onClick={() => {if(!expanded)list([]);expand(!expanded)}}
         >
           <ChevronUp size={19} />
         </button>
@@ -383,7 +610,12 @@ export function SanadChat({
           maxLength={160}
           placeholder={t('اكتب طلبك هنا…', 'Ask here…')}
           value={text}
-          onChange={(e) => set(e.target.value)}
+          onChange={(e) => {
+            set(e.target.value);
+            expand(false);
+            list([]);
+            setQuiz(null);
+          }}
         />
         <button type="submit" disabled={busy || !text.trim()} aria-label={t('إرسال', 'Send')}>
           <Send size={18} />

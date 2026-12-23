@@ -52,10 +52,10 @@ export function StudentDesk(props:Props){
   },[]);
   return <>
     {visible&&props.simple?<div ref={props.barRef} className="desk-line study-shortcuts"><button className="btn" onClick={()=>props.go?.("courses")}>{t("محاضراتي","Lectures")}</button><button className="btn btn-primary" onClick={()=>show("day")}>{tabs.day}</button><button className="btn" onClick={()=>show("review")}>{t("امتحاناتي","Exams")}</button><button className="btn" onClick={()=>props.go?.("announcements")}>{t("تبليغاتي","Notices")}</button><PageGuide openTab={show} page="desk" lang={lang} iconOnly={false} buttonLabel={t("ساعدني يا سَنَد","Help me, Sanad")}/></div>:visible&&<div ref={props.barRef} className="desk-line study-shortcuts">
-      <button className="btn btn-primary" onClick={()=>show('day')}><CalendarDays size={16}/>{tabs.day}</button>
-      <button className="btn" onClick={()=>show('library')}><Search size={16}/>{tabs.library}</button>
-      <button className="btn" onClick={()=>show('review')}>{tabs.review}</button>
-      <button className="btn" onClick={()=>show('tools')}><Calculator size={16}/>{tabs.tools}</button>
+      <button className="btn btn-primary" data-sanad="day" onClick={()=>show('day')}><CalendarDays size={16}/>{tabs.day}</button>
+      <button className="btn" data-sanad="library" onClick={()=>show('library')}><Search size={16}/>{tabs.library}</button>
+      <button className="btn" data-sanad="review" onClick={()=>show('review')}>{tabs.review}</button>
+      <button className="btn" data-sanad="tools" onClick={()=>show('tools')}><Calculator size={16}/>{tabs.tools}</button>
 
     </div>}
     <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={e=>{if(e.target===e.currentTarget&&!e.currentTarget.open)setActive(false)}}>

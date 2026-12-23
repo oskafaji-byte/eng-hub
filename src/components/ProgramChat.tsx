@@ -148,7 +148,7 @@ export function ProgramChat({ requested,handled,viewer, channels, materials, sub
       </GuideDialog>
     </header>
     {!!channels.stages.length && <div className="program-chat-channels topic-navigation">
-      <button className="btn" aria-pressed={topics} onClick={()=>toggle(!topics)}>{label('المناقشات الدراسية','Study discussions')}</button>
+      <button className="btn" data-sanad="topics" aria-pressed={topics} onClick={()=>toggle(!topics)}>{label('المناقشات الدراسية','Study discussions')}</button>
       {topics && <>
         <button className="btn" onClick={()=>toggle(false)}>{label('رجوع للدردشة','Back to chat')}</button>
         {channels.stages.map(s=><button className="btn" key={s} aria-pressed={(active||channels.stages[0])===s} onClick={()=>setPreferred(s)}>{label('المرحلة','Stage')} {s}</button>)}
