@@ -68,9 +68,6 @@ export function Engineering({ lang, user }: { lang: Lang; user: string }) {
       body.style.whiteSpace = 'pre-wrap';
       root.append(title, body);
     });
-    const html =
-      '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.6 Arial;margin:8%;overflow-wrap:anywhere}h2{color:#24516a;break-after:avoid}</style>' +
-      root.outerHTML;
     if (print) {
       const win = window.open('', '_blank');
       if (!win) {
@@ -78,8 +75,10 @@ export function Engineering({ lang, user }: { lang: Lang; user: string }) {
         return;
       }
       win.opener = null;
-      win.document.write(html);
-      win.document.close();
+      const style = win.document.createElement('style');
+      style.textContent = 'body{font:16px/1.6 Arial;margin:8%;overflow-wrap:anywhere}h2{color:#24516a;break-after:avoid}';
+      win.document.head.append(style);
+      win.document.body.replaceChildren(win.document.importNode(root, true));
       win.focus();
       win.print();
     } else {

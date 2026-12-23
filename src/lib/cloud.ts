@@ -96,7 +96,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
       category: r.category,
       title: r.title,
       description: r.description ?? undefined,
-      fileUrl: r.file_url,
+      fileUrl: safeMaterialUrl(r.file_url),
       fileType: r.file_type,
       fileSizeKb: r.file_size_kb ?? 0,
       tags: r.tags ?? [],
@@ -531,4 +531,12 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
     }
   }
   return true;
+}
+
+function safeMaterialUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+  } catch { /* Invalid stored URL. */ }
+  return '';
 }

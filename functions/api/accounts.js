@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../server/request-policy.js';
 import { createClient } from '@supabase/supabase-js';
 import { defaultResetPassword, usernameEmail } from '../../src/lib/accountIdentity.js';
 
@@ -27,7 +28,7 @@ export async function onRequest({ request, env }) {
 
   const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return reply({ error: 'Sign-in required.' }, 401);
-  const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const client = createClient(url, key, { global: { fetch: serviceFetch }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: caller, error: authError } = await client.auth.getUser(token);
   if (authError || !caller.user) return reply({ error: 'Sign-in required.' }, 401);
   const callerMetadata = caller.user.app_metadata;

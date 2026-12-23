@@ -18,7 +18,7 @@ test('Admin controls, synthetic sessions only',async t=>{
   const next=async()=>new Response(null,{status:204})
   const calls=[]
   async function run(route,level,ip='192.0.2.1',method='POST'){
-    const headers={'CF-Connecting-IP':ip}
+    const headers={Origin:'https://example.invalid','CF-Connecting-IP':ip}
     if(level)headers.Authorization='Bearer '+token(level)
     if(route==='subjects'&&level)headers['X-EngHub-Session']=token(level)
     const request=new Request('https://example.invalid/api/'+route,{headers,method})

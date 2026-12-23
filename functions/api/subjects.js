@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../server/request-policy.js';
 ﻿const encoder = new TextEncoder();
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const decoder = new TextDecoder();
@@ -71,7 +72,7 @@ export async function onRequest({ request, env }) {
     }
     if (!/^Bearer \S+$/i.test(authorization)) return result('Administrator sign-in required.', 401);
     try {
-      const session = await fetch(`${endpoint.replace(/\/+$/, '')}/auth/v1/user`, {
+      const session = await serviceFetch(`${endpoint.replace(/\/+$/, '')}/auth/v1/user`, {
         headers: { apikey: key, Authorization: authorization },
         signal: AbortSignal.timeout(8_000),
       });
@@ -113,7 +114,7 @@ export async function onRequest({ request, env }) {
   }
 
   try {
-    const response = await fetch(`${endpoint.replace(/\/+$/, '')}/rest/v1/${path}`, {
+    const response = await serviceFetch(`${endpoint.replace(/\/+$/, '')}/rest/v1/${path}`, {
       method,
       headers,
       body: JSON.stringify(body),

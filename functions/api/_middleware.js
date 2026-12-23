@@ -1,3 +1,4 @@
+import { permittedSource, serviceFetch } from '../../server/request-policy.js';
 // Best-effort, per-isolate limit. Never trust caller-provided forwarding chains.
 const windows = new Map()
 let reportWindow=0, reports=0
@@ -18,7 +19,7 @@ async function recordBurst(endpoint,key,event){
   try{
     const headers={apikey:key,'Content-Type':'application/json',Prefer:'return=minimal'}
     if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key
-    const response=await fetch(endpoint+'/rest/v1/enghub_admin_activity',{
+    const response=await serviceFetch(endpoint+'/rest/v1/enghub_admin_activity',{
       method:'POST',headers,signal:AbortSignal.timeout(5000),
       body:JSON.stringify({area:'admin_api',action:'DENIED_BURST',...event})
     })
@@ -26,6 +27,7 @@ async function recordBurst(endpoint,key,event){
   }catch{console.warn('Security event unavailable')}
 }
 export async function onRequest({request,env,next,waitUntil}){
+  if (!permittedSource(request)) return Response.json({error:'Forbidden'}, {status:403});
   const route=new URL(request.url).pathname.replace(/\/+$/,'').split('/').pop()
   if(request.method==='GET'&&['student-tools','material-order'].includes(route))return next()
   const ip=request.headers.get('CF-Connecting-IP')
@@ -67,7 +69,7 @@ export async function onRequest({request,env,next,waitUntil}){
   const token=dual?request.headers.get('X-EngHub-Session'):request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   if(!token||token.length>16384||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return refused(401,token?'invalid':'missing')
   try{
-    const response=await fetch(endpoint+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)})
+    const response=await serviceFetch(endpoint+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)})
     if([401,403].includes(response.status))return refused(401)
     if(!response.ok)return deny(503)
     const user=await response.json()

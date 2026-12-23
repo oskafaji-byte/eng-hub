@@ -7,7 +7,7 @@ test('topic files require access, keep storage private and preserve original byt
  form.set('period','evening');form.set('room',room);form.set('stage','2')
  form.set('file',new Blob(['test']),'محاضرة.dwg')
  const env={SUPABASE_SERVICE_ROLE_KEY:'secret',VITE_SUPABASE_ANON_KEY:'public',SUPABASE_URL:'https://example.invalid'}
- const run=()=>onRequestPost({request:{headers:new Headers({'content-length':'1000'}),formData:async()=>form},env})
+ const run=()=>onRequestPost({request:{headers:new Headers({apikey:'public','content-length':'1000'}),formData:async()=>form},env})
  let allow=false,stored
  t.mock.method(globalThis,'fetch',async(url,options)=>{
  if(url.endsWith('eve_enghub_topics')){

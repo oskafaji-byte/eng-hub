@@ -38,14 +38,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
     const password = String(fields.get('password'));
     const username = String(fields.get('username') ?? '').trim();
     if (!supabase) {
-      const demoPin = import.meta.env.VITE_ADMIN_PASSCODE || 'admin2026';
-      if (role === 'admin' && password === demoPin) {
-        onLogin({ id: 'adm-1', fullName: dict.roleAdmin, role, stage: settings.defaultStage });
-      } else {
-        setError(role === 'admin'
-          ? (ar ? 'كلمة مرور الأدمن غير صحيحة.' : 'Invalid administrator password.')
-          : (ar ? 'تسجيل الدخول يتطلب الاتصال بخدمة الحسابات.' : 'Sign-in requires the account service.'));
-      }
+      setError(ar ? 'تسجيل الدخول يتطلب الاتصال بخدمة الحسابات.' : 'Sign-in requires the account service.');
       return;
     }
     if (role === 'student') {
@@ -55,7 +48,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
         localStorage.setItem('enghub-presence-id', browserId);
         const { data, error } = await supabase.rpc('enghub_redeem_invite', { invite_code: password.trim(), browser_id: browserId });
         if (error || !data) {
-          setError(dict.invalidCode);
+          setError(dict.invalidCode + (ar ? ' إذا كررت المحاولة انتظر دقيقة.' : ' After repeated attempts, wait a minute.'));
           return;
         }
         onLogin({ id: browserId, fullName: '', stage: settings.defaultStage, role: 'student' });
@@ -76,7 +69,9 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
     try {
       // Verify the selected role before installing the session in the shared client.
       const { data, error } = await signInForRole(email, password, role);
-      if (error || !data) {
+      if (error?.status === 429) {
+        setError(ar ? 'محاولات كثيرة. انتظر قبل إعادة المحاولة.' : 'Too many attempts. Please wait before retrying.');
+      } else if (error || !data) {
         setError(ar ? 'تعذّر الدخول. تحقق من بيانات الدخول والدور المختار.' : 'Sign-in failed. Check the credentials and selected role.');
       }
     } catch {

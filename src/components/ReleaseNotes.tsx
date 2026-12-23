@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'login-guard-v1',date:'2026-12-23',features:[{ar:['حماية الدخول','في شاشة الدخول، بعد خمس محاولات خاطئة لرمز الطالب خلال الدقيقة انتظر دقيقة ثم جرّب مجدداً.'],en:['Sign-in protection','On the sign-in screen, wait a minute before retrying after five incorrect student codes in a minute.']}]
+},{
  id:'sanad-six-v1',date:'2026-12-23',features:[{ar:['سَنَد يقترح ويدلّك','اكتب أول حرفين من المادة أو المحاضرة في الحقل الشفاف. من السهم فعّل ذاكرة المواد اختيارياً أو اسأل «وين زر الصوت؟» حتى يشير إله.'],en:['Sanad suggestions and pointers','Type two letters of a course or lecture in the transparent field. Use the arrow to opt into subject memory or ask “Where is sound?” for a pointer.']},{ar:['تحدّي اليوم وأوسمتي','من سهم سَنَد اختار تحدّي اليوم أو أوسمتي. يلبس نظارة عند القراءة ويمسك قلم وقت التحدّي. التقدم محلي لكل دراسة.'],en:['Daily challenge and badges','Use Sanad’s arrow to open Daily challenge or Badges. Look for glasses when reading and a pencil during challenges. Progress stays local per study period.']}]
 },{
 id:'sanad-cloud-chat-v1',date:'2026-12-23',features:[{ar:['غيمة سَنَد','اضغط سَنَد واكتب بالحقل مباشرة. الرد يظهر بغيمة والسهم يفتح الاختصارات وإخفاء سَنَد.'],en:['Sanad speech bubble','Tap Sanad and type directly. Replies appear in a speech bubble. Use the arrow for shortcuts or Hide Sanad.']}]

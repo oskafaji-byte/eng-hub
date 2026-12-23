@@ -1,7 +1,9 @@
+import { permittedSource, serviceFetch } from '../server/request-policy.js';
 const limit = 20 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const fail = (status, error = 'file_error') => Response.json({ error }, { status });
 export async function onRequestPost({ request, env }) {
+  if (!permittedSource(request)) return Response.json({error:'Forbidden'}, {status:403});
   const size = Number(request.headers.get('Content-Length'));
   if (!size || size > limit + 65536) return fail(413);
   const endpoint = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -17,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   const token = request.headers.get('Authorization');
   if (token) headers.Authorization = token;
   const rpc = async (op, args) =>
-    fetch(endpoint + '/rest/v1/rpc/' + (evening ? 'eve_' : '') + 'enghub_topics', {
+    serviceFetch(endpoint + '/rest/v1/rpc/' + (evening ? 'eve_' : '') + 'enghub_topics', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -37,7 +39,7 @@ export async function onRequestPost({ request, env }) {
     if (!check.ok) return fail(403);
     const fid = await check.json();
     if (!uuid.test(fid)) return fail(404);
-    const res = await fetch(base + '/object/authenticated/' + prefix + fid, { headers: storage });
+    const res = await serviceFetch(base + '/object/authenticated/' + prefix + fid, { headers: storage });
     if (!res.ok) return fail(404);
     return new Response(res.body, {
       headers: {
@@ -55,9 +57,9 @@ export async function onRequestPost({ request, env }) {
   if (!name || name.length > 180) return fail(400, 'filename');
   const check = await rpc(creating ? 'create_file_check' : 'file_check', {});
   if (!check.ok) return fail(403, (await check.json()).message);
-  const bucket = await fetch(base + '/bucket/topic-files', { headers: storage });
+  const bucket = await serviceFetch(base + '/bucket/topic-files', { headers: storage });
   if (!bucket.ok) {
-    const created = await fetch(base + '/bucket', {
+    const created = await serviceFetch(base + '/bucket', {
       method: 'POST',
       headers: { ...storage, 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: 'topic-files', name: 'topic-files', public: false, file_size_limit: limit }),
@@ -66,7 +68,7 @@ export async function onRequestPost({ request, env }) {
   } else if ((await bucket.json()).public !== false) return fail(503);
   const fid = crypto.randomUUID();
   const obj = base + '/object/' + prefix + fid;
-  const upload = await fetch(obj, {
+  const upload = await serviceFetch(obj, {
     method: 'POST',
     headers: { ...storage, 'Content-Type': 'application/octet-stream' },
     body: file,
@@ -90,7 +92,7 @@ export async function onRequestPost({ request, env }) {
     file_name: name,
   });
   if (!posted.ok) {
-    if (posted.status < 500) await fetch(obj, { method: 'DELETE', headers: storage });
+    if (posted.status < 500) await serviceFetch(obj, { method: 'DELETE', headers: storage });
     return fail(400, (await posted.json()).message);
   }
   return Response.json({ success: true, room });

@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../server/request-policy.js';
 import { createClient } from '@supabase/supabase-js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -11,7 +12,7 @@ export async function onRequestDelete({ request, env }) {
   if (!token) return reply({ error: 'Sign-in required' }, 401);
 
   const client = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: serviceFetch }, auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return reply({ error: 'Sign-in required' }, 401);

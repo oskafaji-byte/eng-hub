@@ -159,6 +159,7 @@ const guides: Record<GuidePage, { title: Localized; steps: Localized[] }> = {
       {ar:'إذا فعّلت المصادقة الثنائية للمدير، أدخل بعد كلمة المرور الرمز الحالي من تطبيق المصادقة. عند فقدان الهاتف استعد الحساب في تطبيق المصادقة بمفتاح الإعداد المحفوظ.',en:'Admins with two-factor authentication enter the current authenticator code after the password. If you lose your phone, restore the authenticator entry using the saved setup key.'},
       { ar: 'زر «تواصل معنا» في شاشة الدخول يفتح رسالة بريد لطلب المساعدة.', en: 'Choose “Contact us” on the sign-in screen to ask for help by email.' },
       { ar: 'إذا أنت طالب، اكتب رمز الدعوة الذي استلمته من الإدارة واضغط زر الدخول.', en: 'Students enter the invitation code received from the administrator and sign in.' },
+      { ar: 'بعد خمس محاولات خاطئة للرمز بنفس الدقيقة انتظر دقيقة قبل المحاولة من جديد. عند ضغط كبير على الشبكة قد يتوقف الدخول مؤقتاً.', en: 'After five incorrect codes in a minute, wait a minute before retrying. Heavy traffic on a shared network can also pause sign-in briefly.' },
       { ar: 'إذا عندك حساب إدارة أو ممثل أو أستاذ، اختر نوع حسابك وأدخل اسم المستخدم وكلمة المرور.', en: 'For an administrator, representative, or teacher account, choose your role and enter your username and password.' },
       { ar: 'إذا تعذّر الدخول، راجع نوع الحساب والبيانات المدخلة أو تواصل مع إدارة المنصة.', en: 'If you cannot sign in, check your account type and credentials or contact the platform administrator.' },
     ],

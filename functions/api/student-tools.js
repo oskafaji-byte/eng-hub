@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../server/request-policy.js';
 const path='__enghub/preferences/student-tools-v1.json';
 const defaults={desk:true,downloads:true,topics:true,reader:true};
 function reply(value,status=200){return Response.json(value,{status,headers:{'Cache-Control':'no-store'}})}
@@ -15,7 +16,7 @@ export async function onRequest({request,env}){
   if(!/^Bearer \S+$/.test(auth))return reply({},401);
   const endpoint=env.SUPABASE_URL||env.VITE_SUPABASE_URL;
   if(!endpoint||!env.SUPABASE_SERVICE_ROLE_KEY)return reply({},503);
-  const res=await fetch(endpoint.replace(/\/+$/,'')+'/auth/v1/user',{headers:{Authorization:auth,apikey:env.SUPABASE_SERVICE_ROLE_KEY},signal:AbortSignal.timeout(8000)});
+  const res=await serviceFetch(endpoint.replace(/\/+$/,'')+'/auth/v1/user',{headers:{Authorization:auth,apikey:env.SUPABASE_SERVICE_ROLE_KEY},signal:AbortSignal.timeout(8000)});
   if(!res.ok)return reply({},403);
   const {app_metadata:meta}=await res.json();
   if(meta?.enghub_role!=='admin'||meta.enghub_temporary_password)return reply({},403);
