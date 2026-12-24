@@ -4,7 +4,7 @@ import { Sparkles, X } from 'lucide-react';
 import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
-const releases = [{
+const releases = [{id:"sanad-local-help-v1",date:"2026-12-24",features:[{"ar":["اسأل سَنَد","اسأل سَنَد «شلون أحفظ محاضرة بدون نت؟» أو «شلون أحسب التيار؟». يبحث بالدليل وقوانين الدوائر محلياً ويعرض مثالاً أو خطوات. «افتح القسم» ينتقل للأداة عند توفرها. الأمثلة بأرقام توضيحية."],"en":["Ask Sanad","Ask Sanad “How to save a lecture offline?” or “How to calculate current?”. Local guide and circuit lookups show steps or illustrative examples. Open section takes you to the tool when available."]}]},{
  id:"ootul-ilm-v1",date:"2026-12-24",features:[{"ar":["أُوتُوا الْعِلْمَ","مرّر المؤشر فوق الشعار أو المسه حتى يتحرّك. اضغط اسم «أُوتُوا الْعِلْمَ» عند الدخول أو بالقائمة الجانبية لقراءة آية المجادلة ١١ ومعرفة سبب التسمية. أو اسأل سَنَد «شنو معنى اسم المنصة؟»."],"en":["Ootul Ilm","Hover over or touch the logo to animate it. Tap Ootul Ilm at sign-in or in the sidebar to read Al-Mujadilah 58:11 and learn about our name. Or ask Sanad “What does Ootul Ilm mean?”"]}]
 },{
  id:"sanad-41-v1",date:"2026-12-24",features:[{"ar":["سَنَد الذكي 4.1","من سهم سَنَد اختار «شكلي وهدوئي» للّون واللبس وتلميحات الأزرار وهدوء الامتحان. جرّب «كمّل»، «شنو فاتني؟»، «درّبني» لخطة يومي و«ليلة الامتحان» للمراجعة. بالبحث والمفضلة اختار الكل واكتب حرفين واضغط بحث بعناوين المناقشات ووصفها."],"en":["Smart Sanad 4.1","Open Sanad’s arrow → Appearance & quiet for colors, outfits, button hints and exam quiet. Try Resume, What did I miss?, Coach for My day, or Exam night for review. In Search & favorites select All, type two characters and choose Search discussion titles and descriptions."]}]

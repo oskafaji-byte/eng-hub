@@ -1,3 +1,4 @@
+import {localAnswer} from '../lib/sanadKnowledge';
 import {SanadStyle} from './SanadStyle';
 import {hasWordMemory,toggleWords} from '../lib/sanadWordMemory';
 import { challenge, dailyProgress, countsFor, memoryKey, suggest } from '../lib/sanadExtras';
@@ -394,6 +395,14 @@ export function SanadChat({
     if (/^(ليله الامتحان|exam night)$/.test(q))return run('review');
     if (/تحدي اليوم|daily challenge/.test(q)) return daily();
     if (/اوسمتي|انجازاتي|badges/.test(q)) return awards();
+    const info=localAnswer(raw,lang);
+    if(info){
+      say(info.text);
+      const target=info.target;
+      if(target)list([{label:t('افتح القسم','Open section'),run:()=>run(target)}]);
+      else if(info.choices)list(info.choices.map(label=>({label,run:()=>void ask(label)})));
+      return;
+    }
     if (/^(وين|دلني|دليني|where)/.test(q) && point(q)) return;
     if (/احذف|امسح|انشر|ارسل|كلمه مرور|delete|publish/.test(q))
       return say(
