@@ -473,3 +473,29 @@
   @keyframes sanadHopA { 0%,100% {translate:0 0;rotate:0deg} 42% {translate:0 -7px; rotate:7deg} }
   @keyframes sanadHopB { 0%,100% {translate:0 0;rotate:0deg} 42% {translate:0 -6px; rotate:-7deg} }
 }
+
+[data-sanad-reader]:empty {display:none}
+.sanadReader {display:grid;position:relative;place-items:center;width:50px;height:52px;pointer-events:none}
+.sanadReader :is(.sanad3d,.sanadFigure){width:49px;height:52px}
+.sanadThinking:has(canvas[style*="opacity: 1"]) .sanadWing {display:none}
+.sanadDream,.sanadOrbit,.sanadBurst {position:absolute;pointer-events:none;z-index:1}
+.sanadDream,.sanadOrbit {top:0;white-space:nowrap;font-size:16px;filter:drop-shadow(0 1px 3px #5c57a875)}
+.sanadBurst {inset:0;overflow:visible}
+.sanadBurst i {position:absolute;left:50%;top:50%;width:5px;height:8px;border-radius:2px;background:#ffbc30;opacity:0}
+.sanadBurst i:nth-child(even){background:#17c8e9}
+.sanadBurst i:nth-child(3n){background:#e461b4}
+.sanadExample {pointer-events:none;font-size:12px;padding:5px 7px;white-space:normal;line-height:1.35}
+.sanadBuddy[data-action="eyes"] .sanadEyes {scale:1 .15;transform-origin:center;transform-box:fill-box}
+@media(prefers-reduced-motion:no-preference) {
+  .sanadBuddy[data-away="left"]{--escape:-50px}
+  .sanadBuddy[data-away="right"]{--escape:50px}
+  .sanadBuddy[data-action="dodge"] {animation:sanadDodge 1.7s ease both}
+  .sanadBuddy[data-action="dizzy"] .sanadOrbit {animation:sanadSpinStars .85s linear 4}
+  .sanadBuddy[data-action="idle"] .sanadDream {animation:sanadDreaming 2s ease-in-out infinite alternate}
+  .sanadBurst i {animation:sanadSpark 1.1s ease-out 2}
+  .sanadBurst i:nth-child(odd){animation-delay:.16s}
+}
+@keyframes sanadDodge {0%,100%{translate:0} 25%,46%{translate:var(--escape) -9px; rotate:10deg}72%{translate:calc(var(--escape)*.42) 0;rotate:-7deg}}
+@keyframes sanadSpinStars {0%{transform:translateX(-6px)}25%{transform:translateY(-8px) scale(.8)}50%{transform:translateX(6px)}75%{transform:translateY(5px) scale(1.14)}}
+@keyframes sanadSpark {0%{transform:translateY(-18px);opacity:0}25%{opacity:1}100%{transform:translateY(-57px) rotate(165deg);opacity:0}}
+@keyframes sanadDreaming {to{translate:6px -12px;scale:1.09}}

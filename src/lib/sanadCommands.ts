@@ -1,3 +1,4 @@
+import {drawIndex} from './companionEngine.ts';
 import type { Subject, Material } from '../types';
 export function clean(s: string) {
   return s
@@ -99,11 +100,7 @@ export function nextLine(category:string, lines:string[]) {
           saved.every(i=>Number.isInteger(i) && i>=0 && i<lines.length)) used=saved;
     } catch { /* In-memory rotation still works. */ }
   }
-  const last = used[used.length-1];
-  if (used.length === lines.length) used = [];
-  const choices = lines.map((_,i)=>i).filter(i=>i!==last && !used.includes(i));
-  const selected = choices[Math.floor(Math.random()*choices.length)];
-  used.push(selected);
+  const selected=drawIndex(lines.length,used);
   decks.set(key,used);
   try { localStorage.setItem(key,JSON.stringify(used)); } catch { /* Optional. */ }
   return lines[selected];

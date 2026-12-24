@@ -56,7 +56,7 @@ export function SanadChat({
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
 
   const assistantName = t('سَنَد الذكي', 'Smart Sanad');
-  const version = '3.0';
+  const version = '4.0';
   const [text, set] = useState('');
   const [reply, say] = useState(
     t('هلا! اكتبلي «وديني للرياضيات» أو اسألني شلونك.', 'Hi! Ask me to open a course, or say hello.'),

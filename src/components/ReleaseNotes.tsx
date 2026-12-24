@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:'sanad-four-v1',date:'2026-12-23',features:[{ar:['سَنَد الذكي 4.0','فعّله من الشريط الرئيسي وجرّب النقر المزدوج على گبعته وخدوده وإيديه ورجليه أو اسحبه بسرعة. يقرأ وياك بالمحاضرة ويحتفل بنجاحك.'],en:['Smart Sanad 4.0','Enable Sanad in the top bar. Double-tap his cap, cheeks, hands or feet, or drag quickly. He reads with you during lectures and celebrates your wins.']}]
+},{
  id:'sanad-flight-v1',date:'2026-12-23',features:[{ar:['سَنَد يطير وياك','انتقل من غيمة سَنَد إلى البحث أو الدردشة. يتبع مؤشر الكتابة ويتفاعل مع كل حرف، وترجع الغيمة عند مغادرة الحقل.'],en:['Sanad follows your typing','Switch from Sanad’s bubble to search or chat. He follows the cursor and reacts to keystrokes. The bubble returns when you leave the field.']}]
 },{
  id:'sanad-version-3',date:'2026-12-23',features:[{ar:['سَنَد الذكي 3.0','اضغط على سَنَد، تلقى رقم الإصدار داخل غيمة الرد فوق كلامه.'],en:['Smart Sanad 3.0','Tap Sanad to see the version above his message inside the reply bubble.']}]

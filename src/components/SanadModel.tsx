@@ -3,11 +3,11 @@ import { SanadFigure } from './SanadFigure';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export default function SanadModel({ mood, pulse, lookAt, below }: { mood: string; pulse: number; lookAt?:number; below?:boolean }) {
+export default function SanadModel({ mood, pulse, lookAt, below, search }: { search?: boolean; mood: string; pulse: number; lookAt?:number; below?:boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, set] = useState(false);
-  const state = useRef({ mood, pulse, lookAt, below });
-  state.current = { mood, pulse, lookAt, below };
+  const state = useRef({ mood, pulse, lookAt, below, search });
+  state.current = { mood, pulse, lookAt, below, search };
   useEffect(() => {
     const el = canvas.current!;
     let renderer: T.WebGLRenderer;
@@ -121,6 +121,44 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
       -1.04,
       0.71,
     );
+    // Small accessories share the existing renderer and lighting.
+    const wings:T.Group[]=[], brows:T.Mesh[]=[], shoes:T.Mesh[]=[];
+    const lens=new T.Group(),book=new T.Group(),hat=new T.Group();
+    body.add(lens,book);
+    head.add(hat);
+    for(const part of [...head.children]) if(part!==hat && (part.position.y>0.7 || part.position.x===1.27))hat.add(part);
+    for(const s of [-1,1]){
+      const wing=new T.Group();
+      wings.push(wing);
+      body.add(wing);
+      wing.position.set(.6*s,-.79,-.25);
+      for(let j=0;j<3;j++){
+        const plume=ball(wing,j===1?light:shell,s*(.59-.08*j),.16-.21*j,0,.68-.1*j,.16,.13);
+        plume.rotation.z=s*(.34-j*.17);
+      }
+      brows.push(ball(head,white,.49*s,.41,.945,.23,.046,.048));
+      shoes.push(ball(body,blue,.43*s,-1.66,.19,.31,.21,.35));
+      const glove=hands[s<0?0:1];
+      for(let j=-1;j<=1;j++)ball(glove,shell,s*(.49+j*.123),-.59,.18,.084,.17,.105);
+      ball(glove,shell,.27*s,-.33,.29,.12,.19,.12);
+      const cover=put(book,new RoundedBoxGeometry(.87,.79,.12,2,.05),blue,s*.43,0,0);
+      cover.rotation.y=.38*s;
+      const page=put(book,new RoundedBoxGeometry(.78,.67,.08,2,.03),shell,s*.41,.04,.13);
+      page.rotation.y=.38*s;
+      for(let j=0;j<3;j++){
+        const rule=ball(book,blue,s*.4,.18-j*.14,.19,.27,.018,.015);
+        rule.rotation.y=s*.38;
+      }
+    }
+    book.position.set(0,-.97,1.09);
+    put(lens,new T.TorusGeometry(.44,.07,8,26),gold,0,0,0);
+    put(lens,new T.CylinderGeometry(.085,.085,.7,8),blue,.47,-.52,0).rotation.z=.72;
+    ball(lens,white,-.21,.19,.01,.045,.12,.04).rotation.z=-.68;
+    const bow=ball(body,gold,0,-.62,.94,.15,.15,.09);
+    const ribbons=[-1,1].map(s=>ball(body,gold,.22*s,-.62,.91,.23,.145,.09));
+    const shadow=ball(body,glass,0,-2.02,-.3,.8,.045,.21);
+    const haze=new T.MeshBasicMaterial({color:0x4138a6,transparent:true,opacity:.17});
+    shadow.material=haze;
     const key = new T.DirectionalLight(0xffffff, 2.6);
     key.position.set(-3, 5, 5);
     const rim = new T.DirectionalLight(0x99ceff, 3.5);
@@ -150,9 +188,10 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
         checkAt=ms+220
       }
       const thinking=state.current.lookAt!==undefined;
-      if(thinking){writing=false;reading=false}
+      if(thinking){writing=!state.current.search;reading=false}
+      else if(m==='reading'){reading=true;writing=false}
       const changed = pencil.visible !== writing || glasses.visible !== reading || p !== prev || m !== old;
-      if (!changed && (ms - last < 42 || reduced.matches))
+      if (!changed && (ms - last < (m==='idle' || m==='reading'? 85:42) || reduced.matches))
         return;
       if (changed) {
         start = ms;
@@ -165,13 +204,43 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
       const time = reduced.matches ? 0 : ms / 1000,
         q = reduced.matches ? 10 : (ms - start) / 1000;
       const look = reduced.matches ? 0 : state.current.lookAt ?? Number(document.body.style.getPropertyValue('--sanad-look'));
-      const laugh = !look && ['win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
+      const dizzy=m==='dizzy',shy=m==='cheeks',poked=m==='eyes',happy=m==='great'||m==='win'||m==='done';
+      const fall=m==='head' && q<1.8?Math.sin(Math.PI*q/1.8)**2:0;
+      const kick=m==='feet' && q<1.8;
+      const search=m==='search'||m==='suggest'&&state.current.search;
+      const fly=thinking && !reduced.matches;
+      hat.rotation.z=-.52*fall+.055*Math.sin(time*2.5);
+      hat.position.set(.52*fall,-.52*fall,1.05*fall);
+      for(let i=0;i<2;i++){
+        const s=i?1:-1;
+        wings[i].visible=thinking || m==='drag'||dizzy||happy;
+        wings[i].rotation.z=s*(.23+.47*Math.sin(time*(fly?19:7)));
+        wings[i].rotation.y=s*.26*Math.sin(time*12);
+        brows[i].rotation.z=s*(poked||thinking ? .36:shy?-.37:.05);
+        brows[i].position.y=.42+(happy||dizzy ? .11:0)+.035*Math.cos(time*4);
+        shoes[i].position.y=-1.66+(kick ? .24*Math.sin(q*20)*s:0);
+        shoes[i].rotation.z=s*(.18+(kick ? .48*Math.cos(q*20):0));
+        ribbons[i].visible=happy;
+      }
+      bow.visible=happy;
+      shadow.scale.x=.82+.12*Math.sin(time*2);
+      book.visible=m==='reading';
+      book.rotation.x=-.19+.06*Math.sin(time*2);
+      lens.visible=!!search;
+      lens.position.set(.51+.13*Math.sin(time*4),.35+.09*Math.cos(time*3),1.31);
+      pencil.position.z=1.05;
+      pencil.rotation.z=-.45+.21*Math.sin(time*10);
+      pencil.position.y=-.86+.12*Math.sin(time*12);
+      pink.color.setHex(shy?0xff3779:0xff95ae);
+      rim.intensity=happy?4.6:3.5;
+      const laugh = !look && ['cheeks','feet','win', 'great', 'share', 'done', 'copy', 'tickle', 'head'].includes(m);
       const sleepy = !look && m === 'idle',
         giggle = (m === 'tickle' || m === 'belly') && q < 1.3;
-      const blink = sleepy || time % 4.3 > 4.16;
+      const blink = sleepy || (poked && q<1.3) || time % 4.3 > 4.16;
       eyes.forEach((e, index) => {
-        e.position.x = (index === 0 ? -0.49 : 0.49) + look * 0.18;
+        e.position.x = (index === 0 ? -0.49 : 0.49) + look * 0.18 + (dizzy ? .14*Math.cos(time*11):reading ? .1*Math.sin(time*2):0);
         e.position.y = thinking ? (state.current.below ? .12 : -.12) : look ? -0.065 : 0.02;
+        if(dizzy)e.position.y=.12*Math.sin(time*11);
         e.visible = !laugh;
         e.scale.y = blink ? 0.025 : 0.26;
       });
@@ -184,6 +253,10 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
       head.rotation.y += ((reduced.matches ? 0.12 : thinking ? look : look || px) - head.rotation.y) * 0.15;
       head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : thinking ? (state.current.below ? -.19 : .23) : look ? 0.3 : py) - head.rotation.x) * 0.16;
       head.rotation.z = thinking ? (m==='suggest' ? -.24 : .12) + (q<.38 ? .18*Math.sin(q*16) : .055*Math.sin(time*3)) : sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
+      if(dizzy)body.rotation.z=.23*Math.sin(time*10);
+      if(shy)head.rotation.z=.27*Math.cos(time*3);
+      if(book.visible)head.rotation.x=.25;
+      if(sleepy)mouth.scale.y=q<1.6 ? .12+.17*Math.sin(q*1.96) : .07+.035*Math.abs(Math.sin(time*1.65));
       hands.forEach((h, i) => {
         const s = i ? 1 : -1;
         h.rotation.z =
@@ -198,11 +271,15 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
         if (i && writing) h.rotation.z = 0.1;
         h.position.z = giggle ? 0.68 : 0;
         h.position.x=.59*s;
-        if(thinking && i){
-          h.position.x=.46;
+        h.position.y=-.63;
+        if((m==='arms'||fall>.02) && i){ h.rotation.z=1.92+.46*Math.cos(time*12);h.position.z=.83; }
+        if(poked && q<1.65){h.position.y=-.22;h.position.z=1.42;h.rotation.z=s*2.13;}
+        if(book.visible){h.position.z=1.22;h.rotation.z=-s*.55;}
+        if(thinking && !i){
+          h.position.x=-.46;
           h.position.z=1.12;
-          h.rotation.z=-2.78+.07*Math.sin(time*3);
-        } else if(thinking) h.rotation.z=m==='suggest'?-1.12+.23*Math.sin(time*8):-.26-.34*Math.max(0,1-q*3);
+          h.rotation.z=2.78+.07*Math.sin(time*3);
+        } else if(thinking) {h.position.z=1.04; h.rotation.z=search ? .45:-.3+.14*Math.sin(time*10);}
       });
       renderer.render(scene, cam);
     }
@@ -222,6 +299,7 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
         if (o instanceof T.Mesh) o.geometry.dispose();
       });
       for (const mat of [shell, blue, gold, glass, light, pink, white]) mat.dispose();
+      haze.dispose();
       renderer.dispose();
     };
   }, []);

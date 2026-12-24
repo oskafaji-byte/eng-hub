@@ -1,3 +1,5 @@
+import {hit,interactions} from '../lib/companionEngine';
+import {localLines} from '../lib/sanadLines';
 import { useWritingBuddy, acceptWord } from './useWritingBuddy';
 import {nextLine} from '../lib/sanadCommands';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -8,6 +10,9 @@ import './sanad.css';
 
 const Model = lazy(() => import('./SanadModel').catch(() => ({ default: SanadFigure })));
 const lines = {
+  eyes:['عيني يمعود!', 'Mind my eyes!'], cheeks:['خجلتني!', 'You made me blush!'],
+  arms:['هلا بيك!', 'High five!'], feet:['رجلي!', 'Ticklish toes!'],
+  dizzy:['دوختني!', 'I see stars!'], dodge:['شردت!', 'Catch me if you can!'],
   drag: ['وصلنا لو بعدنا؟ دوّختني!', 'Are we there yet? I’m dizzy!'],
   tickle: ['آخ بطني! تره آني روبوت هم أدغدغ!', 'Ouch! Even robots are ticklish!'],
   belly: ['ها، بطني مو زر إرسال!', 'Hey, my tummy isn’t the send button!'],
@@ -146,7 +151,7 @@ const extra: Partial<Record<Action,string[]>> = {
 };
 function reactionLine(action:Action) {
   const group=action==='great'?'win':action==='again'?'retry':action;
-  return nextLine('reaction-'+group,[...(variants[group] ?? [lines[group][0]]),...(extra[group] ?? [])]);
+  return nextLine('reaction-'+group,[...(variants[group] ?? [lines[group][0]]),...(extra[group] ?? []),...(localLines[group] ?? [])]);
 }
 
 const eventName = 'enghub-sanad-action';
@@ -306,10 +311,18 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
   const tap = useRef(0);
   useEffect(()=>{if(spot && !dock) lastSpot.current=spot},[spot,dock]);
+  const [gestures]=useState(interactions);
+  const dragStart=useRef(0);
+  const [reader,setReader]=useState<Element|null>(null);
+  useEffect(()=>{
+    const slot=writingOnly?document.querySelector('[data-sanad-reader]'):null;
+    if(reader!==slot)setReader(slot);
+  });
   const jokes = useRef(0);
   useEffect(() => () => clearTimeout(tap.current), []);
   function press(e: React.PointerEvent<HTMLDivElement>) {
     if (document.body.classList.contains('sanadTalking') || !e.isPrimary || e.button !== 0 || !spot) return;
+    dragStart.current=performance.now();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       x: e.clientX,
@@ -340,13 +353,16 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
     if (d.moved) {
       pinned.current = { x: spot.x, y: spot.y };
       place(freeSpot(0, false, pinned.current));
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 140) reactSanad('drag');
+      const distance=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+      if(distance>32)reactSanad(gestures.drag(distance,performance.now()-dragStart.current));
       return;
     }
     if (tap.current) {
       clearTimeout(tap.current);
       tap.current = 0;
-      reactSanad(d.dy < 33 ? 'head' : jokes.current++ % 2 ? 'belly' : 'tickle');
+      const zone=hit(d.dx/72,d.dy/88);
+      const combo=gestures.poke();
+      reactSanad(combo!=='touch'?combo:zone==='belly' && jokes.current++%2?'tickle':zone);
     } else
       tap.current = window.setTimeout(() => {
         tap.current = 0;
@@ -512,7 +528,13 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
     };
   }, []);
 
-  if(writingOnly && !dock) return null;
+  if(writingOnly && !dock) return reader ? createPortal(<span className="sanadReader" aria-hidden="true"><Suspense fallback={<SanadFigure/>}><Model mood="reading" pulse={0}/></Suspense></span>,reader) : null;
+  const mood=dock ? dock.hint?'suggest':dock.field instanceof HTMLInputElement?'search':'writing' : action || 'rest';
+  const celebrate=!dock && (action==='win'||action==='great'||action==='done');
+  const fieldHelp=dock && !dock.beat && !dock.field.value && !dock.hint;
+  const example=dock?.field.closest('.discussion-search') ? (lang==='ar'?'دوّر بكلمة من الرسالة':'Search by message keyword') : dock?.field instanceof HTMLInputElement
+    ? (lang==='ar'?'جرّب كلمة مثل «رياضيات»':'Try a keyword like “math”')
+    : (lang==='ar'?'مثلاً، منو يشرح السؤال؟':'Try “Can anyone explain this?”');
   return createPortal(
     <>
     <div
@@ -535,7 +557,7 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       }}
       className={dock?"sanadBuddy sanadThinking":"sanadBuddy"}
       data-beat={dock?.beat ? (dock.beat%2 ? 'a' : 'b') : undefined}
-      data-action={dock?'thinking':action || 'rest'}
+      data-away={spot && spot.x>innerWidth/2?"left":"right"} data-action={dock?'thinking':action || 'rest'}
       style={dock ? {
         left:dock.x-12, top:dock.y-19,
         '--flight-x':((dock.origin?.x??lastSpot.current?.x??dock.x+50)-dock.x+12)+'px',
@@ -543,9 +565,12 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
         '--gaze':dock.look*9+'px'
       } as React.CSSProperties : { left: spot?.x, top: spot?.y, display: spot && !writingOnly ? 'grid' : 'none' }}
     >
+      {celebrate && <span key={motion} className="sanadBurst">{Array.from({length:10},(_,i)=><i key={i} style={{rotate:(i*36)+'deg'}}/>)}</span>}
+      {!dock && action==='dizzy' && <span className="sanadOrbit">⭐　💫</span>}
+      {!dock && action==='idle' && <span className="sanadDream">💭 🎓</span>}
       {dock && <><i className="sanadWing"/><i className="sanadWing opposite"/></>}
       <Suspense fallback={<SanadFigure />}>
-        <Model mood={dock ? dock.hint?'suggest':'thinking' : action || 'rest'} pulse={dock?.beat??motion} lookAt={dock?.look} below={dock?.below}/>
+        <Model mood={mood} pulse={dock?.beat??motion} search={dock?.field instanceof HTMLInputElement} lookAt={dock?.look} below={dock?.below}/>
       </Suspense>
       {!dock && action && spot?.side && (
         <div aria-hidden="true" dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
@@ -553,6 +578,7 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
         </div>
       )}
     </div>
+    {dock && fieldHelp && <span className="sanadHint sanadExample" dir="auto" style={{top:dock.y+8,left:dock.left?dock.x+48:undefined,right:dock.left?undefined:innerWidth-dock.x,maxWidth:Math.min(156,dock.left?innerWidth-dock.x-52:dock.x-4)}}>{example}</span>}
     {dock?.hint && <button type="button" className="sanadHint" dir="auto"
       style={{top:dock.y+8,left:dock.left?dock.x+48:undefined,right:dock.left?undefined:innerWidth-dock.x,maxWidth:Math.min(156,dock.left?innerWidth-dock.x-52:dock.x-4)}}
       onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()}

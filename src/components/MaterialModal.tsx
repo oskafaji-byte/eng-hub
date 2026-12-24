@@ -472,6 +472,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               {pageText && <bdi>{pageText}</bdi>}
             </small>}
           </div>
+          <span data-sanad-reader="" />
           <PageGuide lang={lang} page="lecture" iconOnly />
           <button type="button" className="btn btn-ghost" onClick={onClose}
             aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} style={{ flexShrink: 0 }}>
