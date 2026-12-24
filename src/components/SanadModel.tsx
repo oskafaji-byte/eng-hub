@@ -183,7 +183,7 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
       body.rotation.z = giggle ? Math.sin(q * 32) * 0.13 : Math.sin(time) * 0.035;
       head.rotation.y += ((reduced.matches ? 0.12 : thinking ? look : look || px) - head.rotation.y) * 0.15;
       head.rotation.x += ((sleepy ? 0.29 : reduced.matches ? 0 : thinking ? (state.current.below ? -.19 : .23) : look ? 0.3 : py) - head.rotation.x) * 0.16;
-      head.rotation.z = thinking ? (m==='suggest' ? -.2 : .1) : sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
+      head.rotation.z = thinking ? (m==='suggest' ? -.24 : .12) + (q<.38 ? .18*Math.sin(q*16) : .055*Math.sin(time*3)) : sleepy ? 0.21 : m === 'retry' ? -0.14 : q < 0.5 ? 0.11 * Math.sin(q * 6.28) : 0;
       hands.forEach((h, i) => {
         const s = i ? 1 : -1;
         h.rotation.z =
@@ -202,7 +202,7 @@ export default function SanadModel({ mood, pulse, lookAt, below }: { mood: strin
           h.position.x=.46;
           h.position.z=1.12;
           h.rotation.z=-2.78+.07*Math.sin(time*3);
-        } else if(thinking) h.rotation.z=m==='suggest'?-.94:-.22;
+        } else if(thinking) h.rotation.z=m==='suggest'?-1.12+.23*Math.sin(time*8):-.26-.34*Math.max(0,1-q*3);
       });
       renderer.render(scene, cam);
     }

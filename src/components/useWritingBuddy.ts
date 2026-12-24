@@ -2,16 +2,21 @@ import {registerWords,rankedWords,learnSubmitted} from '../lib/sanadWordMemory';
 import {useEffect,useState} from 'react';
 import {wordSuggestion} from '../lib/sanadWords';
 type Field=HTMLInputElement|HTMLTextAreaElement;
-type Dock={field:Field;x:number;y:number;look:number;below:boolean;host:Element;hint:ReturnType<typeof wordSuggestion>;left:boolean};
+type Dock={field:Field;origin?:{x:number;y:number};beat:number;x:number;y:number;look:number;below:boolean;host:Element;hint:ReturnType<typeof wordSuggestion>;left:boolean};
 const marked='input[type="search"][data-sanad-field],textarea[data-sanad-field="chat"]';
 export function useWritingBuddy(user:string,words:string[]){
  const [dock,set]=useState<Dock>();
  useEffect(()=>{
    const release=registerWords(user,words);
    let vocabulary=rankedWords(user,words);
+   let beat=0;
+   let origin:Dock['origin'];
    let edited:EventTarget|null=null;
    function edit(e:Event){
-     if(e.target instanceof HTMLInputElement && e.target.matches(marked))edited=e.target;
+     if(e.target instanceof Element && e.target.matches(marked)){
+       beat++;
+       if(e.target instanceof HTMLInputElement)edited=e.target;
+     }
    }
    function blur(e:Event){
      if(e.target===edited && edited instanceof HTMLInputElement && edited.matches(marked)){
@@ -19,7 +24,13 @@ export function useWritingBuddy(user:string,words:string[]){
        edited=null;
      }
    }
-   function focus(e:Event){if(e.target instanceof Element && e.target.matches(marked)) vocabulary=rankedWords(user,words)}
+   function focus(e:Event){
+     if(!(e.target instanceof Element && e.target.matches(marked)))return;
+     vocabulary=rankedWords(user,words);
+     const rect=document.querySelector('.sanadBuddy')?.getBoundingClientRect();
+     origin=rect?.width?{x:rect.left,y:rect.top}:undefined;
+     beat=0;
+   }
    document.addEventListener('focusin',focus);
    document.addEventListener('input',edit);
    document.addEventListener('focusout',blur);
@@ -46,11 +57,13 @@ export function useWritingBuddy(user:string,words:string[]){
      const rtl=style.direction==='rtl';
      const pos=field instanceof HTMLTextAreaElement && width>box.width?width%box.width:width;
      const caret=(rtl?box.right-12-pos:box.left+12+pos)-field.scrollLeft;
-     const left=box.left+208<=max || (box.right-208<min && box.left-min<max-box.right);
-     const x=left?Math.max(min+4,Math.min(box.left,max-208)):Math.min(max-52,Math.max(min+160,box.right-48));
+     // Follow the insertion point on either writing direction, leaving room for the hint.
+     const cursor=Math.max(box.left,Math.min(box.right,caret));
+     const x=Math.max(min+6,Math.min(max-54,cursor+(rtl?8:-56)));
+     const left=x+48+Math.min(156,(max-min)*.45)<=max-4;
      const y=below?box.bottom+2:box.top-53;
      const hint=!composing && field.selectionEnd===at ? wordSuggestion(field.value,at,vocabulary):undefined;
-     set({field,x,y,below,left,host:field.closest('dialog[open]')??document.body,
+     set({field,x,y,below,left,origin,beat,host:field.closest('dialog[open]')??document.body,
        look:Math.max(-.52,Math.min(.52,(caret-x-24)/Math.max(84,box.width*.72))),hint});
    }
    function queue(){cancelAnimationFrame(frame);frame=requestAnimationFrame(layout)}

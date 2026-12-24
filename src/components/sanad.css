@@ -233,7 +233,7 @@
   height: 85px;
   filter: drop-shadow(0 4px 3px #30267d35);
 }
-.sanadTalking .sanadBuddy {
+.sanadTalking .sanadBuddy:not(.sanadThinking) {
   position: fixed;
   display: grid !important;
   left: var(--sanad-x) !important;
@@ -245,7 +245,7 @@
 .sanadTalking .sanadBuddy .sanadLine {
   display: none;
 }
-.sanadTalking .sanadBuddy .sanadEyes {
+.sanadTalking .sanadBuddy:not(.sanadThinking) .sanadEyes {
   translate: var(--sanad-eyes) 4px;
 }
 .sanadChat {
@@ -418,7 +418,7 @@
   z-index: 12001;
   transform:scale(.56);
   animation:sanadFlight .46s cubic-bezier(.22,.8,.32,1) both;
-  transition:left .18s ease-out,top .18s ease-out;
+  transition:left .22s ease-out,top .26s ease-out;
 }
 .sanadThinking .sanadEyes { translate:var(--gaze) 4px; }
 .sanadThinking .sanadHand.right { animation:none; translate:36px -20px; }
@@ -463,4 +463,13 @@
 @keyframes sanadFlap {from{transform:rotate(-16deg)}to{transform:rotate(32deg)}}
 @media(prefers-reduced-motion:reduce){
   .sanadBuddy.sanadThinking,.sanadThinking .sanadWing {animation:none;transition:none}
+}
+
+/* Keep Sanad's own draft mounted when attention shifts to another field. */
+.sanadTalking:has(.sanadThinking) .sanadChat { visibility:hidden; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .sanadThinking[data-beat="a"] { animation-name:sanadFlight,sanadHopA; animation-duration:.46s,.32s; }
+  .sanadThinking[data-beat="b"] { animation-name:sanadFlight,sanadHopB; animation-duration:.46s,.32s; }
+  @keyframes sanadHopA { 0%,100% {translate:0 0;rotate:0deg} 42% {translate:0 -7px; rotate:7deg} }
+  @keyframes sanadHopB { 0%,100% {translate:0 0;rotate:0deg} 42% {translate:0 -6px; rotate:-7deg} }
 }

@@ -534,17 +534,18 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
         }
       }}
       className={dock?"sanadBuddy sanadThinking":"sanadBuddy"}
+      data-beat={dock?.beat ? (dock.beat%2 ? 'a' : 'b') : undefined}
       data-action={dock?'thinking':action || 'rest'}
       style={dock ? {
         left:dock.x-12, top:dock.y-19,
-        '--flight-x':((lastSpot.current?.x??dock.x+50)-dock.x+12)+'px',
-        '--flight-y':((lastSpot.current?.y??dock.y-75)-dock.y+19)+'px',
+        '--flight-x':((dock.origin?.x??lastSpot.current?.x??dock.x+50)-dock.x+12)+'px',
+        '--flight-y':((dock.origin?.y??lastSpot.current?.y??dock.y-75)-dock.y+19)+'px',
         '--gaze':dock.look*9+'px'
       } as React.CSSProperties : { left: spot?.x, top: spot?.y, display: spot && !writingOnly ? 'grid' : 'none' }}
     >
       {dock && <><i className="sanadWing"/><i className="sanadWing opposite"/></>}
       <Suspense fallback={<SanadFigure />}>
-        <Model mood={dock ? dock.hint?'suggest':'thinking' : action || 'rest'} pulse={motion} lookAt={dock?.look} below={dock?.below}/>
+        <Model mood={dock ? dock.hint?'suggest':'thinking' : action || 'rest'} pulse={dock?.beat??motion} lookAt={dock?.look} below={dock?.below}/>
       </Suspense>
       {!dock && action && spot?.side && (
         <div aria-hidden="true" dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
@@ -553,7 +554,7 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       )}
     </div>
     {dock?.hint && <button type="button" className="sanadHint" dir="auto"
-      style={{top:dock.y+8,left:dock.left?dock.x+48:undefined,right:dock.left?undefined:innerWidth-dock.x}}
+      style={{top:dock.y+8,left:dock.left?dock.x+48:undefined,right:dock.left?undefined:innerWidth-dock.x,maxWidth:Math.min(156,dock.left?innerWidth-dock.x-52:dock.x-4)}}
       onPointerDown={e=>e.preventDefault()} onMouseDown={e=>e.preventDefault()}
       onClick={()=>acceptWord(dock)}>
       {lang==='ar'?'تقصد «'+dock.hint.value+'»؟':'Try “'+dock.hint.value+'”'}
