@@ -1450,10 +1450,10 @@ export function App() {
             )}
           </div>
         </main>
-        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
+        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat key={currentUser.id} saved={state.offlineMaterialIds} user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
         close={()=>asking(false)} disable={()=>{asking(false);companion.toggle()}}
         course={s=>{requestSubject({id:s.id});navigate('courses')}}
-        lecture={m=>{setOpenInEditMode(false);setOpenPdfPage(undefined);setOpenMaterialId(m.id)}}
+        lecture={(m,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(m.id)}}
         go={(target,n)=>{
         if(target==='resume'){
           if(!readingMaterial)return false

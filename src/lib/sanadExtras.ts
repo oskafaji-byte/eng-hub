@@ -30,7 +30,7 @@ export function suggest(
   const q = clean(input)
     .replace(/^(وديني|افتح|روح|اريد|open)\s+/, '')
     .replace(/^(على |الي |ماده |لل|ال)+/, '');
-  const match = (s: string) => clean(s).includes(q);
+  const match = (s: string) => clean(s || '').includes(q);
   const courses = subjects
     .filter((s) => (q.length >= 2 ? [s.nameAr, s.nameEn, s.code].some(match) : !input && counts?.[s.id]))
     .sort((a, b) => (counts?.[b.id] || 0) - (counts?.[a.id] || 0))

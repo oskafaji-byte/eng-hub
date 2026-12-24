@@ -1,3 +1,6 @@
+import {personalHits,ranked,sources,type Hit} from '../lib/sanadSources';
+import {lectureTerms} from '../lib/sanadPassage';
+import {searchSaved} from '../lib/sanadSaved';
 import {localAnswer} from '../lib/sanadKnowledge';
 import {SanadStyle} from './SanadStyle';
 import {hasWordMemory,toggleWords} from '../lib/sanadWordMemory';
@@ -42,9 +45,11 @@ type Props = {
   disable: () => void;
   go: (target: Destination, n?: number) => boolean;
   course: (s: Subject) => void;
-  lecture: (m: Material) => void;
+  saved?: string[];
+  lecture: (m: Material,page?:number) => void;
 };
 export function SanadChat({
+  saved=[],
   user,
   lang,
   subjects,
@@ -380,6 +385,54 @@ export function SanadChat({
     setTimeout(clear, 4200);
     return true;
   }
+  const scan=useRef<AbortController|null>(null);
+  const [scanning,showScan]=useState(false);
+  useLayoutEffect(()=>()=>scan.current?.abort(),[]);
+  async function consult(question:string){
+    const terms=lectureTerms(question);
+    if(!terms.length){
+      say(t('اكتب الموضوع بعد «بمحاضراتي» مثل بمحاضراتي قانون أوم','Type a topic after “In my lectures”, e.g. In my lectures Ohm'));
+      set(t('بمحاضراتي ','In my lectures '));
+      input.current?.focus();
+      return;
+    }
+    const files=items.filter(m=>saved.includes(m.id)&&m.fileType==='pdf'&&subjects.some(s=>s.id===m.subjectId));
+    const control=new AbortController();
+    scan.current=control;
+    wait(true);showScan(true);
+    say(t('أفحص المحاضرات المحفوظة…','Checking saved lectures…'));
+    try{
+      const pool=await personalHits(user,items,subjects,terms,control.signal);
+      let blank=0,skipped=0;
+      if(files.length&&!control.signal.aborted){
+        try{
+          const result=await searchSaved(files,terms,control.signal,title=>say(t('أبحث في ','Searching ')+title));
+          blank=result.blank;skipped=result.skipped;
+          pool.push(...result.hits.map((h):Hit=>({...h,kind:'pdf'})));
+        }catch{skipped=files.length}
+      }
+      const hits=ranked(pool);
+      if(control.signal.aborted)return;
+      const note=(blank?' · '+t('صفحات بلا نص قابل للبحث ','Pages without searchable text ')+blank:'')+
+        (skipped?' · '+t('ملفات تعذّر فحصها ','Files skipped ')+skipped:'');
+      function show(i:number){
+        const h=hits[i];
+        const origin=sources[h.kind][lang==='ar'?0:1];
+        const page=h.page?t(' · صفحة ',' · Page ')+h.page:'';
+        say(origin+' · '+h.file.title+page+' — «'+h.quote+'»'+note);
+        list([{label:h.page?t('افتح الصفحة','Open page')+' '+h.page:t('افتح المحاضرة','Open lecture'),run:()=>{
+          const source=items.find(m=>m.id===h.file.id&&m.fileUrl===h.file.fileUrl);
+          if(source){lecture(source,h.page);close()}
+        }},...(hits.length>1?[{label:t('التالي','Next')+' '+(i+1)+'/'+hits.length,run:()=>show((i+1)%hits.length)}]:[])]);
+      }
+      if(hits.length)show(0);
+      else say(t('ما لگيت نص مطابق. جرّب كلمتين بلغة المحاضرة.','No match. Try keywords in the lecture language.')+note);
+    }catch{
+      if(!control.signal.aborted)say(t('تعذّر البحث بالمصادر المحفوظة.','Saved source search unavailable.'));
+    }finally{
+      if(scan.current===control){scan.current=null;wait(false);showScan(false)}
+    }
+  }
   async function ask(raw: string) {
     if (busy) return;
     const q = clean(raw);
@@ -388,6 +441,8 @@ export function SanadChat({
     list([]);
     set('');
     setQuiz(null);
+    const request=raw.trim().match(/^(?:(?:ابحث |دور )?(?:في محاضراتي|بمحاضراتي|من محاضراتي|داخل محاضراتي)|in my lectures)(?:[ :،]+(.*))?$/i);
+    if(request)return consult(request[1]||'');
     if (/اوتو[ا]? العلم|معني اسم المنصه|معني اسم البرنامج|ليش هالاسم|ootul ilm|platform name/.test(q))
       return say(t('«أُوتُوا الْعِلْمَ» يعني اللي منحهم الله العلم. الاسم من سورة المجادلة، الآية ١١. اضغط اسم المنصة حتى تقراها كاملة.','Ootul Ilm means “those given knowledge”. Tap the platform name to read Al-Mujadilah 58:11.'));
     if (/^(شنو فاتني|فاتني|what did i miss)$/.test(q))return run('catchup');
@@ -604,7 +659,7 @@ export function SanadChat({
                   </button>
                 ))
               : [
-                  t('كمّل','Resume'),t('شنو فاتني؟','What did I miss?'),t('درّبني','Coach'),t('ليلة الامتحان','Exam night'),
+                  t('بمحاضراتي','In my lectures'),t('كمّل','Resume'),t('شنو فاتني؟','What did I miss?'),t('درّبني','Coach'),t('ليلة الامتحان','Exam night'),
                   t('تحدّي اليوم', 'Daily challenge'),
                   t('أوسمتي', 'Badges'),
                   t('وين زر الصوت؟', 'Where is sound?'),
@@ -635,7 +690,8 @@ export function SanadChat({
         )}
         <p className="sanadCloud">
           <span className="sanadVersion" aria-hidden="true">{assistantName} <bdi dir="ltr">{version}</bdi></span>
-          <span role="status">{busy ? '…' : reply}</span>
+          <span role="status">{busy&&!scanning ? '…' : reply}</span>
+          {scanning&&<button type="button" className="btn" onClick={()=>{scan.current?.abort();scan.current=null;wait(false);showScan(false);say(t('توقّف البحث','Search stopped'))}}>{t('إيقاف','Stop')}</button>}
         </p>
       </div>
       <form
