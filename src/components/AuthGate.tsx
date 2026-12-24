@@ -1,6 +1,8 @@
+import {BrandMark} from './BrandMark';
+import {PlatformName} from './PlatformName';
 import {SwitchPeriod} from './PeriodChooser'
 import { useState, type FormEvent } from 'react';
-import { GraduationCap, KeyRound, Languages } from 'lucide-react';
+import { KeyRound, Languages } from 'lucide-react';
 import { t } from '../i18n';
 import { usernameEmail } from '../lib/accountIdentity';
 import { createTransientAuthClient, getCloudAccount, supabase } from '../lib/supabase';
@@ -86,9 +88,9 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
       <div className="card" style={{ maxWidth: 460, width: '100%', padding: 30 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <div className="brand-badge"><GraduationCap size={24} /></div>
+            <div className="brand-badge"><BrandMark/></div>
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.3rem' }}>{dict.appName}</h1>
+              <h1 style={{ margin: 0, fontSize: '1.3rem' }}><PlatformName lang={lang} name={dict.appName}/></h1>
               <small>{ar ? settings.departmentNameAr : settings.departmentNameEn}</small>
             </div>
           </div>

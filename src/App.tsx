@@ -1,3 +1,5 @@
+import {BrandMark} from './components/BrandMark';
+import {PlatformName} from './components/PlatformName';
 import {useLectureIndex} from './lib/lectureIndex';
 import {rememberSubject} from './lib/sanadExtras'
 import {SanadChat} from './components/SanadChat'
@@ -818,10 +820,10 @@ export function App() {
       >
         <div className="sidebar-brand">
           <div className="brand-badge">
-            <GraduationCap size={23} />
+            <BrandMark/>
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em' }}>{dict.appName}</div>
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em' }}><PlatformName lang={lang} name={dict.appName}/></div>
             <div
               style={{
                 fontSize: '0.76rem',

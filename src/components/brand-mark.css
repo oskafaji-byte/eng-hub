@@ -1,0 +1,16 @@
+.ilmMark{display:inline-block;flex:none;vertical-align:middle;perspective:320px;isolation:isolate}
+.ilmMark>span,.ilmMark img{display:block;width:100%;height:100%}
+.ilmMark>span{position:relative;transform-style:preserve-3d}
+.ilmMark img{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%}
+.ilmMark img:last-child{transform-origin:50% 22%}
+@media(prefers-reduced-motion:no-preference){
+ .ilmMark>span,.ilmMark img{transition:transform .35s ease-out}
+ .ilmMark[data-pressed]{--tilt:rotateX(-12deg) rotateY(12deg);--lift:1}
+ .ilmMark>span{transform:var(--tilt,none)}
+ @media(hover:hover){
+  .ilmMark:hover{--tilt:rotateX(var(--pitch,-9deg)) rotateY(var(--yaw,12deg));--lift:1}
+ }
+ .ilmMark img:nth-child(2){transform:translateZ(calc(var(--lift,0) * 6px)) rotateX(calc(var(--lift,0) * 9deg))}
+ .ilmMark img:nth-child(3){transform:translateZ(calc(var(--lift,0) * 11px)) translateY(calc(var(--lift,0) * -2%))}
+ .ilmMark img:last-child{transform-origin:50% 22%;transform:translateZ(calc(var(--lift,0) * 16px)) translateY(calc(var(--lift,0) * -3%)) rotate(calc(var(--lift,0) * 90deg));filter:drop-shadow(0 0 calc(var(--lift,0) * 2px) #ffdb71)}
+}

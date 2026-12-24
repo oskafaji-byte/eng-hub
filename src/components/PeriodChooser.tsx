@@ -1,5 +1,7 @@
+import {BrandMark} from './BrandMark';
+import {PlatformName} from './PlatformName';
 import { useState } from 'react';
-import { Sun, Moon, GraduationCap, ArrowLeftRight } from 'lucide-react';
+import { Sun, Moon, ArrowLeftRight } from 'lucide-react';
 import { period, clearPeriod, type Period } from '../lib/period';
 import type { Lang } from '../types';
 import './period.css';
@@ -40,7 +42,7 @@ export function PeriodChooser({ enter }: { enter: (p: Period) => Promise<void> }
     <main className="period-start" dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'}>
       <section>
         <div className="period-brand">
-          <GraduationCap size={30} /> EngHub{' '}
+          <BrandMark size={36}/><PlatformName lang={ar?'ar':'en'} name={t('أُوتُوا الْعِلْمَ','Ootul Ilm')}/>
           <button
             onClick={() => {
               arabic(!ar);

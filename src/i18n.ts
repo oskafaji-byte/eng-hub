@@ -2,7 +2,7 @@ import { Lang } from './types';
 
 export const translations = {
   ar: {
-    appName: 'EngHub',
+    appName: 'أُوتُوا الْعِلْمَ',
     appTagline: 'المنصة الأكاديمية البديلة — محاضرات، تبليغات، ونقاشات منظمة',
     courses: 'المحاضرات والمواد',
     announcements: 'التبليغات الرسمية',
@@ -99,7 +99,7 @@ export const translations = {
     notifBannerDesc: 'فعّل إشعارات المتصفح ليصلك تنبيه فوري عند نشر أي تبليغ جديد أثناء فتح التطبيق في الخلفية.',
   },
   en: {
-    appName: 'EngHub',
+    appName: 'Ootul Ilm',
     appTagline: 'Smart Academic Hub — Organized Lectures, Notices & Q&A',
     courses: 'Lectures & Subjects',
     announcements: 'Announcements',

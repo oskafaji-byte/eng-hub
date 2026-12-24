@@ -387,6 +387,8 @@ export function SanadChat({
     list([]);
     set('');
     setQuiz(null);
+    if (/اوتو[ا]? العلم|معني اسم المنصه|معني اسم البرنامج|ليش هالاسم|ootul ilm|platform name/.test(q))
+      return say(t('«أُوتُوا الْعِلْمَ» يعني اللي منحهم الله العلم. الاسم من سورة المجادلة، الآية ١١. اضغط اسم المنصة حتى تقراها كاملة.','Ootul Ilm means “those given knowledge”. Tap the platform name to read Al-Mujadilah 58:11.'));
     if (/^(شنو فاتني|فاتني|what did i miss)$/.test(q))return run('catchup');
     if (/^(دربني|رتب يومي|مدربي|coach)$/.test(q))return run('day');
     if (/^(ليله الامتحان|exam night)$/.test(q))return run('review');

@@ -5,6 +5,8 @@ import type { Lang } from '../types';
 
 // Keep the newest student-facing release first.
 const releases = [{
+ id:"ootul-ilm-v1",date:"2026-12-24",features:[{"ar":["أُوتُوا الْعِلْمَ","مرّر المؤشر فوق الشعار أو المسه حتى يتحرّك. اضغط اسم «أُوتُوا الْعِلْمَ» عند الدخول أو بالقائمة الجانبية لقراءة آية المجادلة ١١ ومعرفة سبب التسمية. أو اسأل سَنَد «شنو معنى اسم المنصة؟»."],"en":["Ootul Ilm","Hover over or touch the logo to animate it. Tap Ootul Ilm at sign-in or in the sidebar to read Al-Mujadilah 58:11 and learn about our name. Or ask Sanad “What does Ootul Ilm mean?”"]}]
+},{
  id:"sanad-41-v1",date:"2026-12-24",features:[{"ar":["سَنَد الذكي 4.1","من سهم سَنَد اختار «شكلي وهدوئي» للّون واللبس وتلميحات الأزرار وهدوء الامتحان. جرّب «كمّل»، «شنو فاتني؟»، «درّبني» لخطة يومي و«ليلة الامتحان» للمراجعة. بالبحث والمفضلة اختار الكل واكتب حرفين واضغط بحث بعناوين المناقشات ووصفها."],"en":["Smart Sanad 4.1","Open Sanad’s arrow → Appearance & quiet for colors, outfits, button hints and exam quiet. Try Resume, What did I miss?, Coach for My day, or Exam night for review. In Search & favorites select All, type two characters and choose Search discussion titles and descriptions."]}]
 },{
  id:'sanad-four-v1',date:'2026-12-23',features:[{ar:['سَنَد الذكي 4.0','فعّله من الشريط الرئيسي وجرّب النقر المزدوج على گبعته وخدوده وإيديه ورجليه أو اسحبه بسرعة. يقرأ وياك بالمحاضرة ويحتفل بنجاحك.'],en:['Smart Sanad 4.0','Enable Sanad in the top bar. Double-tap his cap, cheeks, hands or feet, or drag quickly. He reads with you during lectures and celebrates your wins.']}]
