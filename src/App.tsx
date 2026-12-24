@@ -1,7 +1,7 @@
 import {useLectureIndex} from './lib/lectureIndex';
 import {rememberSubject} from './lib/sanadExtras'
 import {SanadChat} from './components/SanadChat'
-import {Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
+import {SanadLab,Companion,CompanionSwitch,useCompanion} from './components/SanadCompanion'
 import { SoundButton } from './components/SoundButton'
 import {useMobileBack} from './lib/useMobileBack'
 import {periodKey,period,clearPeriod} from './lib/period'
@@ -789,6 +789,7 @@ export function App() {
   ];
 
   const adminTools = <>
+    {activeTab==='admin'&&currentUser.role==='admin'&&<SanadLab lang={lang}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<ToolOptions lang={lang} options={options}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<AdminMfa key={'mfa-'+currentUser.id} lang={lang} factors={mfa.factors}/>}
             {activeTab==='admin'&&currentUser.role==='admin'&&<AdminActivity lang={lang} storage={storageStats}/>}
@@ -1460,9 +1461,9 @@ export function App() {
           if(!chat?.stages.length)return false
           requestTopics(true);navigate('chat');return true
         }
-        if(target==='tools'||target==='day'||target==='library'||target==='review'){
+        if(target==='catchup'||target==='tools'||target==='day'||target==='library'||target==='review'){
           if(!(flags.desk||(!advanced&&currentUser.role==='student'&&options.config?.flags.desk!==false)))return false
-          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target,n}})));return true
+          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target:target==='catchup'?'day':target,n,catchup:target==='catchup'}})));return true
         }
         if(!visibleNav.some(x=>x.id===target))return false
         if(target==='courses')requestSubject({id:''})

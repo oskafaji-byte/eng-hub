@@ -1,3 +1,4 @@
+import {DiscussionSearch} from './DiscussionSearch';
 import {reactSanad} from './SanadCompanion'
 import {periodKey} from '../lib/period'
 import {CatchUp,Commute} from './StudyCompanion'
@@ -32,7 +33,7 @@ export function StudentDesk(props:Props){
   const [tab,setTab]=useState<Tab>('day');
   const [timerRequest,timer]=useState<{minutes:number}>()
   useEffect(()=>{
-    const open=(e:Event)=>{const {target,n}=(e as CustomEvent).detail;show(target);if(n)timer({minutes:n})}
+    const open=(e:Event)=>{const {target,n}=(e as CustomEvent).detail;show(target);if((e as CustomEvent).detail.catchup) requestAnimationFrame(()=>{const section=dialog.current?.querySelector<HTMLDetailsElement>('[data-catchup]');if(section){section.open=true;section.scrollIntoView({block:'nearest'})}});if(n)timer({minutes:n})}
     window.addEventListener('sanad-desk',open)
     return ()=>window.removeEventListener('sanad-desk',open)
   },[])
@@ -134,6 +135,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       score:readiness(lectures.length,lectures.length-pending.length,cards.length+attempts.length,known+correct,missed)}
   })
   const plan=dayPlan(stats.filter(x=>!skipped.includes(x.id)),budget)
+  const coach=plan[0] && stats.find(x=>x.id===plan[0].id);
   const recent=(offset:number)=>files.filter(m=>complete(m)&&done[m.id].time>Date.now()-(offset+7)*86400000&&done[m.id].time<=Date.now()-offset*86400000).length
   const focusLog=readStudyData<number[]>(base+'focus-minutes',[])
   const focus=(start:number)=>focusLog.filter(n=>Date.now()-n<(start+7)*86400000&&Date.now()-n>=start*86400000).length
@@ -179,6 +181,10 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
         <button className="btn" disabled={!files.some(m=>notes(m).length)} onClick={exportNotes}>{t('تصدير ملاحظات المواد المحددة','Export selected subject notes')}</button>
       </div>
       <input className="input desk-search" autoFocus type="search" data-sanad-field="search" placeholder={t('مادة، ملف، ملخص، ملاحظة أو تبليغ…','Subject, file, summary, note or notice…')} value={query} onChange={e=>setQuery(e.target.value)}/>
+      {search.length>=2&&filter==='all'&&!localOnly&&<>
+        {!selected&&list.filter(s=>includes(name(s))).map(s=><button className="btn" key={s.id} onClick={()=>{setSubject(s.id);setQuery('')}}>{name(s)}</button>)}
+        <DiscussionSearch key={JSON.stringify([stage,selected,user.id,search])} {...{user,stage,search,lang}} subject={selected||''}/>
+      </>}
       <div className="desk-line">{Object.entries({all:t('الكل','All'),fav:t('المفضلة','Favorites'),read:t('سبق فتحها','Opened'),notes:t('ملاحظاتي','Notes')}).map(([k,v])=><button key={k} className="btn" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</div>
     </>:<>
       <div className="desk-bar"><small>{sync?t('آخر تحديث للجدول','Schedule updated')+' · '+new Date(sync).toLocaleString(lang,{timeZone:karbalaZone}):t('افتح مسار الدراسة لتحميل الجدول والأسئلة','Open Study plan to load classes and questions')}</small>
@@ -196,6 +202,11 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
         </div>
         {!!skipped.length&&<button className="btn" onClick={()=>setSkipped([])}>{t('إعادة المواد المؤجلة','Restore skipped subjects')}</button>}
         {!skipped.length&&!plan.length&&<p>{t('لا توجد محاضرات متراكمة أو مراجعات مستحقة في البيانات المحمّلة.','No backlog or reviews due in loaded data.')}</p>}
+        {sanad!=='off'&&coach&&<div className="desk-line">
+          <strong>{t('سَنَد يقترح','Sanad suggests')} · {name(coach.s)} · {plan[0].minutes} {t('د','min')}</strong>
+          <small>{coach.exam?t('امتحان','Exam')+' '+coach.exam:coach.missed?t('أخطاء للمراجعة','Mistakes to review')+' '+coach.missed:t('محاضرات متبقية','Pending lectures')+' '+coach.left}</small>
+          <button className="btn" onClick={()=>{if(coach.missed||!coach.next){setSubject(coach.id);reviewTab()}else launch(coach.next.id)}}>{t('ابدأ اقتراح سَنَد','Start suggestion')}</button>
+        </div>}
         {plan.map(p=>{
           const x=stats.find(v=>v.id===p.id)!
           return <div className="desk-row" key={p.id}>
@@ -227,6 +238,10 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       {announcements.filter(n=>tab==='day'?day(n.createdAt)===date:includes(n.title,n.body)).map(n=><details key={n.id}><summary>{n.title}</summary><p style={{whiteSpace:'pre-wrap'}}>{n.body}</p></details>)}
     </>}
     {tab==='review'&&<>
+      <div className="desk-line"><strong>{t('ليلة الامتحان','Exam night')}</strong>
+      {mistakes[0]&&<button className="btn" onClick={()=>study(mistakes[0].lesson_id)}>{t('أخطائي','Mistakes')} · {mistakes.length}</button>}
+      {files.filter(m=>fav.includes(m.id)||notes(m).some(([,n])=>n.star)).slice(0,5).map(m=><button key={m.id} className="btn" onClick={()=>launch(m.id)}>★ {m.title}</button>)}
+      </div>
       <Commute key={selected} files={files} lang={lang}/>
       <Clips files={files} lang={lang} user={user.id} open={launch}/>
       <ReviewCards key={key+selected} base={key+':recall:'+selected} lang={lang} guides={week.guides.filter(g=>byFile.has(g.material_id))} mistakes={mistakes.map(g=>g.id)}/>

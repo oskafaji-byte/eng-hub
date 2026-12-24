@@ -1,3 +1,4 @@
+import {SanadStyle} from './SanadStyle';
 import {hasWordMemory,toggleWords} from '../lib/sanadWordMemory';
 import { challenge, dailyProgress, countsFor, memoryKey, suggest } from '../lib/sanadExtras';
 import { reactSanad } from './SanadCompanion';
@@ -28,6 +29,7 @@ export type Destination =
   | 'day'
   | 'review'
   | 'library'
+  | 'catchup'
   | 'resume';
 type Props = {
   user: string;
@@ -56,7 +58,8 @@ export function SanadChat({
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
 
   const assistantName = t('سَنَد الذكي', 'Smart Sanad');
-  const version = '4.0';
+  const version = '4.1';
+  const [custom,customize]=useState(false);
   const [text, set] = useState('');
   const [reply, say] = useState(
     t('هلا! اكتبلي «وديني للرياضيات» أو اسألني شلونك.', 'Hi! Ask me to open a course, or say hello.'),
@@ -384,6 +387,9 @@ export function SanadChat({
     list([]);
     set('');
     setQuiz(null);
+    if (/^(شنو فاتني|فاتني|what did i miss)$/.test(q))return run('catchup');
+    if (/^(دربني|رتب يومي|مدربي|coach)$/.test(q))return run('day');
+    if (/^(ليله الامتحان|exam night)$/.test(q))return run('review');
     if (/تحدي اليوم|daily challenge/.test(q)) return daily();
     if (/اوسمتي|انجازاتي|badges/.test(q)) return awards();
     if (/^(وين|دلني|دليني|where)/.test(q) && point(q)) return;
@@ -587,6 +593,7 @@ export function SanadChat({
                   </button>
                 ))
               : [
+                  t('كمّل','Resume'),t('شنو فاتني؟','What did I miss?'),t('درّبني','Coach'),t('ليلة الامتحان','Exam night'),
                   t('تحدّي اليوم', 'Daily challenge'),
                   t('أوسمتي', 'Badges'),
                   t('وين زر الصوت؟', 'Where is sound?'),
@@ -599,6 +606,8 @@ export function SanadChat({
                     {v}
                   </button>
                 ))}
+            {expanded && <button className="btn" aria-expanded={custom} onClick={()=>customize(!custom)}>{t('شكلي وهدوئي','Appearance & quiet')}</button>}
+            {expanded && custom && <SanadStyle user={user} lang={lang}/>}
             {expanded && <button className="btn" onClick={wordsPrompt}>{learning?t('مسح كلمات سَنَد','Clear word memory'):t('تعلّم الكلمات','Word learning')}</button>}
             {expanded && (
               <button className="btn" onClick={memoryPrompt}>

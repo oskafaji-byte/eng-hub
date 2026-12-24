@@ -1,3 +1,5 @@
+import {supabase} from '../lib/supabase';
+import {period} from '../lib/period';
 import { karbalaZone } from '../lib/karbalaTime';
 import {useRef,useState} from 'react';
 import type {AppState} from '../lib/store';
@@ -19,6 +21,30 @@ function trusted(m:Material){
 export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:AppState;user:string;restore:Action;purge:Action}){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const [busy,setBusy]=useState(false);
+  const [health,report]=useState('');
+  const [checkingHealth,checking]=useState(false);
+  async function checkHealth(){
+   checking(true);report('');
+   try{
+    const token=(await supabase?.auth.getSession())?.data.session?.access_token;
+    if(!token)throw Error();
+    const start=performance.now();
+    const res=await fetch('/api/catalog-health',{headers:{'X-EngHub-Session':token},cache:'no-store'});
+    if(!res.ok)throw Error();
+    const d=await res.json();
+    report([
+     t('زمن الفحص','Check time')+' '+Math.round(performance.now()-start)+' ms',
+     t('عدد السجلات محلي / سحابي','Local / cloud rows')+' '+state.materials.length+' / '+d.counts[period==='evening'?1:0],
+     t('روابط مشتركة إضافية','Additional shared references')+' '+d.shared,
+     t('تشابه الاسم والحجم','Similar title and size')+' '+d.possible,
+     t('ملفات جذر Supabase المفحوصة','Supabase root files checked')+' '+d.scanned,
+     t('بلا رابط ظاهر بالفهرسين','No visible catalog reference')+' '+d.unlinked,
+     d.missing===null?t('فحص جزئي','Partial scan'):t('روابط غائبة عن القائمة','References absent from listing')+' '+d.missing,
+     t('مؤشرات للمراجعة فقط، ما تشمل جرد R2 أو المجلدات. لا تحذف بناءً عليها.','Estimates only. R2 inventory and subfolders excluded. Do not use for deletion.')
+    ].join(' · '));
+   }catch{report(t('تعذّر إكمال الفحص. تحقّق من الاتصال والجلسة.','Check incomplete. Verify connectivity and session.'))}
+   finally{checking(false)}
+  }
   const [status,setStatus]=useState('');
   const [issues,setIssues]=useState<string[]>([]);
   const [archives,setArchives]=useState<{folder:Directory;names:string[]}>();
@@ -116,6 +142,7 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
   }
   return <details className="desk-summary"><summary>{t('حماية الملفات وصحة المنصة','File recovery & health')} · {trash.length}</summary>
     <p role="status">{status}</p>
+    <button type="button" className="btn" disabled={busy||checkingHealth} onClick={checkHealth}>{checkingHealth?"…":t("فحص التخزين والمزامنة","Storage and sync check")}</button><p role="status">{health}</p>
     <h3>{t('سلة المحاضرات','Lecture trash')}</h3>
     {trash.map(m=><div key={m.id} className="desk-row">
       <strong>{m.title}</strong><small>{new Date(trashedAt(m)).toLocaleString(lang,{timeZone:karbalaZone})}</small>

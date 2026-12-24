@@ -50,7 +50,7 @@ export function CatchUp({
     return snapshot.items?.[id] !== items[id];
   });
   return (
-    <details className="desk-summary">
+    <details data-catchup="" className="desk-summary">
       <summary>
         {t('شنو فاتني؟', 'What did I miss?')} · {recent.length + news.length}
       </summary>

@@ -39,7 +39,7 @@ export async function onRequest({request,env,next,waitUntil}){
   let actor=null
   function refused(status,reason=status===401?'session':'permission'){
     if(bucket){
-      const operation=['accounts','subjects','material-order','r2-upload','student-tools','material-summary','ai-summary-jobs'].includes(route)?route:'other'
+      const operation=['accounts','catalog-health','subjects','material-order','r2-upload','student-tools','material-summary','ai-summary-jobs'].includes(route)?route:'other'
       // Only fixed service and reason codes. Never persist headers, paths or network identifiers.
       const code=operation+':'+reason
       bucket.breakdown.set(code,(bucket.breakdown.get(code)||0)+1)
@@ -65,7 +65,7 @@ export async function onRequest({request,env,next,waitUntil}){
     }
     return deny(status)
   }
-  const dual=['subjects','material-order','r2-upload'].includes(route)
+  const dual=['catalog-health','subjects','material-order','r2-upload'].includes(route)
   const token=dual?request.headers.get('X-EngHub-Session'):request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   if(!token||token.length>16384||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token))return refused(401,token?'invalid':'missing')
   try{

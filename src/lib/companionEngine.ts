@@ -38,3 +38,10 @@ export function picker(){
     return lines[drawIndex(lines.length,used)];
   };
 }
+
+export function companionMode(quiet:boolean,exam:boolean,hour:number){
+ return quiet?'quiet':exam?'exam':hour>=22||hour<6?'night':hour<12?'morning':'day';
+}
+export function allowMotion(quiet:boolean,exam:boolean,reduced:boolean){
+ return !quiet && !exam && !reduced;
+}

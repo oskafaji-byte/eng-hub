@@ -1,3 +1,4 @@
+import {useStyle,feedback,rate,currentMode} from '../lib/sanadStyle';
 import {hit,interactions} from '../lib/companionEngine';
 import {localLines} from '../lib/sanadLines';
 import { useWritingBuddy, acceptWord } from './useWritingBuddy';
@@ -149,9 +150,14 @@ const extra: Partial<Record<Action,string[]>> = {
     "بسم الله، منين تحب نبلّش؟"
   ]
 };
-function reactionLine(action:Action) {
+function allLines(action:Action) {
   const group=action==='great'?'win':action==='again'?'retry':action;
-  return nextLine('reaction-'+group,[...(variants[group] ?? [lines[group][0]]),...(extra[group] ?? []),...(localLines[group] ?? [])]);
+  return Array.from(new Set([...(variants[group] ?? [lines[group][0]]),...(extra[group] ?? []),...(localLines[group] ?? [])]));
+}
+function reactionLine(action:Action) {
+  const votes=feedback();
+  const pool=allLines(action).filter(line=>votes['phrase:'+line]!=='off');
+  return pool.length?nextLine('reaction-'+(action==='great'?'win':action==='again'?'retry':action),pool):'';
 }
 
 const eventName = 'enghub-sanad-action';
@@ -300,12 +306,51 @@ function freeSpot(offset: number, talking: boolean, pin?: { x: number; y: number
 }
 export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:string; writingOnly:boolean; words:string[]; lang: Lang; tab: string; ask: () => void }) {
   const [spot, place] = useState<Spot | null>(null);
-  const dock=useWritingBuddy(user,words);
+  const {style}=useStyle(user);
+  const [mode,setMode]=useState(()=>currentMode(user));
+  const [tip,showTip]=useState('');
+  const silent=mode==='quiet'||mode==='exam';
+  const writing=useWritingBuddy(user,words);
+  const dock=silent?undefined:writing;
+  useEffect(()=>{
+    const refresh=()=>setMode(currentMode(user));
+    refresh();
+    const watch=new MutationObserver(refresh);
+    watch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    watch.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-sanad-quiz']});
+    const clock=setInterval(refresh,60000);
+    return ()=>{watch.disconnect();clearInterval(clock)};
+  },[style,user]);
+  useEffect(()=>{
+    if(!style.tips||silent||writingOnly)return;
+    let timer=0;
+    function clear(){clearTimeout(timer);showTip('')}
+    function hover(e:Event){
+      clear();
+      const button=e.target instanceof Element?e.target.closest('button[data-sanad]'):null;
+      if(!button)return;
+      const tips:Record<string,string[]>={
+        courses:['هنا تختار المادة وتفتح المحاضرة','Choose a course and open a lecture'],
+        study:['رتّب دراستك وراجع الأسئلة','Organize study and practice'],
+        announcements:['هنا تراجع التبليغات الجديدة','Review new notices'],
+        planning:['شوف حصصك ووقت الامتحان','View classes and exam times'],
+        chat:['اسأل زملاءك أو افتح المناقشات','Ask classmates or open discussions'],
+        offline:['ملفاتك المحفوظة بدون إنترنت','Open your offline files'],
+        topics:['افتح نقاش خاص بمادة','Open a subject discussion']
+      };
+      const text=tips[button.getAttribute('data-sanad')||'']?.[lang==='ar'?0:1];
+      if(text)timer=window.setTimeout(()=>{showTip(text);timer=window.setTimeout(clear,4000)},850);
+    }
+    document.addEventListener('pointerover',hover);document.addEventListener('focusin',hover);
+    document.addEventListener('pointerout',clear);document.addEventListener('focusout',clear);
+    return ()=>{clear();document.removeEventListener('pointerover',hover);document.removeEventListener('focusin',hover);document.removeEventListener('pointerout',clear);document.removeEventListener('focusout',clear)};
+  },[lang,silent,style.tips,writingOnly]);
   const lastSpot=useRef<{x:number;y:number} | null>(null);
   const [action, show] = useState<Action | null>('welcome');
   const [phrase, setPhrase] = useState('');
   const greeted=useRef(false);
   useEffect(()=>{if(lang==='ar' && !greeted.current){greeted.current=true;setPhrase(reactionLine('welcome'))}},[lang]);
+  useEffect(()=>{if(tip)place(freeSpot(0,true))},[tip]);
   const [motion, animate] = useState(0);
   const pinned = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
@@ -411,13 +456,13 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       }, 4400);
     }
     function say(type: Action) {
-      if (document.hidden) return;
+      if(document.hidden || silent || feedback()['motion:'+type]==='off')return;
       const index = counts[type] || 0;
       counts[type] = index + 1;
-      if(lang==='ar') setPhrase(reactionLine(type));
+      if(lang==='ar')setPhrase(type==='back'&&mode==='morning'?'صبّحك الله بالخير! شنو نبلّش؟':type==='idle'&&mode==='night'?'صار وكت الراحة، لا تنسى تنام.':reactionLine(type));
       if (index % 2 === 1) {
-        if (type === 'win') type = 'great';
-        else if (type === 'retry') type = 'again';
+        if (type === 'win' && feedback()['motion:great']!=='off') type = 'great';
+        else if (type === 'retry' && feedback()['motion:again']!=='off') type = 'again';
       }
       talking = true;
       last = Date.now();
@@ -487,7 +532,7 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
     });
     const roam = setInterval(() => {
       if (
-        !pinned.current &&
+        !silent && mode!=='night' && !pinned.current &&
         !idle &&
         !document.hidden &&
         !reduced.matches &&
@@ -526,18 +571,20 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       document.removeEventListener('focusout', layout);
       document.removeEventListener('visibilitychange', layout);
     };
-  }, []);
+  }, [lang,silent,mode]);
 
   if(writingOnly && !dock) return reader ? createPortal(<span className="sanadReader" aria-hidden="true"><Suspense fallback={<SanadFigure/>}><Model mood="reading" pulse={0}/></Suspense></span>,reader) : null;
-  const mood=dock ? dock.hint?'suggest':dock.field instanceof HTMLInputElement?'search':'writing' : action || 'rest';
-  const celebrate=!dock && (action==='win'||action==='great'||action==='done');
+  const mood=silent?'rest':dock ? dock.hint?'suggest':dock.field instanceof HTMLInputElement?'search':'writing' : action || 'rest';
+  const celebrate=!silent&&!dock && (action==='win'||action==='great'||action==='done');
   const fieldHelp=dock && !dock.beat && !dock.field.value && !dock.hint;
+  const line=tip||(!silent && action ? (lang==='ar'?phrase:lines[action][1]):'');
   const example=dock?.field.closest('.discussion-search') ? (lang==='ar'?'دوّر بكلمة من الرسالة':'Search by message keyword') : dock?.field instanceof HTMLInputElement
     ? (lang==='ar'?'جرّب كلمة مثل «رياضيات»':'Try a keyword like “math”')
     : (lang==='ar'?'مثلاً، منو يشرح السؤال؟':'Try “Can anyone explain this?”');
   return createPortal(
     <>
     <div
+      data-quiet={silent} data-skin={style.color}
       role={dock?undefined:'button'}
       aria-hidden={dock?true:undefined}
       tabIndex={dock?-1:0}
@@ -557,7 +604,7 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       }}
       className={dock?"sanadBuddy sanadThinking":"sanadBuddy"}
       data-beat={dock?.beat ? (dock.beat%2 ? 'a' : 'b') : undefined}
-      data-away={spot && spot.x>innerWidth/2?"left":"right"} data-action={dock?'thinking':action || 'rest'}
+      data-away={spot && spot.x>innerWidth/2?"left":"right"} data-action={silent?'rest':dock?'thinking':action || 'rest'}
       style={dock ? {
         left:dock.x-12, top:dock.y-19,
         '--flight-x':((dock.origin?.x??lastSpot.current?.x??dock.x+50)-dock.x+12)+'px',
@@ -566,15 +613,15 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
       } as React.CSSProperties : { left: spot?.x, top: spot?.y, display: spot && !writingOnly ? 'grid' : 'none' }}
     >
       {celebrate && <span key={motion} className="sanadBurst">{Array.from({length:10},(_,i)=><i key={i} style={{rotate:(i*36)+'deg'}}/>)}</span>}
-      {!dock && action==='dizzy' && <span className="sanadOrbit">⭐　💫</span>}
-      {!dock && action==='idle' && <span className="sanadDream">💭 🎓</span>}
+      {!silent && !dock && action==='dizzy' && <span className="sanadOrbit">⭐　💫</span>}
+      {!silent && !dock && action==='idle' && <span className="sanadDream">💭 🎓</span>}
       {dock && <><i className="sanadWing"/><i className="sanadWing opposite"/></>}
       <Suspense fallback={<SanadFigure />}>
-        <Model mood={mood} pulse={dock?.beat??motion} search={dock?.field instanceof HTMLInputElement} lookAt={dock?.look} below={dock?.below}/>
+        <Model outfit={style.outfit} mood={mood} pulse={dock?.beat??motion} search={dock?.field instanceof HTMLInputElement} lookAt={dock?.look} below={dock?.below}/>
       </Suspense>
-      {!dock && action && spot?.side && (
+      {!dock && line && spot?.side && (
         <div aria-hidden="true" dir={lang === 'ar' ? 'rtl' : 'ltr'} className={'sanadLine ' + spot.side}>
-          {lang === 'ar' ? phrase || lines[action][0] : lines[action][1]}
+          {line}
         </div>
       )}
     </div>
@@ -588,4 +635,42 @@ export function Companion({ lang, tab, ask, words, writingOnly, user }: { user:s
     </>,
     dock?.host??document.body,
   );
+}
+
+export function SanadLab({lang}:{lang:Lang}){
+  const t=(a:string,b:string)=>lang==='ar'?a:b;
+  const [active,setActive]=useState(false);
+  const [action,choose]=useState<Action>('win');
+  const [i,index]=useState(0);
+  const [pulse,replay]=useState(0);
+  const [votes,vote]=useState(feedback);
+  const [error,fail]=useState(false);
+  const pool=allLines(action);
+  const phrase=pool[i]??pool[0];
+  const key='phrase:'+phrase;
+  const mark=(id:string,value:'good'|'off')=>{
+    try{rate(id,votes[id]===value?undefined:value);vote(feedback());fail(false)}catch{fail(true)}
+  };
+  return <details className="desk-summary" onToggle={e=>setActive(e.currentTarget.open)}>
+   <summary>{t('مختبر حركات سَنَد','Sanad animation lab')}</summary>
+   {active&&<>
+    <div className="desk-line">
+     <select className="select" aria-label={t('الحركة','Reaction')} value={action} onChange={e=>{choose(e.target.value as Action);index(0);replay(pulse+1)}}>
+       {(Object.keys(lines) as Action[]).map(a=><option key={a} value={a}>{lines[a][lang==='ar'?0:1]} {votes['motion:'+a]==='off'?'⏸':''}</option>)}
+     </select>
+     <button className="btn" onClick={()=>replay(pulse+1)}>{t('إعادة الحركة','Replay')}</button>
+     <button className="btn" aria-pressed={votes['motion:'+action]==='off'} onClick={()=>mark('motion:'+action,'off')}>{votes['motion:'+action]==='off'?t('تفعيل الحركة','Enable motion'):t('تعطيل الحركة','Disable motion')}</button>
+    </div>
+    <div className="desk-line">
+     <span className="sanadPreview"><Suspense fallback={<SanadFigure/>}><Model mood={action} pulse={pulse}/></Suspense></span>
+     <select className="select" aria-label={t('العبارة','Phrase')} value={i} onChange={e=>{index(+e.target.value);replay(pulse+1)}}>
+       {pool.map((line,n)=><option key={line} value={n}>{votes['phrase:'+line]==='off'?'⏸ ':votes['phrase:'+line]==='good'?'★ ':''}{line}</option>)}
+     </select>
+     <button className="btn" onClick={()=>{index((i+1)%pool.length);replay(pulse+1)}}>{t('التالية','Next')} {i+1}/{pool.length}</button>
+     <button className="btn" aria-pressed={votes[key]==='good'} onClick={()=>mark(key,'good')}>★ {t('ممتازة','Good')}</button>
+     <button className="btn" aria-pressed={votes[key]==='off'} onClick={()=>mark(key,'off')}>{votes[key]==='off'?t('تفعيل العبارة','Enable phrase'):t('تعطيل العبارة','Disable phrase')}</button>
+    </div>
+    <small>{error?t('تعذّر الحفظ','Save failed'):t('تقييمات وتعطيل على هذا المتصفح فقط.','Ratings and changes apply to this browser only.')}</small>
+   </>}
+  </details>
 }

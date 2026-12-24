@@ -3,11 +3,11 @@ import { SanadFigure } from './SanadFigure';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export default function SanadModel({ mood, pulse, lookAt, below, search }: { search?: boolean; mood: string; pulse: number; lookAt?:number; below?:boolean }) {
+export default function SanadModel({ mood, pulse, lookAt, below, search, outfit }: { outfit?:string; search?: boolean; mood: string; pulse: number; lookAt?:number; below?:boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, set] = useState(false);
-  const state = useRef({ mood, pulse, lookAt, below, search });
-  state.current = { mood, pulse, lookAt, below, search };
+  const state = useRef({ mood, pulse, lookAt, below, search, outfit });
+  state.current = { mood, pulse, lookAt, below, search, outfit };
   useEffect(() => {
     const el = canvas.current!;
     let renderer: T.WebGLRenderer;
@@ -190,7 +190,9 @@ export default function SanadModel({ mood, pulse, lookAt, below, search }: { sea
       const thinking=state.current.lookAt!==undefined;
       if(thinking){writing=!state.current.search;reading=false}
       else if(m==='reading'){reading=true;writing=false}
-      const changed = pencil.visible !== writing || glasses.visible !== reading || p !== prev || m !== old;
+      if(state.current.outfit==='glasses'&&!thinking)reading=true;
+      const dress=m==='great'||m==='win'||m==='done'||state.current.outfit==='bow';
+      const changed = bow.visible!==dress || pencil.visible !== writing || glasses.visible !== reading || p !== prev || m !== old;
       if (!changed && (ms - last < (m==='idle' || m==='reading'? 85:42) || reduced.matches))
         return;
       if (changed) {
@@ -220,9 +222,9 @@ export default function SanadModel({ mood, pulse, lookAt, below, search }: { sea
         brows[i].position.y=.42+(happy||dizzy ? .11:0)+.035*Math.cos(time*4);
         shoes[i].position.y=-1.66+(kick ? .24*Math.sin(q*20)*s:0);
         shoes[i].rotation.z=s*(.18+(kick ? .48*Math.cos(q*20):0));
-        ribbons[i].visible=happy;
+        ribbons[i].visible=dress;
       }
-      bow.visible=happy;
+      bow.visible=dress;
       shadow.scale.x=.82+.12*Math.sin(time*2);
       book.visible=m==='reading';
       book.rotation.x=-.19+.06*Math.sin(time*2);
