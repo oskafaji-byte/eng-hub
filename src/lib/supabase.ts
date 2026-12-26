@@ -1,3 +1,4 @@
+import {period} from './period';
 import { createClient, type User } from '@supabase/supabase-js';
 import type { StaffPermission, UserProfile } from '../types';
 import { usernameEmail } from './accountIdentity';
@@ -29,7 +30,10 @@ export function getCloudAccount(user: User | undefined): UserProfile | null {
   if (typeof stage !== 'number' || !Number.isInteger(stage) || stage < 1 || stage > 6) return null;
   if (typeof name !== 'string' || !name.trim()) return null;
 
-  const allowed: StaffPermission[] = ['publish_announcements', 'manage_announcements', 'edit_study_exercises', 'moderate_stage_discussions'];
+  const representativePeriod=role==='chapter_representative'?(user.app_metadata.enghub_period==='evening'?'evening':'morning'):undefined;
+  const allowed: StaffPermission[] = ['edit_announcements','delete_announcements','host_quiz','copy_courses','publish_announcements', 'manage_announcements', 'edit_study_exercises', 'moderate_stage_discussions'];
+  const effective=allowed.filter(p=>Array.isArray(permissions)&&permissions.includes(p));
+  if(user.app_metadata.enghub_grants_version==null)effective.push('copy_courses','host_quiz');
   const accountUsername = user.app_metadata.enghub_username;
   const emailLocalPart = user.email?.split('@', 1)[0];
   const username = typeof accountUsername === 'string' && accountUsername.trim()
@@ -39,6 +43,7 @@ export function getCloudAccount(user: User | undefined): UserProfile | null {
     id: user.id, fullName: name.trim(), role, stage, cloudAccount: true,
     username,
     temporaryPassword: user.app_metadata.enghub_temporary_password === true,
-    permissions: Array.isArray(permissions) ? allowed.filter((permission) => permissions.includes(permission)) : [],
+    representativePeriod,
+    permissions: representativePeriod&&representativePeriod!==period ? effective.filter(p=>p==='copy_courses') : effective,
   };
 }

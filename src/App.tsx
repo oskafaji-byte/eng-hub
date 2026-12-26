@@ -48,7 +48,7 @@ import { saveStudyData } from './lib/study';
 import { getCloudAccount, isCloudConfigured, supabase } from './lib/supabase';
 import { ChangePassword } from './components/AccountManagement';
 import { cloudCreateInvite, cloudUpdateInvite } from './lib/cloud';
-import { canManageAnnouncements, canPublishAnnouncements, isAnnouncementActive } from './types';
+import { canEditAnnouncements, canDeleteAnnouncements, canManageAnnouncements, canPublishAnnouncements, isAnnouncementActive } from './types';
 import {
   cloudAddAnnouncement,
   cloudAddMaterial,
@@ -884,7 +884,7 @@ export function App() {
               {state.currentUser.fullName || roleLabels[state.currentUser.role]}
             </strong>
             <span>
-              {roleLabels[state.currentUser.role]} •{' '}
+              {roleLabels[state.currentUser.role]}{currentUser.representativePeriod&&(' · '+(currentUser.representativePeriod==='evening'?(lang==='ar'?'مسائي':'Evening'):(lang==='ar'?'صباحي':'Morning')))} •{' '}
               {dict.stageNames[state.currentUser.stage - 1]}
             </span>
           </div>
@@ -1364,7 +1364,7 @@ export function App() {
                   }
                 }}
                 onUpdateAnnouncement={async (annId, patch) => {
-                  if (!canManageAnnouncements(currentUser)) return;
+                  if (!canEditAnnouncements(currentUser)) return;
                   try {
                     await trackOperation('تعديل إعلان', 'Update Notice', cloudUpdateAnnouncement(annId, patch));
                     setState((p) => ({
@@ -1376,7 +1376,7 @@ export function App() {
                   }
                 }}
                 onDeleteAnnouncement={async (annId) => {
-                  if (!canManageAnnouncements(currentUser)) return;
+                  if (!canDeleteAnnouncements(currentUser)) return;
                   try {
                     await trackOperation('حذف إعلان', 'Delete Notice', cloudDeleteAnnouncement(annId));
                     setState((p) => ({
@@ -1389,7 +1389,7 @@ export function App() {
                   }
                 }}
                 onResendAnnouncement={async (ann) => {
-                  if (!canManageAnnouncements(currentUser) || !canPublishAnnouncements(currentUser) || !isAnnouncementActive(ann)) return false;
+                  if (!canEditAnnouncements(currentUser) || !canPublishAnnouncements(currentUser) || !isAnnouncementActive(ann)) return false;
                   const freshAnn = { ...ann, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
                   try {
                     knownAnnouncementIdsRef.current.add(freshAnn.id);

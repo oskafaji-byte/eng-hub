@@ -1,7 +1,7 @@
 export type Lang = 'ar' | 'en';
 export type StaffRole = 'chapter_representative' | 'teacher';
 export type UserRole = 'admin' | 'contributor' | 'student' | StaffRole;
-export type StaffPermission = 'publish_announcements' | 'manage_announcements' | 'edit_study_exercises' | 'moderate_stage_discussions';
+export type StaffPermission = 'teacher_stage_reports' | 'copy_courses' | 'host_quiz' | 'edit_announcements' | 'delete_announcements' | 'publish_announcements' | 'manage_announcements' | 'edit_study_exercises' | 'moderate_stage_discussions';
 export type RegistrationMode = 'invite' | 'open';
 export type MaterialCategory = 'lecture' | 'lab' | 'summary' | 'assignment' | 'exam' | 'link' | 'preparation';
 export const ALL_MATERIAL_CATEGORIES: MaterialCategory[] = [
@@ -49,6 +49,7 @@ export interface UserProfile {
   stage: number;
   cloudAccount?: boolean;
   temporaryPassword?: boolean;
+  representativePeriod?: 'morning'|'evening';
   permissions?: StaffPermission[];
 }
 
@@ -56,8 +57,14 @@ export function canPublishAnnouncements(user: UserProfile): boolean {
   return user.role === 'admin' || Boolean(user.permissions?.includes('publish_announcements'));
 }
 
+export function canEditAnnouncements(user:UserProfile){
+  return user.role==='admin'||!!user.permissions?.some(p=>p==='edit_announcements'||p==='manage_announcements');
+}
+export function canDeleteAnnouncements(user:UserProfile){
+  return user.role==='admin'||!!user.permissions?.some(p=>p==='delete_announcements'||p==='manage_announcements');
+}
 export function canManageAnnouncements(user: UserProfile): boolean {
-  return user.role === 'admin' || Boolean(user.permissions?.includes('manage_announcements'));
+  return canEditAnnouncements(user)||canDeleteAnnouncements(user);
 }
 
 export type MaterialSort = 'manual' | 'newest' | 'oldest' | 'largest' | 'smallest' | 'az' | 'za';

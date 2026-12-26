@@ -24,7 +24,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Announcement, AnnouncementPriority, Lang, PlatformSettings, UserProfile } from '../types';
-import { ANNOUNCEMENT_PRIORITIES, canManageAnnouncements, canPublishAnnouncements } from '../types';
+import { ANNOUNCEMENT_PRIORITIES, canManageAnnouncements, canEditAnnouncements, canDeleteAnnouncements, canPublishAnnouncements } from '../types';
 import { t } from '../i18n';
 import { isTypingTarget } from '../lib/keyboard';
 import { readCourseStage } from '../lib/courseStage';
@@ -145,7 +145,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<AnnouncementPriority>('general');
   const [stageOverride, setStageOverride] = useState<string>();
-  const stage = stageOverride === 'all' || (stageOverride && settings.activeStages.includes(Number(stageOverride)))
+  const representative=currentUser.role==='chapter_representative';
+  const stage = representative?String(currentUser.stage):stageOverride === 'all' || (stageOverride && settings.activeStages.includes(Number(stageOverride)))
     ? stageOverride
     : String(readCourseStage(settings));
   const [isPinned, setIsPinned] = useState(false);
@@ -386,8 +387,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             value={stage}
             onChange={(e) => setStageOverride(e.target.value)}
           >
-            <option value="all">{dict.allStages}</option>
-            {settings.activeStages.map((s) => (
+            {!representative&&<option value="all">{dict.allStages}</option>}
+            {(representative?[currentUser.stage]:settings.activeStages).map((s) => (
               <option key={s} value={s}>
                 {dict.stageNames[s - 1]}
               </option>
@@ -486,8 +487,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     value={editStage}
                     onChange={(e) => setEditStage(e.target.value)}
                   >
-                    <option value="all">{dict.allStages}</option>
-                    {settings.activeStages.map((s) => (
+                    {!representative&&<option value="all">{dict.allStages}</option>}
+                    {(representative?[currentUser.stage]:settings.activeStages).map((s) => (
                       <option key={s} value={s}>
                         {dict.stageNames[s - 1]}
                       </option>
@@ -593,8 +594,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       {copiedId === ann.id ? (lang === 'ar' ? 'تم النسخ' : 'Copied') : lang === 'ar' ? 'نسخ' : 'Copy'}
                     </button>
 
-                    {mayManage && (
+                    {mayManage && (!representative||ann.stage===currentUser.stage) && (
                       <>
+                        {canEditAnnouncements(currentUser)&&<>
                         <button
                           type="button"
                           className="btn"
@@ -632,7 +634,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                           <Pencil size={13} />
                           {lang === 'ar' ? 'تعديل' : 'Edit'}
                         </button>
-                        {confirmDeleteId === ann.id ? (
+                        </>}
+                        {canDeleteAnnouncements(currentUser)&&(confirmDeleteId === ann.id ? (
                           <>
                             <button
                               type="button"
@@ -670,7 +673,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                             <Trash2 size={13} />
                             {lang === 'ar' ? 'حذف' : 'Delete'}
                           </button>
-                        )}
+                        ))}
                       </>
                     )}
                   </div>

@@ -32,7 +32,7 @@ export function CopyCourse({
     user.temporaryPassword ||
     !(
       user.role === 'admin' ||
-      (['teacher', 'chapter_representative'].includes(user.role) && user.stage === subject.stage)
+      (['teacher', 'chapter_representative'].includes(user.role) && user.permissions?.includes('copy_courses') && user.stage === subject.stage)
     )
   )
     return null;

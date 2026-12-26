@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { defaultResetPassword } from '../lib/accountIdentity';
+import { defaultResetPassword, normalizeLogin, usernameEmail } from '../lib/accountIdentity';
 import type { Lang, StaffPermission, StaffRole } from '../types';
 
 interface Account {
@@ -9,19 +9,25 @@ interface Account {
   name: string;
   role: StaffRole;
   stage: number;
+  period:'morning'|'evening';
   permissions: StaffPermission[];
 }
 
 async function requestAccounts(method: string, body?: object) {
   const session = await supabase?.auth.getSession();
   const token = session?.data.session?.access_token;
-  if (!token) throw new Error('Session unavailable');
+  if (!token) throw new Error('session');
   const response = await fetch('/api/accounts', {
     method,
+    cache:'no-store',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!response.ok) throw new Error('Request failed');
+  if (!response.ok) {
+    const data=await response.json().catch(()=>null);
+    throw new Error(data?.code||({401:'session',403:'access',429:'rate',503:'service'} as Record<number,string>)[response.status]||'save_failed');
+  }
+  if(!response.headers.get('content-type')?.includes('application/json'))throw Error('service');
   return response.json();
 }
 
@@ -41,7 +47,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
   useEffect(() => {
     let active = true;
     void requestAccounts('GET').then((data: Account[]) => {
-      if (active) setAccounts(data);
+      if (active) setAccounts(previous=>[...previous,...data.filter(a=>!previous.some(b=>b.id===a.id))]);
     }).catch(() => {
       if (active) setStatus(ar ? 'تعذّر تحميل الحسابات.' : 'Could not load accounts.');
     });
@@ -53,25 +59,45 @@ export function AccountManagement({ lang }: { lang: Lang }) {
     const form = event.currentTarget;
     const fields = new FormData(form);
     const password = String(fields.get('password'));
+    const username=normalizeLogin(String(fields.get('username')||''));
+    if(!usernameEmail(username))return setStatus(ar?'اسم المستخدم من ٣ إلى ٣٢ خانة. ابدأ بحرف إنجليزي أو رقم، ويسمح بالنقطة والشرطة والشرطة السفلية.':'Use 3–32 characters, starting with an English letter or digit. Dots, underscores and hyphens allowed.');
+    if(!String(fields.get('name')||'').trim())return setStatus(ar?'أدخل الاسم.':'Enter a name.');
+    if((!target||password)&&(password.length<8||new TextEncoder().encode(password).length>72))
+      return setStatus(ar?'كلمة المرور تحتاج ٨ خانات على الأقل وبحد أقصى ٧٢ بايت.':'Use at least 8 characters and at most 72 bytes.');
+    if(accounts.some(a=>a.id!==target?.id&&a.username.toLowerCase()===username))
+      return setStatus(ar?'اسم المستخدم موجود. اختر الحساب للتعديل أو اكتب اسماً مختلفاً.':'Username taken. Select the existing account or use a different username.');
     setBusy(true);
     setStatus('');
     try {
       const saved: Account = await requestAccounts('POST', {
         id: target?.id,
-        username: fields.get('username'),
+        username, period:fields.get('period'),
         name: fields.get('name'),
         stage: Number(fields.get('stage')),
         role: fields.get('role'),
         grants: fields.getAll('permission'),
         password: password || undefined,
       });
+      if(!saved?.id||saved.username!==username||saved.role!==fields.get('role'))throw Error('service');
       setAccounts((previous) => [...previous.filter((account) => account.id !== saved.id), saved]);
       setSelected(saved.id);
       setSelectedRole(saved.role);
       form.querySelector<HTMLInputElement>('[name=password]')!.value = '';
-      setStatus(ar ? 'تم حفظ الحساب.' : 'Account saved.');
-    } catch {
-      setStatus(ar ? 'تعذّر حفظ الحساب. تحقق من اسم المستخدم والبيانات.' : 'Could not save the account. Check the username and details.');
+      setStatus((ar?(target?'تم تعديل الحساب':'تم إنشاء الحساب'):(target?'Updated account':'Created account'))+' · '+saved.username+' · '+roleLabels[saved.role]);
+    } catch (e) {
+      const messages:Record<string,string[]>={
+        save_failed:['خدمة الحسابات رفضت الحفظ. تحقّق من متطلبات كلمة المرور واسم المستخدم.','Account service declined this request. Verify password requirements and username.'],
+        duplicate:['اسم المستخدم موجود. اختر اسماً آخر.','Username already exists.'],
+        session:['انتهت الجلسة، سجّل الدخول من جديد.','Sign in again.'],
+        access:['تحقق من صلاحية الإدارة والجلسة.','Check administrator access and session.'],
+        weak:['اختر كلمة مرور أقوى.','Choose a stronger password.'],
+        service:['خدمة الحسابات غير متاحة حالياً.','Account service unavailable.'],
+        rate:['طلبات كثيرة، انتظر قليلاً.','Too many requests. Try later.'],
+        period:['حدد الدراسة ثم احفظ.','Select a study period.'],
+        username:['تحقق من صيغة اسم المستخدم.','Check the username format.']
+      };
+      setStatus(messages[e instanceof Error?e.message:'']?.[ar?0:1]??(ar?'تعذّر تأكيد الحفظ. حدّث قائمة الحسابات قبل إعادة المحاولة.':'Could not confirm. Refresh accounts before retrying.'));
+
     } finally {
       setBusy(false);
     }
@@ -103,33 +129,41 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           setStatus('');
         }}>
           <option value="">{ar ? 'حساب جديد' : 'New account'}</option>
-          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.username}</option>)}
+          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.username} · {roleLabels[account.role]} {account.role==='chapter_representative'?(account.period==='evening'?(ar?'مسائي':'Evening'):(ar?'صباحي':'Morning')):''}</option>)}
         </select>
       </label>
-      <form key={selected} onSubmit={save}>
+      <form key={selected} onSubmit={save} noValidate>
         <fieldset disabled={busy} style={{ display: 'grid', gap: 8, border: 0, padding: 0 }}>
           <label>{ar ? 'الاسم' : 'Name'} <input className="input" required maxLength={120} name="name" defaultValue={target?.name} /></label>
           <label>{ar ? 'اسم المستخدم (حروف إنجليزية أو أرقام)' : 'Username (English letters or digits)'}
-            <input className="input" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" name="username" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
+            <input className="input" required minLength={3} maxLength={32} name="username" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
           </label>
           <label>{ar ? 'الدور' : 'Role'} <select className="input" name="role" value={selectedRole}
             onChange={event => setSelectedRole(event.target.value as StaffRole)}>
             <option value="chapter_representative">{roleLabels.chapter_representative}</option>
             <option value="teacher">{roleLabels.teacher}</option>
           </select></label>
+          {selectedRole==='chapter_representative'&&<label>{ar?'دراسة الممثل':'Representative period'}<select className="input" name="period" defaultValue={target?.period??'morning'}>
+            <option value="morning">{ar?'صباحي':'Morning'}</option><option value="evening">{ar?'مسائي':'Evening'}</option>
+          </select></label>}
           <label>{ar ? 'المرحلة' : 'Stage'} <select className="input" name="stage" defaultValue={target?.stage ?? 1}>
             {[1, 2, 3, 4, 5, 6].map((stage) => <option key={stage} value={stage}>{stage}</option>)}
           </select></label>
           <label>{ar ? 'كلمة مرور جديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'}
             <input className="input" name="password" type="password" autoComplete="new-password" required={!target} minLength={8} maxLength={72} />
           </label>
-          <label><input type="checkbox" name="permission" value="publish_announcements" defaultChecked={target?.permissions.includes('publish_announcements')} /> {ar ? 'نشر الإعلانات' : 'Publish announcements'}</label>
-          <label><input type="checkbox" name="permission" value="manage_announcements" defaultChecked={target?.permissions.includes('manage_announcements')} /> {ar ? 'تعديل وحذف الإعلانات' : 'Edit and delete announcements'}</label>
+          <label><input type="checkbox" name="permission" value="publish_announcements" defaultChecked={target?.permissions.includes('publish_announcements')} /> {ar ? 'نشر التبليغات' : 'Publish announcements'}</label>
+          {([
+            ['edit_announcements','تعديل وتثبيت التبليغات','Edit and pin notices'],
+            ['delete_announcements','حذف التبليغات','Delete notices'],
+            ['copy_courses','نسخ المواد بين الوجبتين ضمن المرحلة','Copy courses both ways in assigned stage'],
+            ['host_quiz','إنشاء الاختبارات المباشرة','Host live quizzes'],
+            [selectedRole==='teacher'?'teacher_stage_reports':'moderate_stage_discussions',selectedRole==='teacher'?'إشراف بلاغات المرحلة بالوجبتين دون حظر المستخدمين':'الإشراف على بلاغات المرحلة ضمن الوجبة','Moderate stage reports'+(selectedRole==='teacher'?' in both periods (no user bans)':' in assigned period')]
+          ] as const).map(([value,arabic,english])=><label key={value}><input type="checkbox" name="permission" value={value} defaultChecked={target?.permissions.includes(value)}/> {ar?arabic:english}</label>)}
           {selectedRole === 'chapter_representative' && <>
             <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تفويض الممثل بتعديل تمارين مرحلته' : 'Delegate editing stage exercises to the representative'}</label>
-            <label><input type="checkbox" name="permission" value="moderate_stage_discussions" defaultChecked={target?.permissions.includes('moderate_stage_discussions')} /> {ar ? 'تفويض الممثل بمعالجة بلاغات نقاشات مرحلته' : 'Delegate discussion reports for the representative’s stage'}</label>
           </>}
-          <button type="submit" className="btn btn-primary">{ar ? 'حفظ الحساب' : 'Save account'}</button>
+          <button type="submit" className="btn btn-primary">{busy?'…':target?(ar?'حفظ التعديلات':'Save changes'):(ar?'إنشاء الحساب':'Create account')}</button>
         </fieldset>
       </form>
       {target && (

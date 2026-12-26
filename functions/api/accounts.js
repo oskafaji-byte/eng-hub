@@ -1,10 +1,10 @@
 import { serviceFetch } from '../../server/request-policy.js';
 import { createClient } from '@supabase/supabase-js';
-import { defaultResetPassword, usernameEmail } from '../../src/lib/accountIdentity.js';
+import { defaultResetPassword, normalizeLogin, usernameEmail } from '../../src/lib/accountIdentity.js';
 
 const roles = ['chapter_representative', 'teacher'];
-const representativePermissions = ['edit_study_exercises', 'moderate_stage_discussions'];
-const permissions = ['publish_announcements', 'manage_announcements', ...representativePermissions];
+const representativePermissions = ['edit_study_exercises','moderate_stage_discussions'];
+const permissions = ['publish_announcements','edit_announcements','delete_announcements','copy_courses','host_quiz','teacher_stage_reports', ...representativePermissions];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function account(user) {
@@ -15,7 +15,11 @@ function account(user) {
     name: metadata.enghub_name,
     role: metadata.enghub_role,
     stage: metadata.enghub_stage,
-    permissions: metadata.enghub_permissions ?? [],
+    period: metadata.enghub_period === 'evening' ? 'evening' : 'morning',
+    permissions: [...new Set([
+      ...(metadata.enghub_permissions??[]).flatMap(p=>p==='manage_announcements'?['edit_announcements','delete_announcements']:[p]),
+      ...(metadata.enghub_grants_version==null?['copy_courses','host_quiz']:[])
+    ])],
   };
 }
 
@@ -59,7 +63,7 @@ export async function onRequest({ request, env }) {
   }
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
 
-  const { action, id, username, name, role, stage, grants, password } = payload ?? {};
+  const { action, id, username, name, role, stage, grants, password, period } = payload ?? {};
   if (action === 'resetStaffPassword') {
     if (typeof id !== 'string' || !uuid.test(id)) return reply({ error: 'Invalid account.' }, 400);
     const { data, error } = await client.auth.admin.getUserById(id);
@@ -82,15 +86,20 @@ export async function onRequest({ request, env }) {
     return reply({ error: 'Invalid account details.' }, 400);
   }
 
+  if (role==='chapter_representative' && !['morning','evening'].includes(period)) {
+    return reply({error:'Select study period.',code:'period'},400);
+  }
   const attributes = {
     email,
     email_confirm: true,
     ...(password !== undefined ? { password } : {}),
     app_metadata: {
       enghub_name: name.trim(), enghub_role: role, enghub_stage: stage,
-      enghub_username: username.trim().toLowerCase(),
+      enghub_username: normalizeLogin(username),
+      enghub_period: role==='chapter_representative'?period:null,
+      enghub_grants_version: 2,
       enghub_permissions: [...new Set(grants)].filter(grant =>
-        role === 'chapter_representative' || !representativePermissions.includes(grant)),
+        role === 'chapter_representative' ? grant!=='teacher_stage_reports' : !representativePermissions.includes(grant)),
       ...(password !== undefined ? { enghub_temporary_password: false } : {}),
     },
   };
@@ -103,7 +112,14 @@ export async function onRequest({ request, env }) {
   const { data, error } = id
     ? await client.auth.admin.updateUserById(id, attributes)
     : await client.auth.admin.createUser(attributes);
-  if (error || !data.user) return reply({ error: 'Could not save account. Check the account details and username.' }, 400);
+  if (error || !data.user) {
+    const code = ['email_exists','user_already_exists'].includes(error?.code) ? 'duplicate'
+      : error?.code==='weak_password' ? 'weak'
+      : error?.status===429 ? 'rate'
+      : error?.code==='email_address_invalid' ? 'username'
+      : 'save_failed';
+    return reply({error:'Could not save account.',code},code==='duplicate'?409:code==='rate'?429:400);
+  }
   return reply(account(data.user));
 }
 

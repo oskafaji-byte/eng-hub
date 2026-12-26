@@ -1,5 +1,5 @@
 import {reactSanad} from './SanadCompanion'
-import {scopeName,periodKey} from '../lib/period'
+import {period,scopeName,periodKey} from '../lib/period'
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { tone } from '../lib/studySound';
@@ -41,7 +41,7 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
     },
     [],
   );
-  const host = ['admin', 'teacher', 'chapter_representative'].includes(viewer.role);
+  const host = viewer.role==='admin'||(!!viewer.permissions?.includes('host_quiz')&&viewer.stage===stage&&(viewer.role==='teacher'||(viewer.role==='chapter_representative'&&(viewer.representativePeriod??'morning')===period)));
   async function request(action: string, extra: Record<string, unknown> = {}) {
     if (!supabase) {
       setError(t('الاتصال السحابي غير متاح', 'Cloud unavailable'));
