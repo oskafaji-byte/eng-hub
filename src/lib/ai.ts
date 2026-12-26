@@ -1,3 +1,4 @@
+import {hit as pulseHit} from './pulse'
 import { Lang, Material } from '../types';
 import { getOfflineCachedBlobUrl } from './offlineCache';
 import { AttachmentTooLargeError, materialAttachmentLimit, materialAttachmentMime, readAttachmentBody } from './materialAttachment';
@@ -396,9 +397,9 @@ async function callGemini(
 
   const canTryAnotherModel = (status: number) => status === 404 || status === 408 || status === 429 || status >= 500;
   const attempt = async (model: string) => {
-    recordUsage('request');
+    recordUsage('request');pulseHit('aiRequest');
     const response=await sendWithModel(model).catch(()=>new Response(null,{status:504}));
-    if(!response.ok)recordUsage('failed');
+    if(!response.ok){recordUsage('failed');pulseHit('aiReject');if(response.status===429)pulseHit('aiLimit')}
     return response;
   };
   const preferred = resolvedGeminiModel;

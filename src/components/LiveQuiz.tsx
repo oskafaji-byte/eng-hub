@@ -1,3 +1,4 @@
+import {quizResult} from '../lib/pulseHealth'
 import {hit as pulseHit} from '../lib/pulse'
 import {reactSanad} from './SanadCompanion'
 import {period,scopeName,periodKey} from '../lib/period'
@@ -27,6 +28,7 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
       return '';
     }
   });
+  const tracked=useRef('')
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState<Round>();
   const [pending, setPending] = useState(false);
@@ -78,8 +80,25 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
         return;
       }
       const next = data as Round;
-      if(!next.host&&(!round||round.code!==next.code)){pulseHit('quiz');if(!next.ended)pulseHit('joined')}
-      if(action==='vote'&&round?.answer===null)pulseHit('voted')
+      if(!next.host && viewer.role==='student'){
+        const stamp=key+':observed:'+next.code+':'
+        let seen=tracked.current
+        try{seen=sessionStorage.getItem(key+':pulse')||seen}catch{}
+        if(!next.ended&&next.answer===null&&!seen.startsWith(stamp)){
+          pulseHit('quiz',1,undefined,stage);pulseHit('joined',1,undefined,stage)
+          seen=stamp+'open'
+        }
+        const outcome=quizResult(seen===stamp+'open',next.answer!==null,next.ended)
+        if(outcome){
+          pulseHit(outcome,1,undefined,stage)
+          if(next.answer!==null)pulseHit('voted',1,undefined,stage)
+          seen=stamp+'done'
+        }
+        if(seen.startsWith(stamp)){
+          tracked.current=seen
+          try{sessionStorage.setItem(key+':pulse',seen)}catch{}
+        }
+      }
       if (next.ended && !round?.ended) {
  tone('finish')
  if(!next.host&&next.answer!==null&&next.solution!==null)reactSanad(next.answer===next.solution?'win':'retry')

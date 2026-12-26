@@ -1,3 +1,4 @@
+import {SummaryVote} from './SummaryVote'
 import {hit as pulseHit} from '../lib/pulse'
 import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
 import {isCloudConfigured} from '../lib/supabase';
@@ -863,6 +864,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
               </div>
             </div>
             {renderFormattedAiText(material.aiSummary)}
+            {currentUser.role==='student'&&<SummaryVote user={currentUser.id} file={material.id} ar={lang==='ar'}/>}
           </div>
         )}
 

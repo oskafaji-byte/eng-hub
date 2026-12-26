@@ -18,7 +18,7 @@ export async function onRequest({request,env}){
  const items=[]
  for(const item of b.items){
    const {k,v,id}=item||{}
-   if(typeof k!=='string'||!/^((up_|down_|quick_|reach_)?(courses|announcements|planning|rooms|chat|offline|study|day|library|review|tools|sanad|lecture|summary|quiz|discussion)|done|hit|miss|failed|download|saved|saveFail|loadFail|broken|slow|sync|ms|page|pageMs|win|retry|recovered|repeated|helpful|joined|voted|summaryCopy)$/.test(k)||!Number.isInteger(v)||v<1||v>(['ms','pageMs'].includes(k)?600000:100))return reply(400)
+   if(typeof k!=='string'||!/^((up_|down_|quick_|reach_|simplify_|speed_|explain_)?(courses|announcements|planning|rooms|chat|offline|study|day|library|review|tools|sanad|lecture|summary|quiz|discussion)|done|hit|miss|failed|download|saved|saveFail|loadFail|broken|slow|sync|ms|page|pageMs|win|retry|recovered|repeated|helpful|joined|voted|summaryCopy|downloadFail|offlineFail|missingFile|quotaFail|finishedQuiz|expiredQuiz|summaryYes|summaryNo|aiRequest|aiReject|aiLimit|tokenUnits)$/.test(k)||!Number.isInteger(v)||v<1||v>(['ms','pageMs'].includes(k)?600000:100))return reply(400)
    if(k==='lecture'&&(typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))return reply(400)
    items.push(k==='lecture'?{k,v,id}:{k,v})
  }

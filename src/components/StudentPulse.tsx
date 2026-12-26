@@ -5,7 +5,7 @@ import {pulseSession,hit,labels} from '../lib/pulse'
 import {periodKey} from '../lib/period'
 import {readReadingProgress} from '../lib/readingProgress'
 import type {Material,Subject} from '../types'
-import {ContactLink} from './ContactLink'
+
 type Pref={send:boolean;personal:boolean;recent:string[];pins:string[];counts:Record<string,number>;rated:string[];hints:boolean}
 const defaults:Pref={send:true,personal:false,recent:[],pins:[],counts:{},rated:[],hints:true}
 export function StudentPulse({user,stage,tab,material,asking,section,lang,files,subjects,actions,go,sanad}:{
@@ -16,6 +16,7 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
  const ar=lang==='ar',t=(a:string,b:string)=>ar?a:b,name=(k:string)=>labels[k]?.[ar?0:1]
  const [pref,update]=useState<Pref>(()=>{try{const raw=localStorage.getItem(key);return raw==='off'?{...defaults,send:false}:{...defaults,...JSON.parse(raw||'{}')}}catch{return {...defaults,send:false}}})
  const ref=useRef(pref),seen=useRef<Record<string,number>>({})
+ const [suggest,choose]=useState(false)
  const [prompt,promptFor]=useState(''),[warn,W]=useState(false),[thanks,T]=useState(false)
  function save(change:Partial<Pref>){
    const p={...ref.current,...change};ref.current=p;update(p)
@@ -24,7 +25,7 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
  useEffect(()=>pulseSession(stage,(k,id)=>{
     const p=ref.current
     const times=seen.current[k]=(seen.current[k]||0)+1
-    if(p.send&&times===3&&!p.rated.includes(k))promptFor(old=>old||k)
+    if(p.send&&k!=='summary'&&times===3&&!p.rated.includes(k))promptFor(old=>old||k)
     if(p.personal)save({recent:id?[id,...p.recent.filter(x=>x!==id)].slice(0,5):p.recent,counts:{...p.counts,[k]:(p.counts[k]||0)+1}})
  },pref.send),[stage,pref.send])
  useEffect(()=>{const t=setTimeout(()=>hit(tab==='planning'&&section==='rooms'?'rooms':tab),150);return ()=>clearTimeout(t)},[tab,section])
@@ -45,7 +46,7 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
   go('lecture',m.id,read?.url===m.fileUrl?read.page:undefined)
  }
  function rate(code:string){
-  if(code)hit(code+'_'+prompt)
+  choose(false);if(code)hit(code+'_'+prompt)
   save({rated:[...pref.rated,prompt]});promptFor('');T(!!code)
  }
  return <div className="myPulse">
@@ -56,7 +57,7 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
  <small>{t('ثبّت حتى ٤ اختصارات. الباقي حسب استخدامك.','Pin up to four shortcuts. Other slots adapt to usage.')}</small>
  {sanad&&<label><input type="checkbox" checked={pref.hints} onChange={e=>save({hints:e.target.checked})}/>{t('اقتراحات سَنَد الشخصية','Personal Sanad tips')}</label>}
  {recent.length>0&&<div className="pulseRow">{recent.map(m=><button key={m.id} className="btn" onClick={()=>open(m)}>{m.title}</button>)}</div>}</>}
- <label><input type="checkbox" checked={pref.send} onChange={e=>{promptFor('');save({send:e.target.checked})}}/>{t('مشاركة عدّادات الاستخدام المجمّعة حسب المرحلة والوجبة والجهاز والملف بدون اسمك أو نصوصك.','Share aggregate counts by stage, period, device and file without names or text.')}</label>
+ <label><input type="checkbox" checked={pref.send} onChange={e=>{choose(false);promptFor('');save({send:e.target.checked})}}/>{t('مشاركة عدّادات الاستخدام المجمّعة حسب المرحلة والوجبة والجهاز والملف بدون اسمك أو نصوصك.','Share aggregate counts by stage, period, device and file without names or text.')}</label>
  </details>
  {warn&&<small role="status">{t('تعذّر حفظ الإعدادات على الجهاز','Could not save settings on this device')}</small>}
  {pref.personal&&<div className="pulseRow">{shortcuts.map(k=><button className="btn" key={k} onClick={()=>go(k)}>{name(k)}</button>)}
@@ -64,7 +65,8 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
  {sanad&&pref.hints&&unseen&&unseen!==next&&<button className="btn" onClick={()=>go(unseen)}>{t('جرّب ','Try ')+name(unseen)}</button>}</div>}
  {pref.send&&prompt&&!material&&!asking&&<div className="pulseRow">{t('استفدت من ','Was this useful? ')+name(prompt)}؟
  <button className="btn" onClick={()=>rate('up')}>{t('مفيدة','Useful')}</button><button className="btn" onClick={()=>rate('down')}>{t('تحتاج تحسين','Needs work')}</button>
- <ContactLink lang={ar?'ar':'en'}/><button className="btn" onClick={()=>rate('')}>{t('تخطّي','Skip')}</button></div>}
+ <button className="btn" aria-expanded={suggest} onClick={()=>choose(!suggest)}>{t('اقتراح','Suggest')}</button>
+ {suggest&&<><button className="btn" onClick={()=>rate('simplify')}>{t('بسّط الخطوات','Simplify')}</button><button className="btn" onClick={()=>rate('speed')}>{t('سرّعها','Speed up')}</button><button className="btn" onClick={()=>rate('explain')}>{t('أضف شرح','Explain')}</button></>}<button className="btn" onClick={()=>rate('')}>{t('تخطّي','Skip')}</button></div>}
  {thanks&&<small role="status">{t('عاشت إيدك على التقييم','Thanks for rating')}</small>}
  </div>
 }

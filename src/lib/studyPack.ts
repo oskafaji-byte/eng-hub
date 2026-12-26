@@ -1,3 +1,4 @@
+import {hit as pulseHit} from './pulse'
 import {periodKey} from './period'
 import type { Material } from '../types';
 import { cacheMaterialForOffline, hasReadableOfflineMaterial } from './offlineCache';
@@ -17,7 +18,7 @@ export function saveStudyPackFile(userId: string, material: Material): Promise<b
       const manifest = readStudyData<Record<string, string>>(storageKey, {});
       saveStudyData(storageKey, { ...manifest, [material.id]: material.fileUrl });
     }
-    return cached;
+    pulseHit(cached?'saved':'saveFail');return cached;
   })().finally(() => inProgress.delete(key));
   inProgress.set(key, download);
   return download;

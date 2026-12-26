@@ -1,3 +1,5 @@
+import {hit as pulseHit} from './pulse'
+import {failure} from './pulseHealth'
 export const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
 
 export async function cacheMaterialForOffline(fileUrl: string, { requireReadable = false } = {}): Promise<boolean> {
@@ -12,11 +14,15 @@ export async function cacheMaterialForOffline(fileUrl: string, { requireReadable
     }
     const cache = await caches.open(OFFLINE_FILES_CACHE);
     const res = await fetch(fileUrl, { mode: 'cors', cache: requireReadable ? 'reload' : 'default' });
-    if (!res.ok || res.status === 204 || res.status === 206 || !res.body) return false;
+    if (!res.ok || res.status === 204 || res.status === 206 || !res.body) {pulseHit(failure(res.status));return false;}
+    if(res.headers?.get('content-length')==='0'||(/^text\/html/i.test(res.headers?.get('content-type')||'')&&/\.(pdf|png|jpe?g|webp|pptx?|docx?|xlsx?)(?:[?#]|$)/i.test(fileUrl))){
+      pulseHit('broken');return false;
+    }
     await cache.put(fileUrl, res);
+    pulseHit('download');
     return await hasReadableOfflineMaterial(fileUrl);
-  } catch {
-    return false;
+  } catch (error) {
+    pulseHit(error instanceof Error&&error.name==='QuotaExceededError'?'quotaFail':failure(0));return false;
   }
 }
 
