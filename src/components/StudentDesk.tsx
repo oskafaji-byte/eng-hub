@@ -33,7 +33,16 @@ export function StudentDesk(props:Props){
   const [tab,setTab]=useState<Tab>('day');
   const [timerRequest,timer]=useState<{minutes:number}>()
   useEffect(()=>{
-    const open=(e:Event)=>{const {target,n}=(e as CustomEvent).detail;show(target);if((e as CustomEvent).detail.catchup) requestAnimationFrame(()=>{const section=dialog.current?.querySelector<HTMLDetailsElement>('[data-catchup]');if(section){section.open=true;section.scrollIntoView({block:'nearest'})}});if(n)timer({minutes:n})}
+    const open=(e:Event)=>{
+      const {target,n,section}=(e as CustomEvent).detail;
+      show(target);
+      if(['catchup','cards','mistakes'].includes(section))requestAnimationFrame(()=>{
+        const el=dialog.current?.querySelector<HTMLElement>('[data-'+section+']');
+        if(el instanceof HTMLDetailsElement)el.open=true;
+        el?.scrollIntoView({block:'nearest'});
+      });
+      if(n)timer({minutes:n});
+    }
     window.addEventListener('sanad-desk',open)
     return ()=>window.removeEventListener('sanad-desk',open)
   },[])
@@ -245,7 +254,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
       <Commute key={selected} files={files} lang={lang}/>
       <Clips files={files} lang={lang} user={user.id} open={launch}/>
       <ReviewCards key={key+selected} base={key+':recall:'+selected} lang={lang} guides={week.guides.filter(g=>byFile.has(g.material_id))} mistakes={mistakes.map(g=>g.id)}/>
-      <h3>{t('دفتر أخطائي · راجع المفتاح فقد يكون خاطئاً','Mistakes · the key may be wrong')}</h3>
+      <h3 data-mistakes>{t('دفتر أخطائي · راجع المفتاح فقد يكون خاطئاً','Mistakes · the key may be wrong')}</h3>
       {sanad==='friendly'&&mistakes.length>1&&<p>{t('شكلها هاي الأسئلة تحبك، خل نراجعهن سوا!','These questions keep coming back. Let’s review together!')}</p>}
       <details className="desk-summary"><summary>{t('خريطة نقاط الضعف حسب الملف','Weak areas by file')}</summary>{mistakes.length===0&&none}
       {files.map(m=>{const count=mistakes.filter(g=>g.material_id===m.id).length;return count>0&&<div key={m.id}><button className="btn" onClick={()=>launch(m.id)}>{m.title} · {count}</button><progress value={count} max={mistakes.length} style={{accentColor:count>1?'#b45309':'#2563eb'}}/></div>})}</details>

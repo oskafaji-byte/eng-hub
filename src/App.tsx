@@ -1,3 +1,4 @@
+import {isChatFilter,type FilterName} from './lib/sanadSections';
 import {BrandMark} from './components/BrandMark';
 import {PlatformName} from './components/PlatformName';
 import {useLectureIndex} from './lib/lectureIndex';
@@ -174,7 +175,7 @@ export function App() {
 
   const [askSanad,asking]=useState(false)
   const [requestedSubject,requestSubject]=useState<{id:string}|null>(null)
-  const [requestedTopics,requestTopics]=useState(false)
+  const [requestedTopics,requestTopics]=useState<false|true|FilterName>(false)
   const companion=useCompanion(state.currentUser?.id)
   const [copyPanel,setCopyPanel]=useState<HTMLDivElement|null>(null)
   const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
@@ -1450,7 +1451,7 @@ export function App() {
             )}
           </div>
         </main>
-        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat key={'sanad-chat:'+currentUser.id} saved={state.offlineMaterialIds} user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
+        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat access={{chat:!!chat,filters:!!flags.topics,topics:!!chat?.stages.length,advanced,admin:currentUser.role==='admin',desk:!!(flags.desk||(!advanced&&currentUser.role==='student'&&options.config?.flags.desk!==false))}} key={'sanad-chat:'+currentUser.id} saved={state.offlineMaterialIds} user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
         close={()=>asking(false)} disable={()=>{asking(false);companion.toggle()}}
         course={s=>{requestSubject({id:s.id});navigate('courses')}}
         lecture={(m,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(m.id)}}
@@ -1459,13 +1460,17 @@ export function App() {
           if(!readingMaterial)return false
           setOpenInEditMode(false);setOpenPdfPage(reading?.page||undefined);setOpenMaterialId(readingMaterial.id);return true
         }
+        if(isChatFilter(target)){
+          if(!chat||!flags.topics)return false
+          requestTopics(target);navigate('chat');return true
+        }
         if(target==='topics'){
           if(!chat?.stages.length)return false
           requestTopics(true);navigate('chat');return true
         }
-        if(target==='catchup'||target==='tools'||target==='day'||target==='library'||target==='review'){
+        if(target==='cards'||target==='mistakes'||target==='catchup'||target==='tools'||target==='day'||target==='library'||target==='review'){
           if(!(flags.desk||(!advanced&&currentUser.role==='student'&&options.config?.flags.desk!==false)))return false
-          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target:target==='catchup'?'day':target,n,catchup:target==='catchup'}})));return true
+          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target:target==='catchup'?'day':target==='cards'||target==='mistakes'?'review':target,n,section:target}})));return true
         }
         if(!visibleNav.some(x=>x.id===target))return false
         if(target==='courses')requestSubject({id:''})

@@ -19,7 +19,7 @@ const topics=[['#سؤال','صندوق الأسئلة','Question box'],['#مسا
 type Props = { viewer: UserProfile; lang: Lang } & (
   { material: Material; pageCount?: number; channel?: never }
   | { material?: never; pageCount?: never; channel: {
-    stage: number; references: Reference[]; onOpenReference: (id: string) => void;
+    requestedTag?:string;handled?:()=>void;stage: number; references: Reference[]; onOpenReference: (id: string) => void;
   } }
 );
 
@@ -164,6 +164,15 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     if (list && offset === 0 && !query && followLatest.current) list.scrollTop = list.scrollHeight;
   }, [entries, offset, pending, query, selected]);
 
+  const requestedTag=channel?.requestedTag;
+  useEffect(()=>{
+    if(!requestedTag||busy)return;
+    if(showTopics){
+      setSelected(null);setThread(null);setOffset(0);setCreating(false);
+      setSearchOpen(true);setQuery(requestedTag);
+    }
+    channel?.handled?.();
+  },[requestedTag,busy,showTopics]);
   if (!access) return null;
   const writable = access.mode === 'active' && !access.muted;
   const canReply = writable && !thread?.locked;

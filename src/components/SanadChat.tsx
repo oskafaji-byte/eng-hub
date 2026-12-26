@@ -1,3 +1,4 @@
+import {sectionMatches,type Section,type Access} from '../lib/sanadSections';
 import {personalHits,ranked,sources,type Hit} from '../lib/sanadSources';
 import {lectureTerms,lectureRequest} from '../lib/sanadPassage';
 import {searchSaved} from '../lib/sanadSaved';
@@ -21,7 +22,7 @@ import { supabase } from '../lib/supabase';
 import { scopeName } from '../lib/period';
 import type { Subject, Material, Lang } from '../types';
 
-export type Destination =
+export type Destination = Exclude<Section,'challenge'>
   | 'courses'
   | 'announcements'
   | 'planning'
@@ -36,6 +37,7 @@ export type Destination =
   | 'catchup'
   | 'resume';
 type Props = {
+  access?:Access;
   user: string;
   lang: Lang;
   subjects: Subject[];
@@ -49,6 +51,7 @@ type Props = {
   lecture: (m: Material,page?:number) => void;
 };
 export function SanadChat({
+  access={chat:false,filters:false,topics:false,desk:true,advanced:false,admin:false},
   saved=[],
   user,
   lang,
@@ -191,9 +194,15 @@ export function SanadChat({
   }
   const [memory, recall] = useState(() => countsFor(user));
   const [quiz, setQuiz] = useState<ReturnType<typeof challenge> | null>(null);
+  const sections=sectionMatches(text,access,true);
+  function openSection(id:Section){
+    set('');list([]);expand(false);setQuiz(null);
+    if(id==='challenge')daily();
+    else run(id);
+  }
   const results = suggest(text, subjects, items, memory);
   const suggestions =
-    lectureRequest(text)===undefined && !busy && !expanded && !quiz && !options.length && !!(results.courses.length || results.files.length);
+    lectureRequest(text)===undefined && !busy && !expanded && !quiz && !options.length && !!(sections.length || results.courses.length || results.files.length);
   function changeMemory(on: boolean) {
     try {
       if (on) localStorage.setItem(memoryKey(user), '{}');
@@ -447,6 +456,15 @@ export function SanadChat({
     list([]);
     set('');
     setQuiz(null);
+    const choices=sectionMatches(raw,access);
+    if(choices.length){
+      const courses=findCourses(q,subjects);
+      if(choices.length===1&&!courses.length)return openSection(choices[0].id);
+      say(/اسئله|اساله|سوال|questions?/.test(q)?t('أي أسئلة تقصد؟','Which questions do you mean?'):t('أي واحد تقصد؟','Which one do you mean?'));
+      list([...choices.map(x=>({label:t(x.ar,x.en),run:()=>openSection(x.id)})),
+        ...courses.map(s=>({label:t('مادة · '+s.nameAr,'Subject · '+s.nameEn),run:()=>choose(s,0)}))]);
+      return;
+    }
     const request=lectureRequest(raw);
     if(request!==undefined)return consult(request);
     if (/اوتو[ا]? العلم|معني اسم المنصه|معني اسم البرنامج|ليش هالاسم|ootul ilm|platform name/.test(q))
@@ -630,6 +648,7 @@ export function SanadChat({
       <div className="sanadReply" data-sanad-quiz={quiz ? 'yes' : undefined}>
         {suggestions && (
           <div className="sanadChips" aria-label={t('اقتراحات', 'Suggestions')}>
+            {sections.map(x=><button type="button" className="btn" key={'section:'+x.id} onClick={()=>openSection(x.id)}>{t(x.ar,x.en)}</button>)}
             {results.courses.map((s) => (
               <button type="button" key={s.id} className="btn" onClick={() => choose(s, 0)}>
                 {lang === 'ar' ? s.nameAr : s.nameEn} · {s.stage}/{s.semester}

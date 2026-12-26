@@ -1,3 +1,4 @@
+import {chatFilters,type FilterName} from '../lib/sanadSections';
 import {StudyTopics} from './StudyTopics'
 import {periodKey} from '../lib/period'
 import {scopeName} from '../lib/period'
@@ -74,7 +75,7 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
 }
 
 export function ProgramChat({ requested,handled,viewer, channels, materials, subjects, lang, onOpenReference }: {
-  requested?:boolean;handled?:()=>void;
+  requested?:boolean|FilterName;handled?:()=>void;
   viewer: UserProfile;
   channels: DiscussionChannels;
   materials: Material[];
@@ -85,7 +86,7 @@ export function ProgramChat({ requested,handled,viewer, channels, materials, sub
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const key = `enghub-program-chat:${viewer.id}:channel`;
   const [topics,toggle]=useState(false)
-  useEffect(()=>{if(requested){toggle(true);handled?.()}},[requested])
+  useEffect(()=>{if(requested===true){toggle(true);handled?.()}else if(requested){toggle(false)}},[requested])
   const [preferred, setPreferred] = useState(() => Number(discussionPreference(key)));
   const [, redraw] = useState(0);
   const stages = channels.general ? [0, ...channels.stages] : channels.stages;
@@ -158,7 +159,7 @@ export function ProgramChat({ requested,handled,viewer, channels, materials, sub
     <StudyTopics key={viewer.id+':'+(active||channels.stages[0])} viewer={viewer} lang={lang} stage={active||channels.stages[0]} subjects={subjects} materials={materials} onOpenReference={onOpenReference}/></>:<>
     {!!active&&<LiveQuiz key={viewer.id+':'+active} viewer={viewer} stage={active} lang={lang}/>}
     <MaterialDiscussion key={`${viewer.id}:${active}`} viewer={viewer} lang={lang}
-      channel={{ stage: active, references, onOpenReference }} /></>}
+      channel={{ stage: active, references, onOpenReference, requestedTag:typeof requested==="string"?chatFilters[requested]:undefined, handled }} /></>}
     {channels.moderator && <>
       <DiscussionAdmin lang={lang} scope="channels" reviewOnly />
       <DiscussionAdmin lang={lang} scope="lectures" reviewOnly />

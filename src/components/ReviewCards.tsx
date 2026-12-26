@@ -16,14 +16,14 @@ export function ReviewCards({guides,base,lang,mistakes=[]}:{mistakes?:string[];g
   const due=cards.filter(g=>!(history[key(g)]?.due>Date.now()));
   const known=cards.filter(g=>history[key(g)]?.level>=2).length;
   const g=due.find(c=>mistakes.includes(c.id))??due[0];
-  if(!cards.length)return null;
+  if(!cards.length)return <p data-cards>{t('ماكو أسئلة مراجعة محفوظة لهالمادة. جرّب مادة ثانية.','No saved review questions for this subject. Try another subject.')}</p>;
   function rate(ok:boolean){
     tone(ok?'finish':'alert');reactSanad(ok?'great':'again')
     const level=ok?Math.min(5,(history[key(g)]?.level||0)+1):0;
     const next={...history,[key(g)]:{level,due:Date.now()+[10/1440,1,3,7,14,30][level]*86400000}};
     setHistory(next);setFailed(!saveStudyData(base,next));setReveal(false);
   }
-  return <details className="desk-summary"><summary>{t('مراجعة متباعدة','Spaced review')} · {due.length}/{cards.length}</summary>
+  return <details data-cards className="desk-summary"><summary>{t('مراجعة متباعدة','Spaced review')} · {due.length}/{cards.length}</summary>
     <p>{t('تذكّرتها مرتين متتاليتين','Recalled twice in a row')} · {known}/{cards.length}</p>
     <progress value={known} max={cards.length}/>
     {failed&&<p role="alert">{t('تعذّر الحفظ','Save failed')}</p>}
