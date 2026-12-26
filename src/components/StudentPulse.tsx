@@ -28,7 +28,8 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
     if(p.personal)save({recent:id?[id,...p.recent.filter(x=>x!==id)].slice(0,5):p.recent,counts:{...p.counts,[k]:(p.counts[k]||0)+1}})
  },pref.send),[stage,pref.send])
  useEffect(()=>{const t=setTimeout(()=>hit(tab==='planning'&&section==='rooms'?'rooms':tab),150);return ()=>clearTimeout(t)},[tab,section])
- useEffect(()=>{if(material){const t=setTimeout(()=>hit('lecture',1,material),200);return ()=>clearTimeout(t)}},[material])
+ const fileStage=material?subjects.find(s=>s.id===files.find(m=>m.id===material)?.subjectId)?.stage:undefined
+ useEffect(()=>{if(material){const t=setTimeout(()=>hit('lecture',1,material,fileStage),200);return ()=>clearTimeout(t)}},[material,fileStage])
  useEffect(()=>{if(asking)hit('sanad')},[asking])
  if(tab!=='courses')return null
  sanad=sanad&&!['quiet','exam'].includes(currentMode(user))

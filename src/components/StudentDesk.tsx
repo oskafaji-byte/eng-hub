@@ -104,7 +104,7 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
     const next={...done}
     if(complete(m))delete next[m.id]
     else next[m.id]={url:m.fileUrl,time:Date.now()}
-    if(!complete(m)){pulseHit('done');reactSanad('done')}praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
+    if(!complete(m)){pulseHit('done',1,undefined,stage);reactSanad('done')}praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
   }
   const [sanad,level]=useState(()=>readStudyData<string>(base+'sanad','normal'))
   const [praise,praiseFor]=useState('')
@@ -132,9 +132,9 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
   });
   useEffect(()=>{
     if(tab!=='library'||search.length<2)return
-    const timer=setTimeout(()=>pulseHit(matches.length?'hit':'miss'),850)
+    const timer=setTimeout(()=>pulseHit(matches.length?'hit':'miss',1,undefined,stage),850)
     return ()=>clearTimeout(timer)
-  },[tab,search,matches.length])
+  },[tab,search,matches.length,stage])
   if(tab==='tools')return null;
   const mistakes=week.guides.filter(g=>byFile.has(g.material_id)&&studyReviewFlag(key,g,flags[g.id]).missed);
   const stats=tab!=='day'?[]:list.map(s=>{

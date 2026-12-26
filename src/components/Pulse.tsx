@@ -49,7 +49,7 @@ export function Pulse({lang,storage}:{lang:string;storage:{totalMb:number;usedMb
  [t('تصحيح بعد خطأ','Corrected retries'),rate('recovered','repeated')],[t('إجابات مفيدة','Helpful selections'),n('helpful')],
  [t('نسخ ملخص','Summary copies'),n('summaryCopy')],[t('حفظ أوفلاين','Offline saves'),n('saved')],[t('فشل حفظ','Save failures'),n('saveFail')],
  [t('خطأ تحميل','Load errors'),n('loadFail')+n('broken')],[t('أخطاء عمليات','Operation errors'),n('failed')],
- [t('بدء الصفحة • ms','Page start • ms'),n('page')?Math.round(n('pageMs')/n('page')):'—'],
+ [t('جاهزية الصفحة • ms','Page start • ms'),n('page')?Math.round(n('pageMs')/n('page')):'—'],
  [t('متوسط العملية • ms','Mean operation • ms'),n('sync')?Math.round(n('ms')/n('sync')):'—'],
  [t('مساحة الملفات المقدّرة الآن','Est. file storage now'),percent(Number(storage.usedMb),storage.totalMb)]]
  return <details className="card pulse" onToggle={e=>set(e.currentTarget.open)}>
@@ -60,7 +60,7 @@ export function Pulse({lang,storage}:{lang:string;storage:{totalMb:number;usedMb
  [grade,G,[0,1,2,3,4,5,6],[t('كل المراحل','All stages')],t('المرحلة','Stage')],
  [platform,P,['all','iOS','Android','Windows','Other'],[t('كل الأجهزة','All devices')],t('الجهاز','Device')]].map(([value,change,opts,text,label]:any)=><select key={label} aria-label={label} className="select" value={value} onChange={e=>change(typeof value==='number'?+e.target.value:e.target.value)}>{opts.map((v:string,i:number)=><option key={v} value={v}>{text[i]??v}</option>)}</select>)}
  <button className="btn" onClick={()=>refresh(revision+1)}>{t('تحديث','Refresh')}</button></div>
- <small>{t('نشاط الطلاب المجمّع بتوقيت كربلاء. الأرقام مرات استخدام تقريبية، وقد تتكرر من نفس الجهاز. اليوم غير مكتمل.','Aggregated student activity in Karbala time. Approximate events may repeat per device. Today is partial.')}</small>
+ <small>{t('نشاط الطلاب المجمّع بتوقيت كربلاء. المرحلة حسب الملف أو اختيار المواد أو المرحلة الافتراضية. الأرقام فتحات تقريبية وقد تتكرر. اليوم غير مكتمل.','Aggregated student activity in Karbala time. Stage follows file, course selection or default. Events can repeat. Today is partial.')}</small>
  {status||!rows.length?<p role="status">{status==='error'?t('تعذّر تحميل التقرير.','Report unavailable.'):status?t('جارٍ التحميل…','Loading…'):t('ماكو بيانات لهالاختيار بعد.','No data for this selection yet.')}</p>:<>
  <div className="pulseStats">{stats.map(([k,v])=><div key={k}>{k}<b dir="ltr">{v}</b></div>)}</div>
  <h3>{t('أولويات التطوير','Development priorities')}</h3>

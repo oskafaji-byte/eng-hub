@@ -1,33 +1,42 @@
+import {COURSE_STAGE_STORAGE_KEY} from './courseStage'
 import {period} from './period'
 export const labels:Record<string,string[]>={
 courses:['المواد','Courses'],announcements:['التبليغات','Notices'],planning:['الجدول','Timetable'],rooms:['القاعات','Rooms'],chat:['الدردشة','Chat'],offline:['المحفوظات','Offline'],study:['مسار الدراسة','Study plan'],day:['يومي','My day'],library:['البحث والمفضلة','Search'],review:['حقيبة الامتحان','Exam pack'],tools:['أدوات الطالب','Tools'],sanad:['سَنَد','Sanad'],lecture:['فتح الملفات','Files'],summary:['عرض الملخص','Summary views'],quiz:['الاختبار المباشر','Live quiz'],discussion:['مناقشة المحاضرة','Discussion']}
-type RecordHit=(k:string,v?:number,id?:string)=>void
+type RecordHit=(k:string,v?:number,id?:string,grade?:number)=>void
 let record:RecordHit=()=>{}
-export function hit(k:string,v=1,id?:string){record(k,v,id)}
+export function hit(k:string,v=1,id?:string,grade?:number){record(k,v,id,grade)}
 export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send:boolean){
  const ua=navigator.userAgent
  const device=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':'Other'
- const pending=new Map<string,{k:string,v:number,id?:string}>()
+ const pending=new Map<number,Map<string,{k:string,v:number,id?:string}>>()
+ function selectedStage(){
+   try{const n=Number(sessionStorage.getItem(COURSE_STAGE_STORAGE_KEY));if(Number.isInteger(n)&&n>=1&&n<=6)return n}catch{}
+   return stage
+ }
  let current='',since=0,enabled=true
  function flush(){
    if(!send||!pending.size||!navigator.onLine)return
-   const items=[...pending.values()]
-   pending.clear()
+   for(const [stage,group] of pending){
+   const items=[...group.values()]
    void fetch('/pulse',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,period,device,items})}).catch(()=>{})
+   }
+   pending.clear()
  }
- record=(k,v=1,id)=>{
+ record=(k,v=1,id,grade=selectedStage())=>{
    if(Object.hasOwn(labels,k)){
      if(current&&performance.now()-since<4000&&current!==k&&document.visibilityState==='visible')count('quick_'+current,1)
      current=k;since=performance.now()
      local(k,id)
    }
-   count(k,v,id)
+   count(k,v,id,grade)
  }
- function count(k:string,v:number,id?:string){
+ function count(k:string,v:number,id?:string,grade=selectedStage()){
    if(!send)return
    const key=k+(id||'')
-   pending.set(key,{k,id,v:Math.min(['ms','pageMs'].includes(k)?600000:100,(pending.get(key)?.v||0)+v)})
-   if(pending.size>=40)flush()
+   const batch=pending.get(grade)??new Map<string,{k:string,v:number,id?:string}>()
+   pending.set(grade,batch)
+   batch.set(key,{k,id,v:Math.min(['ms','pageMs'].includes(k)?600000:100,(batch.get(key)?.v||0)+v)})
+   if(batch.size>=40)flush()
  }
  const timer=setInterval(flush,45000)
  const hide=()=>{if(document.hidden)flush()}
