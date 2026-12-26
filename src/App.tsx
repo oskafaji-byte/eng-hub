@@ -946,7 +946,7 @@ export function App() {
             {presenceLabel}
             {modeButton}
             <SoundButton lang={lang}/><CompanionSwitch lang={lang} {...companion} ask={()=>asking(true)}/>
-            <ReleaseNotes viewer={currentUser.id} lang={lang} mobile />
+            <ReleaseNotes viewer={currentUser} lang={lang} mobile />
             <PageGuide lang={lang} page="program" iconOnly />
             <button
               type="button"
@@ -1021,7 +1021,7 @@ export function App() {
               <div className="app-desktop-guide">{modeButton}</div>
               <div className="app-desktop-guide"><SoundButton lang={lang}/></div><div className="app-desktop-guide"><CompanionSwitch lang={lang} {...companion} ask={()=>asking(true)}/></div>
               <div className="app-desktop-guide"><PageGuide lang={lang} page="program" /></div>
-              <ReleaseNotes viewer={currentUser.id} lang={lang} />
+              <ReleaseNotes viewer={currentUser} lang={lang} />
               {unreadAnnouncementsCount > 0 ? (
                 <button
                   type="button"
