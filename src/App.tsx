@@ -1188,7 +1188,16 @@ export function App() {
                 {adminTools}
               </>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse lang={lang} storage={storageStats}/>}
-            {ordinaryUser&&<StudentPulse key={currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}/>}
+            {ordinaryUser&&<StudentPulse key={currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
+              files={library} subjects={state.subjects} sanad={companion.enabled}
+              actions={[...visibleNav.filter(n=>n.id!=='courses'&&n.id!=='admin').map(n=>n.id),...(flags.desk||(!advanced&&options.config?.flags.desk!==false)?['day','library','review','tools']:[])]}
+              go={(k,id,page)=>{
+                if(k==='lecture'&&id){setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id);return}
+                const item=visibleNav.find(n=>n.id===k)
+                if(item){navigate(item.id);return}
+                const subject=state.subjects.find(s=>s.id===library.find(m=>m.id===id)?.subjectId)
+                window.dispatchEvent(new CustomEvent('sanad-desk',{detail:{target:k,subject}}))
+              }}/>}
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}

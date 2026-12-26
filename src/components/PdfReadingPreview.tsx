@@ -1,3 +1,4 @@
+import {hit} from '../lib/pulse'
 import {ImageClarity} from './ImageClarity'
 import { useContext, useEffect, useRef, useState } from 'react';
 import {AdvancedMode} from './DisplayMode';
@@ -47,7 +48,7 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
       setDraft(String(start));
       setPdf(document);
       onDocument(document.numPages);
-    }).catch(() => { if (active) setFailed(true); })
+    }).catch(() => { if (active) {hit('loadFail');setFailed(true)} })
       .finally(() => window.clearTimeout(timer));
     return () => {
       active = false;
@@ -80,7 +81,7 @@ export function PdfReadingPreview({ noteId, url, title, initialPage, lang, onRea
       if (viewer.current) viewer.current.scrollTop = 0;
       setReadyPage(page);
       onRead(page);
-    }).catch(() => { if (active) setFailed(true); });
+    }).catch(() => { if (active) {hit('loadFail');setFailed(true)} });
     return () => { active = false; render?.cancel(); };
   }, [failed, onRead, page, pdf, title]);
 

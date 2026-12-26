@@ -6,9 +6,9 @@ import type { Lang, UserProfile } from '../types';
 // Assign an audience per feature, including mixed releases. Newest first.
 type Feature = { audience: 'planning' | 'all' | 'admin' | 'account' | 'copy'; ar: string[]; en: string[] }
 type Release = {id: string; date: string; features: Feature[]}
-const releases: Release[] = [{id:'platform-pulse-v1',date:'2026-12-26',features:[
+const releases: Release[] = [{id:'pulse-shortcuts-v1',date:'2026-12-26',features:[{audience:'all',ar:['اختصاراتي والخصوصية','بالمحاضرات والمواد يگدر الطالب يفعّل التخصيص على جهازه ويثبّت اختصاراته ويرجع لآخر خمسة ملفات. التقييم اختياري بعد تكرار الاستخدام.'],en:['Shortcuts & privacy','In Lectures and materials students can enable on-device suggestions, pin shortcuts and reopen five recent files. Optional ratings follow repeated use.']} ]},{id:'platform-pulse-v1',date:'2026-12-26',features:[
  {audience:'admin',ar:['نبض المنصة','من إدارة المنصة افتح نبض المنصة، اختر الفترة والجهاز واضغط الميزة لمقارنة استخدامها.'],en:['Platform pulse','In Platform management open Platform pulse, filter by period and device, then select a feature to compare usage.']},
- {audience:'all',ar:['خصوصية الاستخدام','في المحاضرات والمواد يقدر الطالب يوقف مشاركة العدادات المجمعة من خصوصية الاستخدام.'],en:['Usage privacy','Students can turn off aggregate counts under Usage privacy in Lectures and materials.']}
+ {audience:'all',ar:['خصوصية الاستخدام','في المحاضرات والمواد يقدر الطالب يوقف مشاركة العدادات المجمعة من اختصاراتي والخصوصية.'],en:['Usage privacy','Students can turn off aggregate counts under Shortcuts & privacy in Lectures and materials.']}
 ]},{id:'planning-staff-v1',date:'2026-12-26',features:[
   {audience:'admin',ar:['تفويض الجدول والمقاعد','إدارة الجدول والمقاعد مفعّلة للممثلين والأساتذة. من إدارة الحسابات تگدر تلغي كل صلاحية وحدها.'],en:['Delegate planning','Timetable and seat access start enabled for teachers and representatives. Revoke either separately in Manage accounts.']},
   {audience:'planning',ar:['الجدول والقاعات','من الجدول والقاعات اختر مرحلتك للإدارة حسب تفويضك. الممثل بوجبته والأستاذ بالوجبتين.'],en:['Timetable and rooms','Open Timetable and rooms to manage your stage as assigned. Representatives work in their period and teachers in both.']}

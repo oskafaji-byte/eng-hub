@@ -31,12 +31,13 @@ export function StudentDesk(props:Props){
   const {lang,user,visible}=props;
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const dialog=useRef<HTMLDialogElement>(null);
+  const [requested,requestSubject]=useState<Subject>()
   const [tab,setTab]=useState<Tab>('day');
   const [timerRequest,timer]=useState<{minutes:number}>()
   useEffect(()=>{
     const open=(e:Event)=>{
       const {target,n,section}=(e as CustomEvent).detail;
-      show(target);
+      requestSubject(e instanceof CustomEvent?e.detail.subject:undefined);show(target);
       if(['catchup','cards','mistakes'].includes(section))requestAnimationFrame(()=>{
         const el=dialog.current?.querySelector<HTMLElement>('[data-'+section+']');
         if(el instanceof HTMLDetailsElement)el.open=true;
@@ -74,12 +75,12 @@ export function StudentDesk(props:Props){
       <div className="desk-body">
         <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{pulseHit(k);tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
         <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools request={timerRequest} user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
-        {(active||packing)&&<Workspace key={user.id} {...props} reviewTab={()=>{setTab('review');dialog.current?.scrollTo(0,0)}} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
+        {(active||packing)&&<Workspace requested={requested} key={user.id} {...props} reviewTab={()=>{setTab('review');dialog.current?.scrollTo(0,0)}} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
       </div>
     </dialog>
   </>;
 }
-function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy,onSaved,tab,close,packing,busy,reviewTab}:Props & {tab:Tab;close:()=>void;packing:boolean;busy:(v:boolean)=>void;reviewTab:()=>void}){
+function Workspace({requested,user,lang,settings,subjects,materials,notices,onOpen,onStudy,onSaved,tab,close,packing,busy,reviewTab}:Props & {requested?:Subject;tab:Tab;close:()=>void;packing:boolean;busy:(v:boolean)=>void;reviewTab:()=>void}){
   const t=(a:string,b:string)=>lang==='ar'?a:b;
   const today=day(Date.now());
   const base=periodKey('enghub-study:')+user.id+':';
@@ -87,6 +88,7 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
   const [date,setDate]=useState(today);
   const [subject,setSubject]=useState('');
   const [query,setQuery]=useState('');
+  useEffect(()=>{if(requested&&tab==='review'){setStage(requested.stage);setSubject(requested.id)}},[requested])
   const [filter,setFilter]=useState('all');
   const [result,setResult]=useState('');
   const [minutes,setMinutes]=useState(10);
