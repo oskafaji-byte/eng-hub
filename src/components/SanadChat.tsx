@@ -1,5 +1,5 @@
 import {personalHits,ranked,sources,type Hit} from '../lib/sanadSources';
-import {lectureTerms} from '../lib/sanadPassage';
+import {lectureTerms,lectureRequest} from '../lib/sanadPassage';
 import {searchSaved} from '../lib/sanadSaved';
 import {localAnswer} from '../lib/sanadKnowledge';
 import {SanadStyle} from './SanadStyle';
@@ -193,7 +193,7 @@ export function SanadChat({
   const [quiz, setQuiz] = useState<ReturnType<typeof challenge> | null>(null);
   const results = suggest(text, subjects, items, memory);
   const suggestions =
-    !busy && !expanded && !quiz && !options.length && !!(results.courses.length || results.files.length);
+    lectureRequest(text)===undefined && !busy && !expanded && !quiz && !options.length && !!(results.courses.length || results.files.length);
   function changeMemory(on: boolean) {
     try {
       if (on) localStorage.setItem(memoryKey(user), '{}');
@@ -419,14 +419,20 @@ export function SanadChat({
         const h=hits[i];
         const origin=sources[h.kind][lang==='ar'?0:1];
         const page=h.page?t(' · صفحة ',' · Page ')+h.page:'';
-        say(origin+' · '+h.file.title+page+' — «'+h.quote+'»'+note);
+        say((h.related?t('نتيجة قريبة · ','Related result · '):'')+origin+' · '+h.file.title+page+' — «'+h.quote+'»'+note);
         list([{label:h.page?t('افتح الصفحة','Open page')+' '+h.page:t('افتح المحاضرة','Open lecture'),run:()=>{
           const source=items.find(m=>m.id===h.file.id&&m.fileUrl===h.file.fileUrl);
           if(source){lecture(source,h.page);close()}
         }},...(hits.length>1?[{label:t('التالي','Next')+' '+(i+1)+'/'+hits.length,run:()=>show((i+1)%hits.length)}]:[])]);
       }
       if(hits.length)show(0);
-      else say(t('ما لگيت نص مطابق. جرّب كلمتين بلغة المحاضرة.','No match. Try keywords in the lecture language.')+note);
+      else {
+        const coverage=files.length
+         ?t('ملفات PDF المفحوصة ','PDFs checked ')+(files.length-skipped)+'/'+files.length
+         :t('ماكو PDF محفوظ. بحثت بالعناوين والمصادر المحلية المتاحة.','No saved PDFs. Checked titles and available local sources.');
+        say(t('ما لگيت تطابق. ','No match. ')+coverage+note);
+        if(terms.length>1)list(terms.slice(0,4).map(label=>({label,run:()=>void ask(t('بمحاضراتي ','In my lectures ')+label)})));
+      }
     }catch{
       if(!control.signal.aborted)say(t('تعذّر البحث بالمصادر المحفوظة.','Saved source search unavailable.'));
     }finally{
@@ -434,15 +440,15 @@ export function SanadChat({
     }
   }
   async function ask(raw: string) {
-    if (busy) return;
+    if (busy || scan.current) return;
     const q = clean(raw);
     if (!q) return;
     expand(false);
     list([]);
     set('');
     setQuiz(null);
-    const request=raw.trim().match(/^(?:(?:ابحث |دور )?(?:في محاضراتي|بمحاضراتي|من محاضراتي|داخل محاضراتي)|in my lectures)(?:[ :،]+(.*))?$/i);
-    if(request)return consult(request[1]||'');
+    const request=lectureRequest(raw);
+    if(request!==undefined)return consult(request);
     if (/اوتو[ا]? العلم|معني اسم المنصه|معني اسم البرنامج|ليش هالاسم|ootul ilm|platform name/.test(q))
       return say(t('«أُوتُوا الْعِلْمَ» يعني اللي منحهم الله العلم. الاسم من سورة المجادلة، الآية ١١. اضغط اسم المنصة حتى تقراها كاملة.','Ootul Ilm means “those given knowledge”. Tap the platform name to read Al-Mujadilah 58:11.'));
     if (/^(شنو فاتني|فاتني|what did i miss)$/.test(q))return run('catchup');
@@ -454,8 +460,10 @@ export function SanadChat({
     if(info){
       say(info.text);
       const target=info.target;
-      if(target)list([{label:t('افتح القسم','Open section'),run:()=>run(target)}]);
-      else if(info.choices)list(info.choices.map(label=>({label,run:()=>void ask(label)})));
+      const actions=target?[{label:t('افتح القسم','Open section'),run:()=>run(target)}]:
+        (info.choices??[]).map(label=>({label,run:()=>void ask(label)}));
+      if(lectureTerms(raw).length)actions.unshift({label:t('ابحث بمحاضراتي','Search my lectures'),run:()=>void ask(t('بمحاضراتي ','In my lectures ')+raw)});
+      list(actions);
       return;
     }
     if (/^(وين|دلني|دليني|where)/.test(q) && point(q)) return;
@@ -581,6 +589,7 @@ export function SanadChat({
     }
     if (/^(المواد|افتح المواد|محاضراتي|courses)$/.test(q)) return run('courses');
     if (matches.length === 1) return choose(matches[0], n);
+    if(!matches.length&&lectureTerms(raw).length&&/^(وين|شنو|اشرح|what|where|explain) /.test(q))return consult(raw);
     if (!matches.length && /المواد|محاضراتي|courses/.test(q)) return run('courses');
     say(
       matches.length
@@ -713,6 +722,7 @@ export function SanadChat({
           aria-label={t('اكتب طلبك', 'Ask Sanad')}
           autoComplete="off"
           maxLength={160}
+          readOnly={scanning}
           placeholder={t('اكتب طلبك هنا…', 'Ask here…')}
           value={text}
           onChange={(e) => {

@@ -1450,7 +1450,7 @@ export function App() {
             )}
           </div>
         </main>
-        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat key={currentUser.id} saved={state.offlineMaterialIds} user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
+        {askSanad&&companion.enabled&&!temporaryPassword&&<SanadChat key={'sanad-chat:'+currentUser.id} saved={state.offlineMaterialIds} user={currentUser.id} lang={lang} subjects={state.subjects.filter(s=>state.settings.activeStages.includes(s.stage))} items={library} stage={currentUser.stage}
         close={()=>asking(false)} disable={()=>{asking(false);companion.toggle()}}
         course={s=>{requestSubject({id:s.id});navigate('courses')}}
         lecture={(m,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(m.id)}}
@@ -1471,7 +1471,7 @@ export function App() {
         if(target==='courses')requestSubject({id:''})
         navigate(target);return true
         }}/>}
-        {companion.enabled&&!temporaryPassword&&(askSanad||activeTab!=="admin")&&<Companion user={currentUser.id} writingOnly={!!openMaterialId&&!askSanad} words={writingWords} ask={()=>asking(true)} key={currentUser.id} lang={lang} tab={activeTab}/>}
+        {companion.enabled&&!temporaryPassword&&(askSanad||activeTab!=="admin")&&<Companion user={currentUser.id} writingOnly={!!openMaterialId&&!askSanad} words={writingWords} ask={()=>asking(true)} key={'sanad-buddy:'+currentUser.id} lang={lang} tab={activeTab}/>}
       </div>
 
       {/* Mobile Bottom Navigation */}

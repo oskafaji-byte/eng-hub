@@ -6,6 +6,7 @@ import {readTutorHistory,tutorHistoryKey} from './tutorHistory';
 import {notesKey,readNotes} from '../components/ReaderNotes';
 
 export const sources={
+ title:['عنوان المحاضرة','Lecture title'],
  pdf:['نص المحاضرة','Lecture text'],
  summary:['ملخّص الذكاء الاصطناعي','AI summary'],
  tutor:['سؤال وجواب سابق للذكاء الاصطناعي','Previous AI Q&A'],
@@ -16,14 +17,14 @@ export const sources={
  study:['سؤال مراجعة حسب مفتاح الإجابة','Review question and answer key']
 };
 type Kind=keyof typeof sources;
-export type Hit={file:Material;page?:number;kind:Kind;quote:string;score:number};
+export type Hit={file:Material;page?:number;related?:boolean;kind:Kind;quote:string;score:number};
 type Clip={page:number;question:string;text:string;color:string};
 
 export function ranked(pool:Hit[]){
  const sorted=pool.sort((a,b)=>b.score-a.score||Number(b.kind==='pdf')-Number(a.kind==='pdf'));
  const first=new Map<Kind,Hit>();
  for(const h of sorted)if(!first.has(h.kind))first.set(h.kind,h);
- return [...new Set([...first.values(),...sorted])].slice(0,10);
+ return [...new Set([...first.values(),...sorted])].sort((a,b)=>Number(!!a.related)-Number(!!b.related)).slice(0,10);
 }
 
 export async function personalHits(user:string,files:Material[],subjects:Subject[],terms:string[],signal:AbortSignal){
@@ -48,6 +49,7 @@ export async function personalHits(user:string,files:Material[],subjects:Subject
    if(hits.length>60)hits.splice(0,hits.length,...ranked(hits));
   }
   add('summary',file.aiSummary);
+  add('title',file.title);
   const id=notesKey(user,file.id,file.fileUrl);
   for(const [page,note] of Object.entries(readNotes(id)))if(!note?.deleted)add('note',note?.text,+page);
   const clips=readStudyData<Clip[]>(id+':clips',[]);

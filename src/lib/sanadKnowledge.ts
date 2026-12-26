@@ -28,7 +28,7 @@ function index(lang:Language){
  const seen=new Set<string>();
  return (Object.keys(guides) as GuidePage[]).filter(page=>page!=='admin').flatMap(page=>
   guides[page].steps.flatMap(step=>{
-   if(step.en.startsWith('Choose In my lectures')||step.en.startsWith('Ask Sanad ')||seen.has(step[lang]))return [];
+   if(step.en.startsWith('In Sanad, type')||step.en.startsWith('Choose In my lectures')||step.en.startsWith('Ask Sanad ')||seen.has(step[lang]))return [];
    seen.add(step[lang]);
    return [{page,text:step[lang],keys:new Set(words(step.ar+' '+step.en))}];
   }));
