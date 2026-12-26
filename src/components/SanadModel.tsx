@@ -181,7 +181,7 @@ export default function SanadModel({ mood, pulse, lookAt, below, search, outfit 
     function draw(ms: number) {
       frame = requestAnimationFrame(draw);
       const { mood: m, pulse: p } = state.current;
-      if(document.hidden||el.offsetParent===null)return
+      if(document.hidden||!el.getClientRects().length)return
       if(ms>=checkAt){
         writing=Boolean(document.querySelector('[data-sanad-quiz="yes"]'))
         reading=!writing&&Boolean(document.querySelector('.sanadChat,.subject-toolbar-title'))

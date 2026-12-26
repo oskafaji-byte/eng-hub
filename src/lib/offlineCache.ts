@@ -1,7 +1,8 @@
 export const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
 
 export async function cacheMaterialForOffline(fileUrl: string, { requireReadable = false } = {}): Promise<boolean> {
-  if (!fileUrl || fileUrl.startsWith('blob:') || fileUrl.startsWith('data:')) {
+  if (!fileUrl || fileUrl.startsWith('blob:')) return false;
+  if (fileUrl.startsWith('data:')) {
     return true;
   }
   if (typeof caches === 'undefined') return false;
@@ -11,21 +12,11 @@ export async function cacheMaterialForOffline(fileUrl: string, { requireReadable
     }
     const cache = await caches.open(OFFLINE_FILES_CACHE);
     const res = await fetch(fileUrl, { mode: 'cors', cache: requireReadable ? 'reload' : 'default' });
-    if (res.ok) {
-      await cache.put(fileUrl, res.clone());
-      return true;
-    }
-    return false;
+    if (!res.ok || res.status === 204 || res.status === 206 || !res.body) return false;
+    await cache.put(fileUrl, res);
+    return await hasReadableOfflineMaterial(fileUrl);
   } catch {
-    if (requireReadable) return false;
-    try {
-      const cache = await caches.open(OFFLINE_FILES_CACHE);
-      const opaqueRes = await fetch(fileUrl, { mode: 'no-cors' });
-      await cache.put(fileUrl, opaqueRes);
-      return true;
-    } catch {
-      return false;
-    }
+    return false;
   }
 }
 

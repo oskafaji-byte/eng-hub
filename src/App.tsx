@@ -1,3 +1,4 @@
+import { InstallApp } from './components/InstallApp';
 import {isChatFilter,type FilterName} from './lib/sanadSections';
 import {BrandMark} from './components/BrandMark';
 import {PlatformName} from './components/PlatformName';
@@ -428,7 +429,12 @@ export function App() {
             notif.close();
           };
         } catch {
-          // Ignore environments that block direct Notification constructor
+          if ('serviceWorker' in navigator) {
+            void navigator.serviceWorker.getRegistration().then(reg => reg?.showNotification(
+              dict.newAnnouncementToast + ': ' + ann.title,
+              {body: ann.body.slice(0,140), icon:'/app-192.png', tag:'enghub-ann-'+ann.id}
+            )).catch(() => {}) // The in-app banner stays visible.
+          }
         }
       }
     },
@@ -597,10 +603,19 @@ export function App() {
 
   const toggleLang = () => setLang((l) => (l === 'ar' ? 'en' : 'ar'));
 
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onNotification = (event: MessageEvent) => {
+      if (event.data === 'open-announcements') setActiveTab('announcements')
+    }
+    navigator.serviceWorker.addEventListener('message',onNotification)
+    return () => navigator.serviceWorker.removeEventListener('message',onNotification)
+  }, [])
+
   const requestNotifPermission = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
-    const res = await Notification.requestPermission();
-    setNotifPermission(res);
+    try { setNotifPermission(await Notification.requestPermission()) }
+    catch { setNotifPermission('unsupported') }
   };
 
   const activeAnnouncements = useMemo(
@@ -866,6 +881,7 @@ export function App() {
           </button>
         ))}
 
+        <InstallApp lang={lang}/>
         <SwitchPeriod lang={lang}/>
         <ContactLink lang={lang} sidebar />
         <div className="sidebar-account">

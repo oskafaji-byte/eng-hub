@@ -46,8 +46,9 @@ export function toggleAppSound() {
 export function tone(kind: 'choose' | 'finish' | 'alert' = 'choose') {
   if (!soundsEnabled()) return;
   try {
+    if (context?.state === 'closed') context = undefined;
     const ac = (context ??= new AudioContext());
-    if (ac.state === 'suspended') void ac.resume().catch(() => {});
+    if (ac.state !== 'running') void ac.resume().catch(() => {});
     const notes = kind === 'finish' ? [523, 659, 784] : kind === 'alert' ? [660, 494] : [523];
     notes.forEach((hz, i) => {
       const start = ac.currentTime + i * 0.115;

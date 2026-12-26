@@ -182,17 +182,11 @@ function Compare({ lang, source, page, demo }: Props) {
   }
   useEffect(() => {
     let live = true;
-    const gpu = (navigator as Navigator & GPUCheck).gpu;
-    if (demo || !gpu || !window.indexedDB) check(false);
-    else
-      void gpu
-        .requestAdapter()
-        .then((adapter) => {
-          if (live) check(Boolean(adapter));
-        })
-        .catch(() => {
-          if (live) check(false);
-        });
+    check(null);
+    void Promise.resolve().then(async () => {
+      const gpu = (navigator as Navigator & GPUCheck).gpu;
+      return Boolean(!demo && gpu && window.indexedDB && await gpu.requestAdapter());
+    }).then(ok => {if (live) check(ok)}).catch(() => {if (live) check(false)});
     void run(1);
     return () => {
       live = false;

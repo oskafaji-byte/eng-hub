@@ -1,6 +1,6 @@
-const CACHE_NAME = 'enghub-v11';
+const CACHE_NAME = 'enghub-v12';
 const OFFLINE_FILES_CACHE = 'enghub-offline-files-v1';
-const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/app-180.png', '/app-192.png', '/app-512.png'];
 
 async function buildRangeResponse(cachedResponse, rangeHeader) {
   if (!rangeHeader || cachedResponse.type === 'opaque') return cachedResponse;
@@ -122,3 +122,14 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+self.addEventListener('notificationclick', event => {
+  if (!event.notification.tag.startsWith('enghub-ann-')) return
+  event.notification.close()
+  event.waitUntil((async () => {
+    const [client] = await self.clients.matchAll({type:'window'})
+    if (!client) return self.clients.openWindow('/')
+    client.postMessage('open-announcements')
+    return client.focus()
+  })())
+})
