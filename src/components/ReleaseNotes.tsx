@@ -187,7 +187,7 @@ id:'study-companion-2026-12-21',date:'2026-12-21',features:[{ audience: 'all',"a
   },{ audience: 'all',
     ar: ['التعاون الدراسي', 'في نقاش المحاضرة أيّد سؤالاً أو جواباً، وفي مسار الدراسة بلّغ عن خطأ.'],
     en: ['Study collaboration', 'Endorse lecture questions or answers and report Study plan errors.'],
-  }],
+  }, { audience:'admin', ar:['حماية الملفات','في المواد تنبيه للتكرار ومهلة للتراجع عن حذف الملف.'], en:['File safeguards','Lectures warn about duplicates and allow undo before deletion.'] }],
 }, {
   id: 'student-desk-2026-12-15',
   date: '2026-12-15',
@@ -223,7 +223,7 @@ id:'study-companion-2026-12-21',date:'2026-12-21',features:[{ audience: 'all',"a
     ar: ['أسماء المواد المحدّثة', 'الحصص المرتبطة بالمادة تستخدم اسمها الحالي في الجدول ومسار الدراسة.'],
     en: ['Current subject names', 'Linked classes use the current name in the timetable and Study Plan.'],
   },
-  { audience: 'admin', ar:['رفع المحاضرات','قائمة الرفع تعرض اسم المادة الحالي ورمزها.'], en:['Lecture uploads','The upload list shows each current subject name and code.'] }, { audience: 'all',
+  { audience: 'admin', ar:['رفع المحاضرات','قائمة الرفع تعرض اسم المادة الحالي ورمزها. أدوات الإدارة العلوية بسطر واحد.'], en:['Lecture uploads','The upload list shows each current subject name and code. Admin controls now share one row.'] }, { audience: 'all',
     ar: ['رؤوس صفحات أقصر', 'شوف دليل الاستخدام ووقت المزامنة في نفس السطر. المحفوظة أوفلاين والدردشة العامة تجمع أدواتها العلوية في سطر واحد، وتبقى مقدّمة التبليغات في سطرين.'],
     en: ['Compact page headers', 'Find the user guide and sync time in the same row. Saved Offline and Program chat put their top controls in one row. The Announcements header takes two rows.'],
   }],
