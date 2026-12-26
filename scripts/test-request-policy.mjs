@@ -15,7 +15,15 @@ test('browser writes must come from this origin', async () => {
   }
 });
 test('service requests require HTTPS and never follow redirects',async t=>{
-  t.mock.method(globalThis,'fetch',async (_,options)=>assert.equal(options.redirect,'error'));
-  await serviceFetch('https://service.invalid',{});
+  let status=200;
+  const mock=t.mock.method(globalThis,'fetch',async (_,options)=>{
+    assert.equal(options.redirect,'manual');
+    return new Response(null,{status,headers:{Location:'https://elsewhere.invalid'}});
+  });
+  assert.equal((await serviceFetch('https://service.invalid',{})).status,200);
+  for(status of [301,302,303,307,308]){
+    await assert.rejects(serviceFetch('https://service.invalid',{redirect:'follow'}),/redirect refused/);
+  }
+  assert.equal(mock.mock.callCount(),6);
   assert.throws(()=>serviceFetch('http://service.invalid'));
 });

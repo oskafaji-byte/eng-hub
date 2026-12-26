@@ -1,3 +1,4 @@
+import './staffAccounts.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { defaultResetPassword, normalizeLogin, usernameEmail } from '../lib/accountIdentity';
@@ -119,9 +120,9 @@ export function AccountManagement({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section className="card" style={{ padding: 16, marginBottom: 16 }}>
-      <h2>{ar ? 'إدارة حسابات ممثلي الشُعب والأساتذة' : 'Manage representatives and teachers'}</h2>
-      <label>
+    <section className="card staffAccounts">
+      <h2>{ar ? 'حسابات الممثلين والأساتذة' : 'Manage representatives and teachers'}</h2>
+      <label className="staffPicker">
         {ar ? 'الحساب' : 'Account'}
         <select className="input" value={selected} disabled={busy} onChange={(event) => {
           setSelected(event.target.value);
@@ -133,10 +134,10 @@ export function AccountManagement({ lang }: { lang: Lang }) {
         </select>
       </label>
       <form key={selected} onSubmit={save} noValidate>
-        <fieldset disabled={busy} style={{ display: 'grid', gap: 8, border: 0, padding: 0 }}>
+        <fieldset disabled={busy} className="staffFields">
           <label>{ar ? 'الاسم' : 'Name'} <input className="input" required maxLength={120} name="name" defaultValue={target?.name} /></label>
-          <label>{ar ? 'اسم المستخدم (حروف إنجليزية أو أرقام)' : 'Username (English letters or digits)'}
-            <input className="input" required minLength={3} maxLength={32} name="username" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
+          <label>{ar ? 'اسم المستخدم' : 'Username'}
+            <input className="input" required minLength={3} maxLength={32} name="username" dir="ltr" placeholder="abc123" autoComplete="username" defaultValue={target?.username} readOnly={Boolean(target?.username)} />
           </label>
           <label>{ar ? 'الدور' : 'Role'} <select className="input" name="role" value={selectedRole}
             onChange={event => setSelectedRole(event.target.value as StaffRole)}>
@@ -149,22 +150,25 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           <label>{ar ? 'المرحلة' : 'Stage'} <select className="input" name="stage" defaultValue={target?.stage ?? 1}>
             {[1, 2, 3, 4, 5, 6].map((stage) => <option key={stage} value={stage}>{stage}</option>)}
           </select></label>
-          <label>{ar ? 'كلمة مرور جديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'}
-            <input className="input" name="password" type="password" autoComplete="new-password" required={!target} minLength={8} maxLength={72} />
+          <label>{ar ? 'كلمة المرور' : 'Password'}
+            <input className="input" name="password" type="password" autoComplete="new-password" placeholder={target?(ar?'بدون تغيير':'Unchanged'):(ar?'٨ خانات فأكثر':'8+ characters')} required={!target} minLength={8} maxLength={72} />
           </label>
+        </fieldset>
+        <fieldset disabled={busy} className="staffPermissions">
+          <legend>{ar?'الصلاحيات':'Permissions'}</legend>
           <label><input type="checkbox" name="permission" value="publish_announcements" defaultChecked={target?.permissions.includes('publish_announcements')} /> {ar ? 'نشر التبليغات' : 'Publish announcements'}</label>
           {([
             ['edit_announcements','تعديل وتثبيت التبليغات','Edit and pin notices'],
             ['delete_announcements','حذف التبليغات','Delete notices'],
-            ['copy_courses','نسخ المواد بين الوجبتين ضمن المرحلة','Copy courses both ways in assigned stage'],
-            ['host_quiz','إنشاء الاختبارات المباشرة','Host live quizzes'],
-            [selectedRole==='teacher'?'teacher_stage_reports':'moderate_stage_discussions',selectedRole==='teacher'?'إشراف بلاغات المرحلة بالوجبتين دون حظر المستخدمين':'الإشراف على بلاغات المرحلة ضمن الوجبة','Moderate stage reports'+(selectedRole==='teacher'?' in both periods (no user bans)':' in assigned period')]
+            ['copy_courses','نسخ بين الوجبتين','Copy courses both ways in assigned stage'],
+            ['host_quiz','اختبار مباشر','Host live quizzes'],
+            [selectedRole==='teacher'?'teacher_stage_reports':'moderate_stage_discussions',selectedRole==='teacher'?'بلاغات الوجبتين دون حظر':'بلاغات المرحلة بوجبته','Moderate stage reports'+(selectedRole==='teacher'?' in both periods (no user bans)':' in assigned period')]
           ] as const).map(([value,arabic,english])=><label key={value}><input type="checkbox" name="permission" value={value} defaultChecked={target?.permissions.includes(value)}/> {ar?arabic:english}</label>)}
           {selectedRole === 'chapter_representative' && <>
-            <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تفويض الممثل بتعديل تمارين مرحلته' : 'Delegate editing stage exercises to the representative'}</label>
+            <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تعديل تمارين المرحلة' : 'Delegate editing stage exercises to the representative'}</label>
           </>}
-          <button type="submit" className="btn btn-primary">{busy?'…':target?(ar?'حفظ التعديلات':'Save changes'):(ar?'إنشاء الحساب':'Create account')}</button>
         </fieldset>
+          <button type="submit" disabled={busy} className="btn btn-primary">{busy?'…':target?(ar?'حفظ التعديلات':'Save changes'):(ar?'إنشاء الحساب':'Create account')}</button>
       </form>
       {target && (
         <button type="button" className="btn" disabled={busy || !target.username} onClick={() => {
