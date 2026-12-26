@@ -4,7 +4,7 @@ import { defaultResetPassword, normalizeLogin, usernameEmail } from '../../src/l
 
 const roles = ['chapter_representative', 'teacher'];
 const representativePermissions = ['edit_study_exercises','moderate_stage_discussions'];
-const permissions = ['publish_announcements','edit_announcements','delete_announcements','copy_courses','host_quiz','teacher_stage_reports', ...representativePermissions];
+const permissions = ['publish_announcements','edit_announcements','delete_announcements','manage_schedule','manage_seats','copy_courses','host_quiz','teacher_stage_reports', ...representativePermissions];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function account(user) {

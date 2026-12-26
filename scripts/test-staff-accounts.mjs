@@ -14,14 +14,14 @@ test('mock staff provisioning and permission boundaries',async t=>{
    writes.push(body)
    return Response.json({id:'fixture',app_metadata:body.app_metadata})
  })
- const create=(role,period,teacherReports=false)=>onRequest({env,request:new Request('https://example.invalid/api/accounts',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify({name:'تجربة',username:'test٨٠',role,stage:2,period,grants:[...(teacherReports?['teacher_stage_reports']:[]),'publish_announcements','edit_announcements','delete_announcements','copy_courses','host_quiz','edit_study_exercises','moderate_stage_discussions'],password:crypto.randomUUID()})})})
+ const create=(role,period,teacherReports=false,planning=true)=>onRequest({env,request:new Request('https://example.invalid/api/accounts',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify({name:'تجربة',username:'test٨٠',role,stage:2,period,grants:[...(teacherReports?['teacher_stage_reports']:[]),'publish_announcements','edit_announcements','delete_announcements',...(planning?['manage_schedule','manage_seats']:[]),'copy_courses','host_quiz','edit_study_exercises','moderate_stage_discussions'],password:crypto.randomUUID()})})})
  for(const p of ['morning','evening']){
    const response=await create('chapter_representative',p)
    assert.equal(response.status,200)
    const result=await response.json()
    assert.equal(result.period,p)
    assert.equal(result.username,'test80')
-   assert.equal(result.permissions.length,7)
+   assert.equal(result.permissions.length,9)
    assert.ok(!('password' in result))
  }
  assert.equal((await create('chapter_representative','other')).status,400)
@@ -29,12 +29,15 @@ test('mock staff provisioning and permission boundaries',async t=>{
  const teacher=await create('teacher',null)
  assert.equal(teacher.status,200)
  const grants=(await teacher.json()).permissions
+ assert.ok(grants.includes('manage_schedule') && grants.includes('manage_seats'))
  assert.ok(!grants.includes('moderate_stage_discussions')&&!grants.includes('teacher_stage_reports')&&!grants.includes('edit_study_exercises'))
  const approved=await create('teacher',null,true)
  assert.ok((await approved.json()).permissions.includes('teacher_stage_reports'))
  const rep=await create('chapter_representative','morning',true)
  assert.ok(!(await rep.json()).permissions.includes('teacher_stage_reports'))
+ const disabled=await create('teacher',null,false,false)
+ assert.deepEqual((await disabled.json()).permissions.filter(p=>p.startsWith('manage_')),[])
  caller='teacher'
  assert.equal((await create('teacher',null)).status,403)
- assert.equal(writes.length,5)
+ assert.equal(writes.length,6)
 })

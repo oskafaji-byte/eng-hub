@@ -160,10 +160,12 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           {([
             ['edit_announcements','تعديل وتثبيت التبليغات','Edit and pin notices'],
             ['delete_announcements','حذف التبليغات','Delete notices'],
+            ['manage_schedule','إدارة جدول المرحلة والامتحانات','Manage stage timetable and exams'],
+            ['manage_seats','إدارة مقاعد المرحلة ورموزها','Manage stage seats and lookup codes'],
             ['copy_courses','نسخ بين الوجبتين','Copy courses both ways in assigned stage'],
             ['host_quiz','اختبار مباشر','Host live quizzes'],
             [selectedRole==='teacher'?'teacher_stage_reports':'moderate_stage_discussions',selectedRole==='teacher'?'بلاغات الوجبتين دون حظر':'بلاغات المرحلة بوجبته','Moderate stage reports'+(selectedRole==='teacher'?' in both periods (no user bans)':' in assigned period')]
-          ] as const).map(([value,arabic,english])=><label key={value}><input type="checkbox" name="permission" value={value} defaultChecked={target?.permissions.includes(value)}/> {ar?arabic:english}</label>)}
+          ] as const).map(([value,arabic,english])=><label key={value}><input type="checkbox" name="permission" value={value} defaultChecked={target ? target.permissions.includes(value) : value==='manage_schedule'||value==='manage_seats'}/> {ar?arabic:english}</label>)}
           {selectedRole === 'chapter_representative' && <>
             <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تعديل تمارين المرحلة' : 'Delegate editing stage exercises to the representative'}</label>
           </>}

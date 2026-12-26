@@ -31,7 +31,7 @@ export function getCloudAccount(user: User | undefined): UserProfile | null {
   if (typeof name !== 'string' || !name.trim()) return null;
 
   const representativePeriod=role==='chapter_representative'?(user.app_metadata.enghub_period==='evening'?'evening':'morning'):undefined;
-  const allowed: StaffPermission[] = ['edit_announcements','delete_announcements','host_quiz','copy_courses','publish_announcements', 'manage_announcements', 'edit_study_exercises', 'moderate_stage_discussions'];
+  const allowed: StaffPermission[] = ['edit_announcements','delete_announcements','host_quiz','manage_schedule','manage_seats','copy_courses','publish_announcements', 'manage_announcements', 'edit_study_exercises', 'moderate_stage_discussions'];
   const effective=allowed.filter(p=>Array.isArray(permissions)&&permissions.includes(p));
   if(user.app_metadata.enghub_grants_version==null)effective.push('copy_courses','host_quiz');
   const accountUsername = user.app_metadata.enghub_username;

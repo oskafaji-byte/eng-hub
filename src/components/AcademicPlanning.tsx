@@ -1,4 +1,4 @@
-import {scopeName} from '../lib/period'
+import {period,scopeName} from '../lib/period'
 import { karbalaZone } from '../lib/karbalaTime';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Armchair, ArrowLeft, ArrowLeftRight, ArrowRight, CalendarClock, CalendarDays, CalendarPlus, Clock3, Copy, Download, MapPin, Maximize2, Pencil, Plus, Search, Settings, Trash2, Upload, UserRound, X } from 'lucide-react';
@@ -124,7 +124,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   const stages = settings.activeStages;
   const stageNames = t(lang).stageNames;
   const defaultStage = stages.includes(user.stage) ? user.stage : stages[0] ?? user.stage;
-  const mayEdit = user.role === 'admin' && Boolean(user.cloudAccount) && !user.temporaryPassword;
+  const admin = user.role === 'admin' && Boolean(user.cloudAccount) && !user.temporaryPassword;
   const schedule = section === 'schedule';
   function switchSection(next: typeof section) {
     if (next === section) return;
@@ -132,6 +132,10 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     window.requestAnimationFrame(() => document.getElementById(`planning-section-${next}`)?.focus());
   }
   const [stage, setStage] = useState(defaultStage);
+  const assigned = user.role === 'teacher' ||
+    (user.role === 'chapter_representative' && (user.representativePeriod ?? 'morning') === period);
+  const mayEdit = admin || Boolean(assigned && user.cloudAccount && !user.temporaryPassword &&
+    (!schedule || stage === user.stage) && user.permissions?.includes(schedule ? 'manage_schedule' : 'manage_seats'));
   const [selectedDays, setSelectedDays] = useState<Set<number> | null>(null);
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string> | null>(null);
   const [scheduleMode, setScheduleMode] = useState<'weekly' | 'daily' | 'exams'>('weekly');
@@ -208,6 +212,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     const query = schedule
       ? client.from(scopeName('weekly_classes')).select('*').eq('stage', stage).order('exam_date').order('starts_at')
       : client.from(scopeName('room_seats')).select('*').order('room').order('row_number').order('seat_number');
+    if (!schedule && !admin) query.eq('stage', user.stage);
     try {
       const pageSize = 500;
       const data = [];
@@ -234,7 +239,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [schedule, mayEdit, stage, user.cloudAccount]);
+  }, [schedule, mayEdit, stage, user.cloudAccount, user.id, user.stage, admin]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -262,7 +267,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
 
   async function saveLayout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !mayEdit || !layoutEditor || pending) return;
+    if (!supabase || !admin || !layoutEditor || pending) return;
     const fields = new FormData(event.currentTarget);
     const roomName = String(fields.get('room') ?? '').trim();
     if (!roomName) return;
@@ -410,7 +415,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       room: text('room'), kind: exams ? 'exam' as const : text('kind') as LessonKind,
       starts_at: text('starts_at'), ends_at: text('ends_at'), exam_date: examDate,
     } : {
-      stage: Number(text('stage')), student_name: text('student_name'), room: text('room'),
+      stage: admin ? Number(text('stage')) : user.stage, student_name: text('student_name'), room: text('room'),
       row_number: Number(text('row_number')), seat_number: Number(text('seat_number')),
     };
     if (schedule && (!values.subject || values.starts_at! >= values.ends_at!)) {
@@ -582,6 +587,9 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
   if (plan && roomPreview) {
     const positions = new Set<string>();
     for (const seat of roomPreview.seats) {
+      if (!admin && seat.stage !== user.stage) {
+        roomProblems.push({row: seat.sourceRow, text: label('هذا الطالب من مرحلة ثانية.', 'This student belongs to another stage.')});
+      }
       const position = `${seat.row_number}:${seat.seat_number}`;
       if (seat.row_number > plan.row_count || seat.seat_number > plan.column_count) {
         roomProblems.push({ row: seat.sourceRow, text: label('المقعد خارج أبعاد القاعة.', 'The seat is outside the room dimensions.') });
@@ -626,7 +634,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     dateStyle: 'full', timeZone: 'UTC', calendar: 'gregory',
   }).format(new Date(`${value}T00:00:00Z`));
   const stageOptions = [...new Set([...stages, defaultStage, ...(editSeat ? [editSeat.stage] : [])])].sort();
-  const stageList = stageOptions.map(num => <option key={num} value={num}>{stageNames[num - 1]}</option>);
+  const stageList = (!schedule && !admin ? [user.stage] : stageOptions).map(num => <option key={num} value={num}>{stageNames[num - 1]}</option>);
   const HeadingIcon = schedule ? CalendarDays : Armchair;
 
   const actions = (entry: Entry) => mayEdit && <div className="academic-actions">
@@ -772,7 +780,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       <button className="btn" type="button" onClick={() => void refresh()}>{label('إعادة المحاولة', 'Retry')}</button>
     </p>}
 
-    {layoutEditor && mayEdit && <form className="card academic-editor" onSubmit={saveLayout}>
+    {layoutEditor && admin && <form className="card academic-editor" onSubmit={saveLayout}>
       <h3>{label('تصميم القاعة', 'Room layout')}</h3>
       <fieldset className="academic-fields" disabled={pending}>
         <label>{label('اسم القاعة', 'Room name')}<input className="input" name="room" maxLength={80} defaultValue={layoutEditor === 'new' ? '' : layoutEditor.room} readOnly={layoutEditor !== 'new'} required /></label>
@@ -813,7 +821,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     {schedule && <>
       {timetableSettingsOpen && (
         <div id="timetable-settings-panel" className="card academic-settings-panel">
-          {mayEdit && scheduleMode === 'weekly' && onSaveSettings && (
+          {admin && scheduleMode === 'weekly' && onSaveSettings && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ fontWeight: 600 }}>{label('اتجاه عرض الجدول الأسبوعي', 'Weekly timetable orientation')}</span>
               <button
@@ -827,7 +835,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
               </button>
             </div>
           )}
-          {mayEdit && onSaveSettings && !exams && (
+          {admin && onSaveSettings && !exams && (
             <details className="card">
               <summary style={{ cursor: 'pointer' }}>
                 {label('أيام الجدول الرسمية (إعدادات الأدمن)', 'Official timetable days (Admin)')} · {adminDays.length}
@@ -964,6 +972,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
         </div>)}
     </>}
 
+    {!schedule && mayEdit && !admin && <small>{label('تظهر مقاعد مرحلتك فقط. قد تكون المقاعد الأخرى محجوزة لمرحلة ثانية.', 'Only your stage is shown. Other seats may be reserved for another stage.')}</small>}
     {!schedule && (mayEdit ? loading ? <p role="status">{label('جارٍ تحميل المقاعد…', 'Loading seats…')}</p> : !loadError && <>
       <div className="academic-toolbar academic-single-row">
         <div className="academic-actions" style={{ marginTop: 0 }}>
@@ -1015,7 +1024,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       </div>
       {roomSettingsOpen && (
         <div id="room-settings-panel" className="card" style={{ display: 'grid', gap: 12 }}>
-          <div className="academic-actions" style={{ marginTop: 0 }}>
+          {admin && <div className="academic-actions" style={{ marginTop: 0 }}>
             <button type="button" className="btn" disabled={pending} onClick={() => { setEditor(null); setLayoutEditor('new'); setMessage(null); }}>
               <Plus size={16} />{label('تصميم قاعة جديدة', 'Create room layout')}
             </button>
@@ -1024,7 +1033,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
                 <Pencil size={16} />{label('تعديل أبعاد القاعة', 'Edit room dimensions')}
               </button>
             )}
-          </div>
+          </div>}
           {plan && (
             <div className="academic-import">
               <strong>{label(`ملفات Excel لقاعة ${plan.room}`, `Excel files for ${plan.room}`)}</strong>

@@ -81,6 +81,7 @@ export const guides: Record<GuidePage, { title: Localized; steps: Localized[] }>
       {ar:'مواعيد الحصص والامتحانات بتوقيت كربلاء المقدسة. قد يعرض تقويم جهازك الموعد المصدّر بتوقيت الجهاز مع الحفاظ على نفس اللحظة.',en:'Classes and exams use Karbala time. Your calendar may display an exported event in the device time zone while preserving the same instant.'},
       { ar: 'اختر المرحلة ونوع الجدول من السطر بجانب عنوان الجدول. العرض الأسبوعي يجمع الحصص، واليومي يركّز على يوم واحد، و«الامتحانات» يعرض مواعيدها. مرّر السطر أفقيًا إذا كانت الشاشة ضيّقة.', en: 'Choose a stage and timetable view in the row beside the heading. Weekly shows the week, Daily shows one day, and Exams lists exam times. Scroll the row sideways on a narrow screen.' },
       { ar: 'اضغط الحصة لعرض تفاصيلها. زر «تهيّأ للحصة» ينقلك إلى أسئلتها وملفاتها في «مسار الدراسة».', en: 'Select a class to see its details. “Prepare for class” opens its questions and files in the Study Plan.' },
+      { ar:'بتفويض من إدارة الحسابات، اختار مرحلتك لإضافة الحصص والامتحانات وتعديلها وحذفها. الممثل بوجبته والأستاذ بالوجبتين. الأيام الرسمية للمدير فقط.', en:'With timetable permission, select your stage to add, edit or delete classes and exams. Representatives work in their period and teachers in both. Only admins set official days.' },
       { ar: 'عند إضافة حصة أو امتحان، اختر اسم المادة المطابق من القائمة حتى يظهر اسمها الحالي في الجدول ومسار الدراسة.', en: 'When adding a class or exam, use the matching name from the subject list so its current name appears in the timetable and Study Plan.' },
       { ar: 'إذا ظهر الخطأ 401 بعد محاولة تجديد الجلسة، سجّل الخروج وادخل مجدداً. عند انقطاع الاتصال اختر «إعادة المحاولة» بعد عودته.', en: 'If error 401 persists after session renewal, sign out and back in. After reconnecting, select Retry.' },
       { ar: 'فوق شريط الجدول، استخدم «احتواء على الشاشة» للعرض الأسبوعي أو افتح إعدادات الجدول.', en: 'Above the timetable bar, use “Fit to screen” in the weekly view or open Timetable settings.' },
@@ -91,6 +92,7 @@ export const guides: Record<GuidePage, { title: Localized; steps: Localized[] }>
   rooms: {
     title: { ar: 'دليل القاعات والمقاعد', en: 'Rooms and seating guide' },
     steps: [
+      { ar:'صلاحية المقاعد تخص مرحلتك ورموزها فقط. الممثل بوجبته والأستاذ بالوجبتين. استورد ملف مرحلة واحدة. تصميم القاعات للمدير فقط.', en:'Manage only seats and codes for your stage. Representatives work in their period and teachers in both. Import one stage at a time. Only admins design rooms.' },
       { ar: 'اختر القاعة من القائمة لعرض مخطط الصفوف والأعمدة.', en: 'Choose a room from the list to see the seating rows and columns.' },
       { ar: 'استخدم «احتواء على الشاشة» إذا احتجت تشوف المخطط بمساحة أكبر.', en: 'Use “Fit to screen” to view a large seating layout.' },
     ],
