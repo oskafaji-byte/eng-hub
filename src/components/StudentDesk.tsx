@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import {DiscussionSearch} from './DiscussionSearch';
 import {reactSanad} from './SanadCompanion'
 import {periodKey} from '../lib/period'
@@ -50,7 +51,7 @@ export function StudentDesk(props:Props){
   const [packing,setPacking]=useState(false);
   const tabs={day:t('يومي','My day'),library:t('البحث والمفضلة','Search & favorites'),review:t('حقيبة الامتحان','Exam pack'),tools:t('أدوات الطالب','Student tools')};
   function show(next:Tab){
-    tone();setTab(next);setActive(true);if(!dialog.current?.open)dialog.current?.showModal();dialog.current?.scrollTo(0,0);
+    pulseHit(next);tone();setTab(next);setActive(true);if(!dialog.current?.open)dialog.current?.showModal();dialog.current?.scrollTo(0,0);
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
@@ -71,7 +72,7 @@ export function StudentDesk(props:Props){
     <dialog className="desk" aria-label={tabs[tab]} ref={dialog} onClose={e=>{if(e.target===e.currentTarget&&!e.currentTarget.open)setActive(false)}}>
       <header className="desk-bar"><strong>{tabs[tab]}</strong><div className="desk-line"><PageGuide openTab={show} page="desk" topic={tab==="day"?"desk":tab} lang={lang}/><button className="btn" aria-label={t('إغلاق','Close')} onClick={()=>dialog.current?.close()}><X size={16}/></button></div></header>
       <div className="desk-body">
-        <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
+        <div className="desk-line">{(Object.keys(tabs) as Tab[]).map(k=><button className="btn" key={k} aria-pressed={tab===k} onClick={()=>{pulseHit(k);tone();setActive(true);setTab(k);dialog.current?.scrollTo(0,0)}}>{tabs[k]}</button>)}</div>
         <div hidden={tab!=='tools'}><PersonalBackup lang={lang} user={user.id} files={props.materials}/><StudentTools request={timerRequest} user={user.id} lang={lang} admin={user.role==='admin'} files={props.materials}/></div>
         {(active||packing)&&<Workspace key={user.id} {...props} reviewTab={()=>{setTab('review');dialog.current?.scrollTo(0,0)}} tab={tab} close={()=>dialog.current?.close()} packing={packing} busy={setPacking}/>}
       </div>
@@ -101,11 +102,10 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
     const next={...done}
     if(complete(m))delete next[m.id]
     else next[m.id]={url:m.fileUrl,time:Date.now()}
-    if(!complete(m))reactSanad('done');praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
+    if(!complete(m)){pulseHit('done');reactSanad('done')}praiseFor(complete(m)?"":m.id);setDone(next);setFailed(!saveStudyData(base+'finished',next));tone(complete(m)?'choose':'finish')
   }
   const [sanad,level]=useState(()=>readStudyData<string>(base+'sanad','normal'))
   const [praise,praiseFor]=useState('')
-  if(tab==='tools')return null;
   const key=base+stage;
   const week=readStudyData<StudyWeek>(key+':week',{lessons:[],guides:[]});
   const sync=readStudyData<number>(key+':last-schedule-sync',0);
@@ -128,6 +128,12 @@ function Workspace({user,lang,settings,subjects,materials,notices,onOpen,onStudy
     if(filter==='fav'&&!fav.includes(m.id)||filter==='read'&&readReadingProgress(user.id,m.id)?.url!==m.fileUrl||filter==='notes'&&!notes(m).length)return false;
     return includes(m.title,m.description,s.nameAr,s.nameEn,s.code,...m.tags,m.aiSummary,...notes(m).map(([,n])=>n.text));
   });
+  useEffect(()=>{
+    if(tab!=='library'||search.length<2)return
+    const timer=setTimeout(()=>pulseHit(matches.length?'hit':'miss'),850)
+    return ()=>clearTimeout(timer)
+  },[tab,search,matches.length])
+  if(tab==='tools')return null;
   const mistakes=week.guides.filter(g=>byFile.has(g.material_id)&&studyReviewFlag(key,g,flags[g.id]).missed);
   const stats=tab!=='day'?[]:list.map(s=>{
     const group=files.filter(m=>m.subjectId===s.id)

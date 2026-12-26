@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import {reactSanad} from './SanadCompanion'
 import {scopeName} from '../lib/period'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -209,7 +210,7 @@ export function StudyExercise({ guide, source, storageKey, topic, lang, number, 
   function recordChoice(value: number | null) {
     setChoice(value);
     saveStudyData(`${key}:choice`, { value });
-    if (value !== null && answerKey !== null) {onAnswer(value !== answerKey);reactSanad(value===answerKey?'win':'retry')}
+    if (value !== null && answerKey !== null) {if(mismatch)pulseHit(value===answerKey?'recovered':'repeated');pulseHit(value===answerKey?'win':'retry');onAnswer(value !== answerKey);reactSanad(value===answerKey?'win':'retry')}
   }
 
   function updateGeneratedChoices(value: StudyGeneratedChoices | null) {

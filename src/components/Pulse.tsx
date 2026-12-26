@@ -1,0 +1,81 @@
+import {useEffect,useState} from 'react'
+import {Activity} from 'lucide-react'
+import {supabase} from '../lib/supabase'
+import {labels} from '../lib/pulse'
+import './pulse.css'
+type Row=[string,string,number]
+export function Pulse({lang,storage}:{lang:string;storage:{totalMb:number;usedMb:string}}){
+ const ar=lang==='ar', t=(a:string,b:string)=>ar?a:b
+ const [open,set]=useState(false),[days,D]=useState(7),[scope,S]=useState('all'),[grade,G]=useState(0),[platform,P]=useState('all')
+ const [rows,R]=useState<Row[]>([]),[status,B]=useState(''),[revision,refresh]=useState(0),[focus,F]=useState('')
+ useEffect(()=>{
+  if(!open||!supabase)return
+  let live=true
+  R([]);B('wait')
+  void Promise.resolve(supabase.rpc('enghub_pulse_report',{days,scope,grade,platform})).then(({data,error})=>{
+   if(live){R(data||[]);B(error?'error':'')}
+  }).catch(()=>{if(live)B('error')})
+  return ()=>{live=false}
+ },[open,days,scope,grade,platform,revision])
+ const group=(g:string)=>rows.filter(r=>r[0]===g)
+ const map=(g:string)=>Object.fromEntries(group(g).map(r=>[r[1],+r[2]])) as Record<string,number>
+ const a=map('metric'),b=map('previous'),n=(k:string)=>a[k]||0
+ const name=(k:string)=>labels[k]?.[ar?0:1]??(ar?k.replace('morning','صباحي').replace('evening','مسائي'):k)
+ const keys=Object.keys(labels).sort((x,y)=>n(y)-n(x))
+ const total=keys.reduce((s,k)=>s+n(k),0)
+ const percent=(x:number,y:number)=>y?Math.round(100*x/y)+'%':'—'
+ const rate=(k:string,j:string)=>percent(n(k),n(k)+n(j))
+ const storageUse=Number(storage.usedMb)/storage.totalMb
+ const notes:string[]=[]
+ if(storageUse>=.8)notes.push(t('المساحة التقديرية تجاوزت ٨٠٪. راجع الملفات المكررة والنسخ الاحتياطية.','Estimated storage over 80%. Review duplicates and backups.'))
+ if(n('miss')>=3&&n('miss')>n('hit')/2)notes.push(t('تتكرر عمليات بحث بدون نتائج. راجع أسماء المواد ومرادفاتها.','Frequent empty searches. Review course names and aliases.'))
+ if(n('slow')>=3)notes.push(t('تكررت عمليات تتجاوز ٣ ثوانٍ. راجع المزامنة.','Repeated operations over 3 seconds. Review sync.'))
+ if(group('errors').length)notes.push(t('ابدأ بفحص أخطاء الأجهزة على ','Check failures first on ')+group('errors')[0][1])
+ for(const k of keys){
+  if(n('down_'+k)>=3&&n('down_'+k)>n('up_'+k))notes.push(name(k)+t(' • راجع خطوات الاستخدام لكثرة التقييمات السلبية.',' • Review the workflow after negative feedback.'))
+  if(n(k)>=12&&n('quick_'+k)>n(k)*.5)notes.push(name(k)+t(' • انتقال سريع متكرر. تأكد من وضوح الخطوة التالية.',' • Frequent quick switches. Check the next step.'))
+  if(b[k]>=10&&n(k)<.65*b[k])notes.push(name(k)+t(' • تراجع الاستخدام. قارن الفترتين قبل تعديل الواجهة.',' • Usage declined. Compare periods before redesigning.'))
+ }
+ const bars=(g:string,title:string)=>{
+  const data=group(g),max=data[0]?.[2]||1
+  if(!data.length)return null
+  if(g==='date')data.sort((x,y)=>x[1].localeCompare(y[1]))
+  return <section><strong>{title}</strong>{data.map(([,k,v],i)=><div className="pulseLine" key={k+i}><span dir="auto">{name(k)}{g==='hour'?':00':''}</span><meter min={0} max={max} value={v}/><b>{v}</b></div>)}</section>
+ }
+ const picked=focus||keys[0]
+ const stats=[
+ [t('الفتحات','Opens'),total],[t('ملفات أُنجزت','Completion marks'),n('done')],[t('بحث وجد ملفات','Search matches'),rate('hit','miss')],
+ [t('تصويت / انضمام','Votes / joins'),n('voted')+' / '+n('joined')],[t('دقة التمارين','Practice accuracy'),rate('win','retry')],
+ [t('تصحيح بعد خطأ','Corrected retries'),rate('recovered','repeated')],[t('إجابات مفيدة','Helpful selections'),n('helpful')],
+ [t('نسخ ملخص','Summary copies'),n('summaryCopy')],[t('حفظ أوفلاين','Offline saves'),n('saved')],[t('فشل حفظ','Save failures'),n('saveFail')],
+ [t('خطأ تحميل','Load errors'),n('loadFail')+n('broken')],[t('أخطاء عمليات','Operation errors'),n('failed')],
+ [t('بدء الصفحة • ms','Page start • ms'),n('page')?Math.round(n('pageMs')/n('page')):'—'],
+ [t('متوسط العملية • ms','Mean operation • ms'),n('sync')?Math.round(n('ms')/n('sync')):'—'],
+ [t('مساحة الملفات المقدّرة الآن','Est. file storage now'),percent(Number(storage.usedMb),storage.totalMb)]]
+ return <details className="card pulse" onToggle={e=>set(e.currentTarget.open)}>
+ <summary><Activity size={17}/> {t('نبض المنصة','Platform pulse')}</summary>
+ {open&&<><div className="pulseFilters">
+ {[[days,D,[1,7,30],[t('اليوم','Today'),t('٧ أيام','7 days'),t('٣٠ يوم','30 days')],t('الفترة','Range')],
+ [scope,S,['all','morning','evening'],[t('الوجبتان','Both periods'),name('morning'),name('evening')],t('الدراسة','Period')],
+ [grade,G,[0,1,2,3,4,5,6],[t('كل المراحل','All stages')],t('المرحلة','Stage')],
+ [platform,P,['all','iOS','Android','Windows','Other'],[t('كل الأجهزة','All devices')],t('الجهاز','Device')]].map(([value,change,opts,text,label]:any)=><select key={label} aria-label={label} className="select" value={value} onChange={e=>change(typeof value==='number'?+e.target.value:e.target.value)}>{opts.map((v:string,i:number)=><option key={v} value={v}>{text[i]??v}</option>)}</select>)}
+ <button className="btn" onClick={()=>refresh(revision+1)}>{t('تحديث','Refresh')}</button></div>
+ <small>{t('نشاط الطلاب المجمّع بتوقيت كربلاء. الأرقام مرات استخدام تقريبية، وقد تتكرر من نفس الجهاز. اليوم غير مكتمل.','Aggregated student activity in Karbala time. Approximate events may repeat per device. Today is partial.')}</small>
+ {status||!rows.length?<p role="status">{status==='error'?t('تعذّر تحميل التقرير.','Report unavailable.'):status?t('جارٍ التحميل…','Loading…'):t('ماكو بيانات لهالاختيار بعد.','No data for this selection yet.')}</p>:<>
+ <div className="pulseStats">{stats.map(([k,v])=><div key={k}>{k}<b dir="ltr">{v}</b></div>)}</div>
+ <h3>{t('أولويات التطوير','Development priorities')}</h3>
+ {notes.length?notes.slice(0,5).map(x=><p key={x}>{x}</p>):<p>{total>=20?t('الأكثر فتحاً • ','Most opened • ')+name(keys[0]):t('نحتاج استخدام أكثر قبل التوصية.','More activity needed for recommendations.')}</p>}
+ <div className="pulseGrid"><section><strong>{t('اختر ميزة للتفاصيل','Select a feature')}</strong>
+ {keys.filter(k=>n(k)||b[k]).map(k=><button className="pulseLine" key={k} aria-pressed={k===picked} onClick={()=>F(k)}><span>{name(k)}</span><meter max={Math.max(1,n(keys[0]))} value={n(k)}/><b>{n(k)}</b></button>)}</section>
+ <section><strong>{name(picked)}</strong>
+ <div className="pulseRing" style={{background:'conic-gradient(#5146df '+percent(n(picked),total)+',var(--border) 0)'}}><b>{percent(n(picked),total)}</b></div>
+ <p>{t('حصة من الفتحات','Share of opens')}</p>
+ <p>{t('الحالية / السابقة','Current / previous')} <b dir="ltr">{n(picked)} / {b[picked]??'—'}</b></p>
+ <p>{t('انتقال خلال ٤ ثوانٍ','Switch within 4s')} · {n('quick_'+picked)}</p>
+ <p>👍 {n('up_'+picked)}　👎 {n('down_'+picked)}</p>
+ <small>{t('الانتقال السريع مؤشر للمراجعة فقط. الشرطة تعني غياب البيانات.','Quick switches are only a signal. A dash means missing data.')}</small></section>
+ {bars('date',t('النشاط اليومي','Daily opens'))}{bars('hour',t('ساعات النشاط','Hours'))}{bars('stage',t('المراحل','Stages'))}{bars('period',t('الوجبات','Periods'))}{bars('device',t('الأجهزة','Devices'))}{bars('errors',t('الأخطاء حسب الجهاز','Errors by device'))}{bars('subject',t('المواد الأكثر فتحاً','Top subjects'))}{bars('lecture',t('الملفات الأكثر فتحاً','Top files'))}{bars('release',t('الفتحات حسب إصدار النشر','Opens by deployment'))}
+ </div></>}
+ </>}
+ </details>
+}

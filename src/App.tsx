@@ -1,3 +1,6 @@
+import {Pulse} from './components/Pulse'
+import {StudentPulse} from './components/StudentPulse'
+import {hit} from './lib/pulse'
 import { InstallApp } from './components/InstallApp';
 import {isChatFilter,type FilterName} from './lib/sanadSections';
 import {BrandMark} from './components/BrandMark';
@@ -266,10 +269,12 @@ export function App() {
       setSyncStatus({ busy: true, labelAr, labelEn, durationMs: null });
       try {
         return await task;
+      } catch(error){hit("failed");throw error
       } finally {
         const elapsed = fromNavigationStart
           ? Math.round(performance.now())
           : Math.round(performance.now() - start);
+        hit("sync");hit("ms",Math.max(1,Math.min(elapsed,60000)));if(elapsed>3000)hit("slow");
         setSyncStatus({ busy: false, labelAr, labelEn, durationMs: elapsed });
       }
     },
@@ -1182,6 +1187,8 @@ export function App() {
                 {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
                 {adminTools}
               </>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse lang={lang} storage={storageStats}/>}
+            {ordinaryUser&&<StudentPulse key={currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}/>}
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
@@ -1562,7 +1569,7 @@ export function App() {
                 const key=periodKey('enghub-study-pack:')+currentUser.id;
                 localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),[id]:target.fileUrl}));
               }catch{/* saving still works when storage is full */}
-              if (!cached) return false;
+              hit(cached?'saved':'saveFail');if (!cached) return false;
             }
             setState((p) => ({
               ...p,

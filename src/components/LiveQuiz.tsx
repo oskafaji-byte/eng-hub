@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import {reactSanad} from './SanadCompanion'
 import {period,scopeName,periodKey} from '../lib/period'
 import { useEffect, useRef, useState } from 'react';
@@ -77,6 +78,8 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
         return;
       }
       const next = data as Round;
+      if(!next.host&&(!round||round.code!==next.code)){pulseHit('quiz');if(!next.ended)pulseHit('joined')}
+      if(action==='vote'&&round?.answer===null)pulseHit('voted')
       if (next.ended && !round?.ended) {
  tone('finish')
  if(!next.host&&next.answer!==null&&next.solution!==null)reactSanad(next.answer===next.solution?'win':'retry')

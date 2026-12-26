@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import {period,scopeName} from '../lib/period'
 import { karbalaZone } from '../lib/karbalaTime';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
@@ -193,6 +194,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
       return result;
     }
     function failed(error: unknown) {
+      if(!signal?.aborted)pulseHit('loadFail');
       if (!signal?.aborted) setLoadError(typeof error === 'number' && error > 0 ? error : -2);
     }
     if (!schedule && !mayEdit) {

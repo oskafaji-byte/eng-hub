@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import {learnSubmitted} from '../lib/sanadWordMemory';
 import {periodKey} from '../lib/period'
 import { GuideDialog } from './GuideDialog';
@@ -181,7 +182,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   const entriesCount = selected ? thread?.posts.length ?? 0 : entries.length;
 
   function choose(id: string | null) {
-    setSelected(id);
+    pulseHit('discussion');setSelected(id);
     setThread(null);
     setOffset(0);
     setCreating(false);
@@ -247,6 +248,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
   function changePost(operation: 'accept' | 'pin' | 'react', post?: string, emoji?: string) {
     void run(async () => {
       await discussionRequest(destination, viewer, operation, { thread: selected, post, emoji });
+      if(operation==='accept'&&!thread?.posts.some(p=>p.id===post&&p.accepted))pulseHit('helpful');
       setReactionPicker(null);
       setVersion(v => v + 1);
     });

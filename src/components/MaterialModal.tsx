@@ -1,3 +1,4 @@
+import {hit as pulseHit} from '../lib/pulse'
 import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
 import {isCloudConfigured} from '../lib/supabase';
 import {ImageClarity} from './ImageClarity'
@@ -105,6 +106,14 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
 }) => {
   const dict = t(lang);
   const [aiLoading, setAiLoading] = useState(false);
+  const summaryBox=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const box=summaryBox.current
+    if(!box||!window.IntersectionObserver)return
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){pulseHit('summary');observer.disconnect()}})
+    observer.observe(box)
+    return ()=>observer.disconnect()
+  },[material.aiSummary])
   const jobKey = `enghub-ai-summary:${currentUser.id}:${material.id}`;
   const [backgroundJob, setBackgroundJob] = useState<{ key: string; id: string } | null>(null);
   const activeJob = backgroundJob?.key === jobKey ? backgroundJob : null;
@@ -445,7 +454,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const handleCopyAi = async () => {
     if (!material.aiSummary) return;
     try {
-      await navigator.clipboard.writeText(material.aiSummary);
+      await navigator.clipboard.writeText(material.aiSummary);pulseHit('summaryCopy');
       setCopiedAi(true);
       setTimeout(() => setCopiedAi(false), 2000);
     } catch {
@@ -805,7 +814,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
 
         {/* AI Summary Box */}
         {material.aiSummary && (
-          <div
+          <div ref={summaryBox}
             style={{
               background: 'var(--primary-soft)',
               border: '1px solid rgba(79, 70, 229, 0.2)',
