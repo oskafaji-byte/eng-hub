@@ -1,3 +1,4 @@
+import {understood,extraAnswer} from './sanadIraqi.ts'
 import {clean} from './sanadCommands.ts';
 import {guides,type GuidePage} from './platformGuides.ts';
 type Language='ar'|'en';
@@ -35,8 +36,9 @@ function index(lang:Language){
 }
 const cache:Partial<Record<Language,ReturnType<typeof index>>>={};
 export function localAnswer(raw:string,lang:Language):Answer|undefined{
- const q=clean(raw),ar=lang==='ar';
+ const q=understood(raw),ar=lang==='ar';
  if(/^(?:وديني|افتح|روح|خذني|open|go to) /.test(q)||/^(شلونك|شلونج|كيف حالك|how are you|شنو اخبارك|شنو فاتني|شنو عندي|وين وقفت)/.test(q)||/باچر|باجر|غدا|tomorrow|اقرب امتحان|next exam/.test(q))return;
+ const extra=extraAnswer(q,ar);if(extra)return extra;
  const formula=formulas.find(([pattern])=>pattern.test(q)) ??
   (/(فولتيه|جهد|voltage)/.test(q)&&/مقاومه|resistance/.test(q)&&/تيار|current/.test(q)?formulas[7]:undefined);
  if(formula){

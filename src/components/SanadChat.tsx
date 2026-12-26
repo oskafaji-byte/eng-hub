@@ -1,3 +1,4 @@
+import {understood} from '../lib/sanadIraqi'
 import {sectionMatches,type Section,type Access} from '../lib/sanadSections';
 import {personalHits,ranked,sources,type Hit} from '../lib/sanadSources';
 import {lectureTerms,lectureRequest} from '../lib/sanadPassage';
@@ -12,7 +13,6 @@ import { createPortal } from 'react-dom';
 import { X, Send, Power, ChevronUp } from 'lucide-react';
 import {
   sanadBanter, nextLine,
-  clean,
   findCourses,
   lectureNumber,
   matchingLectures,
@@ -67,7 +67,7 @@ export function SanadChat({
   const t = (a: string, b: string) => (lang === 'ar' ? a : b);
 
   const assistantName = t('سَنَد الذكي', 'Smart Sanad');
-  const version = '4.1';
+  const version = '5.0';
   const [custom,customize]=useState(false);
   const [text, set] = useState('');
   const [reply, say] = useState(
@@ -440,7 +440,9 @@ export function SanadChat({
          ?t('ملفات PDF المفحوصة ','PDFs checked ')+(files.length-skipped)+'/'+files.length
          :t('ماكو PDF محفوظ. بحثت بالعناوين والمصادر المحلية المتاحة.','No saved PDFs. Checked titles and available local sources.');
         say(t('ما لگيت تطابق. ','No match. ')+coverage+note);
-        if(terms.length>1)list(terms.slice(0,4).map(label=>({label,run:()=>void ask(t('بمحاضراتي ','In my lectures ')+label)})));
+        list([...(terms.length>1?terms.slice(0,3).map(label=>({label,run:()=>void consult(label)})):[]),
+          ...(access.desk?[{label:t('البحث والمفضلة','Search & favorites'),run:()=>run('library')}]:[]),
+          ...(access.topics?[{label:t('اسأل بالمناقشات','Ask in discussions'),run:()=>run('topics')}]:[])])
       }
     }catch{
       if(!control.signal.aborted)say(t('تعذّر البحث بالمصادر المحفوظة.','Saved source search unavailable.'));
@@ -450,13 +452,13 @@ export function SanadChat({
   }
   async function ask(raw: string) {
     if (busy || scan.current) return;
-    const q = clean(raw);
+    const q = understood(raw);
     if (!q) return;
     expand(false);
     list([]);
     set('');
     setQuiz(null);
-    const choices=sectionMatches(raw,access);
+    const choices=sectionMatches(q,access);
     if(choices.length){
       const courses=findCourses(q,subjects);
       if(choices.length===1&&!courses.length)return openSection(choices[0].id);
@@ -465,7 +467,7 @@ export function SanadChat({
         ...courses.map(s=>({label:t('مادة · '+s.nameAr,'Subject · '+s.nameEn),run:()=>choose(s,0)}))]);
       return;
     }
-    const request=lectureRequest(raw);
+    const request=lectureRequest(q);
     if(request!==undefined)return consult(request);
     if (/اوتو[ا]? العلم|معني اسم المنصه|معني اسم البرنامج|ليش هالاسم|ootul ilm|platform name/.test(q))
       return say(t('«أُوتُوا الْعِلْمَ» يعني اللي منحهم الله العلم. الاسم من سورة المجادلة، الآية ١١. اضغط اسم المنصة حتى تقراها كاملة.','Ootul Ilm means “those given knowledge”. Tap the platform name to read Al-Mujadilah 58:11.'));
@@ -607,16 +609,17 @@ export function SanadChat({
     }
     if (/^(المواد|افتح المواد|محاضراتي|courses)$/.test(q)) return run('courses');
     if (matches.length === 1) return choose(matches[0], n);
-    if(!matches.length&&lectureTerms(raw).length&&/^(وين|شنو|اشرح|what|where|explain) /.test(q))return consult(raw);
+    if(!matches.length&&lectureTerms(q).length&&/^(وين|شنو|اشرح|عرف|ما هو|تعريف|what|where|explain|define) /.test(q))return consult(q);
     if (!matches.length && /المواد|محاضراتي|courses/.test(q)) return run('courses');
-    say(
-      matches.length
-        ? t(iraqi('talk7',["أي مادة تقصد؟","طَلَعن أكثر من وحدة، يا وحدة تريد؟","حدّدلي يا مادة من هذني؟","هاي المواد اللي لگيتها، يا وحدة نفتح؟"]), 'Which subject?')
-        : t(
-            iraqi('talk8',["بعدني أتعلّم! جرّب اسم مادة، «شنو عندي باچر؟» أو «مؤقت ربع ساعة».","ما لگطتها يمعود، اكتبلي اسم المادة وحده.","عيدها إليّ بطريقة ثانية، مثلاً «ودّيني للرياضيات».","اممم، هاي ما فهمتها. تقصد مادة؟ اكتب اسمها."]),
-            'Try a subject, “tomorrow” or “timer 15”.',
-          ),
-    );
+    if(!matches.length){
+      const nearby=sectionMatches(q,access,true)
+      say(t('تقصد موضوع بمحاضراتك لو تريد أفتحلك قسم؟','Is this a lecture topic or an app section?'))
+      list([{label:t('فتّش بمحاضراتي وملخصاتي','Search my files and summaries'),run:()=>void consult(q)},
+        ...nearby.map(x=>({label:t(x.ar,x.en),run:()=>openSection(x.id)})),
+        ...(access.desk&&!nearby.length?[{label:t('أدوات الطالب','Student tools'),run:()=>run('tools')},{label:t('حقيبة الامتحان','Exam pack'),run:()=>run('review')}]:[])])
+      return
+    }
+    say(t(iraqi('talk7',["أي مادة تقصد؟","طَلَعن أكثر من وحدة، يا وحدة تريد؟","حدّدلي يا مادة من هذني؟","هاي المواد اللي لگيتها، يا وحدة نفتح؟"]), 'Which subject?'));
     list(
       matches.map((s) => ({
         label:

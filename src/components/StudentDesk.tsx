@@ -152,6 +152,8 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
       score:readiness(lectures.length,lectures.length-pending.length,cards.length+attempts.length,known+correct,missed)}
   })
   const plan=dayPlan(stats.filter(x=>!skipped.includes(x.id)),budget)
+  const urgent=stats.filter(x=>x.exam&&Date.parse(x.exam)-Date.parse(today)<=3*86400000).sort((a,b)=>a.exam!.localeCompare(b.exam!))[0]
+  const practice=stats.find(x=>x.missed>=2)
   const coach=plan[0] && stats.find(x=>x.id===plan[0].id);
   const recent=(offset:number)=>files.filter(m=>complete(m)&&done[m.id].time>Date.now()-(offset+7)*86400000&&done[m.id].time<=Date.now()-offset*86400000).length
   const focusLog=readStudyData<number[]>(base+'focus-minutes',[])
@@ -213,6 +215,10 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
       <section className="desk-summary plan-panel">
         <label> {t('سَنَد','Sanad')} <select className="select" value={sanad} onChange={e=>{level(e.target.value);setFailed(!saveStudyData(base+'sanad',e.target.value))}}>
         <option value="off">{t('إيقاف','Off')}</option><option value="normal">{t('مختصر','Brief')}</option><option value="friendly">{t('تفاعلي','Friendly')}</option></select></label>
+        {sanad!=='off'&&(urgent||practice)&&<div className="desk-line">
+          {urgent&&<button className="btn" onClick={()=>{setSubject(urgent.id);reviewTab()}}>{t('سَنَد • نراجع للامتحان؟ ','Sanad • Exam review ')}{name(urgent.s)} · {urgent.exam}</button>}
+          {practice&&<button className="btn" onClick={()=>{setSubject(practice.id);reviewTab();requestAnimationFrame(()=>document.querySelector('[data-mistakes]')?.scrollIntoView({block:'center'}))}}>{t('خل نراجع أخطاء ','Review mistakes • ')}{name(practice.s)} ({practice.missed})</button>}
+        </div>}
         {sanad!=='off'&&plan.length>0&&<p>{sanad==='friendly'&&t('لا تتوتر، نرتّبهن وحدة وحدة. ','One step at a time. ')}{t('اضغط اسم المادة حتى تراجعها.','Select the subject name to review it.')}</p>}
         <div className="desk-bar"><strong>{t('ماذا أدرس اليوم؟','What should I study today?')}</strong>
           <div className="desk-line">{[15,30,60,90,120].map(n=><button key={n} className="btn" aria-pressed={budget===n} onClick={()=>{setBudget(n);saveStudyData(base+'budget',n);tone()}}>{n} {t('د','min')}</button>)}</div>
