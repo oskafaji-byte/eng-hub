@@ -23,6 +23,11 @@ try{
  unlinkSync(pw)
  run('pg_ctl',['-D',dir,'-l',join(temp,'log'),'-o','-h 127.0.0.1 -p '+env.PGPORT,'-w','start'])
  started=true
+ if(process.argv.includes('--check-signup')){
+   const ddl=readFileSync(new URL('../supabase/migrations/20261227212000_require_staff_role.sql',import.meta.url),'utf8')
+   run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],"begin;\ncreate schema auth;\ncreate role anon;\ncreate role authenticated;\ncreate table auth.users(id int primary key,raw_app_meta_data jsonb,raw_user_meta_data jsonb);\ninsert into auth.users values(0,null,null);\n"+ddl+"\nupdate auth.users set raw_user_meta_data='{}' where id=0;\ninsert into auth.users values(1,'{\"enghub_role\":\"admin\"}',null),(2,'{\"enghub_role\":\"teacher\"}',null),(3,'{}',null);\nupdate auth.users set raw_app_meta_data='{\"enghub_role\":\"chapter_representative\"}' where id=3;\nset constraints all immediate;\ndo $$begin\n begin\n  insert into auth.users values(4,null,'{\"enghub_role\":\"admin\"}');\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n begin\n  insert into auth.users values(5,'{\"enghub_role\":\"guest\"}',null);\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n if (select count(*) from auth.users)<>4 then raise exception 'Roster mismatch';end if;\nend$$;\nrollback;")
+   console.log('signup checks passed')
+ }
  const filters=['--no-owner','--no-privileges','-n','public','-t','subjects','-t','materials','-t','eve_subjects','-t','eve_materials',file]
  const schema=run('pg_restore',['-s','-f','-',...filters]).replace(/^ALTER TABLE ONLY public\.(?:eve_)?(?:subjects|materials) ALTER COLUMN \w+ SET \(pg_attver=\d+\);\r?$/gm,'')
  run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],schema)
