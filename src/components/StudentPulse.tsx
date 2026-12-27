@@ -1,3 +1,4 @@
+import {viewTracker} from '../lib/pulseVisits'
 import {useEffect,useRef,useState} from 'react'
 import {currentMode} from '../lib/sanadStyle'
 import {Star,History} from 'lucide-react'
@@ -28,9 +29,14 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
     if(p.send&&k!=='summary'&&times===3&&!p.rated.includes(k))promptFor(old=>old||k)
     if(p.personal)save({recent:id?[id,...p.recent.filter(x=>x!==id)].slice(0,5):p.recent,counts:{...p.counts,[k]:(p.counts[k]||0)+1}})
  },pref.send),[stage,pref.send])
- useEffect(()=>{const t=setTimeout(()=>hit(tab==='planning'&&section==='rooms'?'rooms':tab),150);return ()=>clearTimeout(t)},[tab,section])
+ const [trackView]=useState(()=>viewTracker(['reload','back_forward'].includes((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined)?.type||'')))
+ const view=tab==='planning'&&section==='rooms'?'rooms':tab
+ useEffect(()=>{
+   const timer=setTimeout(()=>{if(!document.hidden&&trackView(view))hit(view)},350)
+   return ()=>clearTimeout(timer)
+ },[view,trackView])
  const fileStage=material?subjects.find(s=>s.id===files.find(m=>m.id===material)?.subjectId)?.stage:undefined
- useEffect(()=>{if(material){const t=setTimeout(()=>hit('lecture',1,material,fileStage),200);return ()=>clearTimeout(t)}},[material,fileStage])
+ useEffect(()=>{if(material&&fileStage!==undefined){const t=setTimeout(()=>{if(!document.hidden)hit('lecture',1,material,fileStage)},350);return ()=>clearTimeout(t)}},[material,fileStage])
  useEffect(()=>{if(asking)hit('sanad')},[asking])
  if(tab!=='courses')return null
  sanad=sanad&&!['quiet','exam'].includes(currentMode(user))

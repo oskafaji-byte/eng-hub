@@ -61,7 +61,7 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  [t('مساحة الملفات المقدّرة الآن','Est. file storage now'),percent(Number(storage.usedMb),storage.totalMb)]]
  return <details className="card pulse" onToggle={e=>set(e.currentTarget.open)}>
  <summary><Activity size={17}/> {t('نبض المنصة','Platform pulse')}</summary>
- {open&&<><div className="pulseFilters">
+ {open&&<><p>{t("الفتحات مرات استخدام وليست عدد طلبة. قارن حسب إصدار النشر، فالبيانات القديمة قد تشمل إعادة تحميل الصفحة. تصنيف الجهاز تقديري.","Opens count uses, not students. Compare by build. Older data may include reloads. Device categories are estimates.")}</p><div className="pulseFilters">
  {[[days,D,[1,7,30],[t('اليوم','Today'),t('٧ أيام','7 days'),t('٣٠ يوم','30 days')],t('الفترة','Range')],
  [scope,S,['all','morning','evening'],[t('الوجبتان','Both periods'),name('morning'),name('evening')],t('الدراسة','Period')],
  [grade,G,[0,1,2,3,4,5,6],[t('كل المراحل','All stages')],t('المرحلة','Stage')],

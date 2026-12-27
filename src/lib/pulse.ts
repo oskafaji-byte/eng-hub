@@ -1,3 +1,4 @@
+import {deviceClass} from './pulseVisits'
 import {COURSE_STAGE_STORAGE_KEY} from './courseStage'
 import {period} from './period'
 export const labels:Record<string,string[]>={
@@ -6,8 +7,8 @@ type RecordHit=(k:string,v?:number,id?:string,grade?:number)=>void
 let record:RecordHit=()=>{}
 export function hit(k:string,v=1,id?:string,grade?:number){record(k,v,id,grade)}
 export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send:boolean){
- const ua=navigator.userAgent
- const device=/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':'Other'
+ const device=deviceClass(navigator)
+ send=send&&!navigator.webdriver&&!import.meta.env.DEV
  const pending=new Map<number,Map<string,{k:string,v:number,id?:string}>>()
  function selectedStage(){
    try{const n=Number(sessionStorage.getItem(COURSE_STAGE_STORAGE_KEY));if(Number.isInteger(n)&&n>=1&&n<=6)return n}catch{}
@@ -17,8 +18,11 @@ export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send
  function flush(){
    if(!send||!pending.size||!navigator.onLine)return
    for(const [stage,group] of pending){
-   const items=[...group.values()]
+   const entries=[...group.values()]
+   for(let offset=0;offset<entries.length;offset+=48){
+   const items=entries.slice(offset,offset+48)
    void fetch('/pulse',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,period,device,items})}).catch(()=>{})
+   }
    }
    pending.clear()
  }
