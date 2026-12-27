@@ -50,6 +50,23 @@ export async function onRequest({ request, env }) {
     return error ? reply({ error: 'Could not change password.' }, 400) : reply({ ok: true });
   }
   if (callerMetadata.enghub_role !== 'admin') return reply({ error: 'Access denied.' }, 403);
+  if(payload?.action==='revealInvite'){
+    const {id,password}=payload
+    const email=caller.user.email
+    if(!email||typeof id!=='string'||!uuid.test(id)||typeof password!=='string'||!password||password.length>256)return reply({},400)
+    // Isolate the password check from both the admin session and service client.
+    const verifier=createClient(url,key,{global:{fetch:serviceFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
+    const {data,error}=await verifier.auth.signInWithPassword({email,password})
+    if(error||!data.session)return reply({},403)
+    try{
+      if(data.user?.id!==caller.user.id||data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
+      const read=await client.from('invite_codes').select('code').eq('id',id).single()
+      if(read.error||!read.data?.code)return reply({},404)
+      const audit=await client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'invite_codes',action:'REVEAL',record_id:id})
+      if(audit.error)return reply({},503)
+      return reply({code:read.data.code})
+    }finally{await verifier.auth.signOut({scope:'local'})}
+  }
 
   if (request.method === 'GET') {
     const accounts = [];

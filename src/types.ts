@@ -33,7 +33,6 @@ export interface PlatformSettings {
 
 export interface InviteCode {
   id: string;
-  code: string;
   label: string;
   maxUses: number;
   usesCount: number;

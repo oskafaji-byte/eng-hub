@@ -1450,9 +1450,8 @@ export function App() {
                 materials={library}
                 subjects={state.subjects}
                 onCreateInvite={async (label) => {
-                  const token = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
                   const invite = {
-                    id: crypto.randomUUID(), code: `ENG-${token}`, label,
+                    id: crypto.randomUUID(), label,
                     maxUses: 200, usesCount: 0, isActive: true, createdAt: new Date().toISOString(),
                   };
                   try {

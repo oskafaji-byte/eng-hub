@@ -194,7 +194,7 @@ export function DiscussionAdmin({ lang, materials = [], subjects = [], invites =
           }}>
             <div className="discussion-form-pair">
               <label>{label('رمز الدعوة', 'Invitation code')}<select className="select" name="invite" required>
-                {invites.map(invite => <option key={invite.id} value={invite.id}>{invite.label || invite.code}</option>)}
+                {invites.map(invite => <option key={invite.id} value={invite.id}>{invite.label || '#'+invite.id.slice(0,8)}</option>)}
               </select></label>
               <label>{label('المرحلة عند استخدام الرمز', 'Stage on redemption')}<select className="select" name="stage">
                 <option value={0}>{label('مرحلة الدعوات العامة', 'Default invitation stage')}</option>

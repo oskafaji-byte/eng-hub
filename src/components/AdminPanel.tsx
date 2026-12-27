@@ -1,3 +1,4 @@
+import {InviteReveal} from './InviteReveal'
 import { SwitchPeriod } from './PeriodChooser';
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, KeyRound, MessageCircle, Plus, Settings, Sparkles, Trash2 } from 'lucide-react';
@@ -81,6 +82,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setTimeout(() => setSavedToast(false), 2500);
   };
 
+  const [revealing,reveal]=useState('')
+  const hideInvite=React.useCallback(()=>reveal(''),[])
   const handleAddInvite = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCodeLabel.trim()) return;
@@ -295,9 +298,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               }}
             >
               <div>
-                <strong style={{ fontFamily: 'monospace', fontSize: '1rem', color: 'var(--primary)' }}>
-                  {inv.code}
-                </strong>
+                {revealing===inv.id?<InviteReveal id={inv.id} ar={lang==='ar'} close={hideInvite}/>:
+                  <button type="button" className="btn" onClick={()=>reveal(inv.id)}>{lang==='ar'?'•••• عرض الرمز':'•••• Reveal code'}</button>}
                 <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                   {inv.label} • {inv.usesCount}/{inv.maxUses}
                 </div>

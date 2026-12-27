@@ -42,17 +42,7 @@ const DEFAULT_STATE: AppState = {
     timetableDays: [0, 1, 2, 3, 4],
     timetableTransposed: false,
   },
-  inviteCodes: [
-    {
-      id: 'inv-1',
-      code: 'ENG-2026',
-      label: 'الدفعة الرئيسية - المرحلة الثانية',
-      maxUses: 250,
-      usesCount: 42,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  inviteCodes: [],
   subjects: [
     {
       id: 'sub-1',
@@ -217,6 +207,7 @@ export function loadState(): AppState {
     return {
       ...initial,
       ...parsed,
+      inviteCodes: [],
       currentUser: parsed.currentUser?.cloudAccount || parsed.currentUser?.role === 'chapter_representative'
         || (parsed.currentUser?.role === 'admin' && isCloudConfigured)
         || (parsed.currentUser?.role === 'student' && parsed.currentUser.id.startsWith('stu-'))
@@ -233,7 +224,7 @@ export function saveState(state: AppState): void {
   try {
     const currentUser = state.currentUser?.cloudAccount ? null : state.currentUser;
     if(currentUser?.role==='student'&&localStorage.getItem(LOGIN)===null)rememberLogin(currentUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, currentUser }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, currentUser, inviteCodes: [] }));
   } catch {
     // Ignore quota errors in demo mode
   }

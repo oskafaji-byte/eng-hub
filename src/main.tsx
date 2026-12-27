@@ -48,3 +48,10 @@ if (saved) {
 }
 
 try { localStorage.removeItem('enghub_gemini_api_key_v1') } catch { /* Storage disabled */ }
+
+for(const key of ['enghub_local_state_v1','evening:enghub_local_state_v1']){
+  try{
+    const cached=JSON.parse(localStorage.getItem(key)||'null')
+    if(cached?.inviteCodes?.length) localStorage.setItem(key,JSON.stringify({...cached,inviteCodes:[]}))
+  }catch{ /* unavailable storage */ }
+}

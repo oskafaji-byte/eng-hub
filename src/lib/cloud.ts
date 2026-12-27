@@ -31,7 +31,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
     announcementsRes,
   ] = await Promise.all([
     supabase.from(scopeName('platform_settings')).select('*').eq('id', 1).maybeSingle(),
-    supabase.from('invite_codes').select('*').order('created_at', { ascending: false }),
+    supabase.from('invite_codes').select('id,label,max_uses,uses_count,is_active,created_at').order('created_at', { ascending: false }),
     supabase.from(scopeName('subjects')).select('*').order('stage', { ascending: true }),
     supabase.from(scopeName('materials')).select('*').order('created_at', { ascending: false }),
     supabase.from(scopeName('announcements')).select('*').order('created_at', { ascending: false }),
@@ -74,7 +74,7 @@ export async function fetchCloudSnapshot(): Promise<CloudSnapshot | null> {
     settings,
     inviteCodes: (invitesRes.data ?? []).map((r) => ({
       id: r.id,
-      code: r.code,
+
       label: r.label ?? '',
       maxUses: r.max_uses ?? 200,
       usesCount: r.uses_count ?? 0,
@@ -162,7 +162,7 @@ export async function cloudCreateInvite(inv: InviteCode): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.from('invite_codes').insert({
     id: inv.id,
-    code: inv.code,
+
     label: inv.label,
     max_uses: inv.maxUses,
     uses_count: inv.usesCount,
