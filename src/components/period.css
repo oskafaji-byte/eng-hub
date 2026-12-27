@@ -93,3 +93,10 @@
   pointer-events: none;
 }
 .admin-content-tools > .period-switch { margin-block: 0; }
+
+[data-theme='dark'] .period-start { background:var(--bg); color:var(--text); }
+[data-theme='dark'] .period-start section { background:var(--surface); border-color:var(--border-strong); }
+[data-theme='dark'] .period-brand { color:var(--primary); }
+[data-theme='dark'] .period-start :is(p,small) { color:var(--text-muted); }
+[data-theme='dark'] .period-start button { background:var(--primary-soft); color:var(--primary); border-color:var(--border-strong); }
+[data-theme='dark'] .period-choices button:first-child { background:var(--warning-soft); color:var(--warning); }

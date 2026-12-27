@@ -568,7 +568,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
                   <button
                     type="button"
                     className="btn"
-                    style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
+                    style={{ background: 'var(--danger-fill)', color: '#fff', borderColor: 'var(--danger)' }}
                     disabled={deletingMaterial}
                     onClick={() => void handleDeleteMaterial()}
                   >

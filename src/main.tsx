@@ -5,6 +5,10 @@ import './index.css';
 import { PeriodChooser } from './components/PeriodChooser';
 import { choosePeriod, savedPeriod, type Period } from './lib/period';
 
+try {
+  if (localStorage.getItem('enghub_dark') === 'true') document.documentElement.dataset.theme='dark'
+} catch { /* Storage unavailable */ }
+
 window.addEventListener('vite:preloadError', () => {
   window.location.reload();
 });

@@ -392,7 +392,7 @@
   color: var(--primary);
 }
 .sanadChat form button[type='submit'] {
-  background: var(--primary);
+  background:var(--primary-fill);
   color: #fff;
 }
 .sanadChat form button:disabled {
@@ -506,5 +506,5 @@
 .sanadPreview{display:grid;place-items:center;position:relative;width:100px;height:108px}
 .sanadPreview :is(.sanad3d,.sanadFigure){width:94px;height:104px}
 .sanadPreview~select{flex:1;min-width:125px;max-width:100%}
-.sanadChips [aria-pressed="true"]{background:var(--primary);color:white}
+.sanadChips [aria-pressed="true"]{background:var(--primary-fill);color:white}
 .sanadChips .sanadChips{width:100%;box-shadow:none;align-items:center}

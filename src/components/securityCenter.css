@@ -18,6 +18,6 @@
 .security-state[data-level="clear"] { --dot:#119669; }
 .security-tabs { display:flex; gap:6px; margin-block:12px; }
 .security-tabs button { flex:1; white-space:normal; padding-inline:4px; }
-.security-tabs [aria-pressed="true"] { background:var(--primary); color:white; }
+.security-tabs [aria-pressed="true"] { background:var(--primary-fill); color:white; }
 .security-center > div > .desk-summary { background:none; padding:0; margin:0; }
 .security-center > div > .desk-summary > summary { display:none; }

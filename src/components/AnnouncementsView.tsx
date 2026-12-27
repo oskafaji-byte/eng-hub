@@ -82,25 +82,25 @@ const PRIORITY_STYLES: Record<
 > = {
   urgent: {
     bg: 'rgba(239, 68, 68, 0.14)',
-    color: '#ef4444',
+    color: 'var(--danger)',
     border: '#ef4444',
     icon: <AlertTriangle size={15} />,
   },
   exam: {
     bg: 'rgba(245, 158, 11, 0.16)',
-    color: '#d97706',
+    color: 'var(--notice-amber,#d97706)',
     border: '#f59e0b',
     icon: <FileWarning size={15} />,
   },
   schedule: {
     bg: 'rgba(14, 165, 233, 0.15)',
-    color: '#0284c7',
+    color: 'var(--notice-blue,#0284c7)',
     border: '#0ea5e9',
     icon: <CalendarClock size={15} />,
   },
   rooms: {
     bg: 'rgba(13, 148, 136, 0.14)',
-    color: '#0f766e',
+    color: 'var(--notice-teal,#0f766e)',
     border: '#0d9488',
     icon: <Armchair size={15} />,
   },
@@ -112,7 +112,7 @@ const PRIORITY_STYLES: Record<
   },
   general: {
     bg: 'rgba(99, 102, 241, 0.13)',
-    color: '#6366f1',
+    color: 'var(--primary)',
     border: '#6366f1',
     icon: <Bell size={15} />,
   },
@@ -536,7 +536,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       <span
                         className="badge"
                         style={{
-                          background: 'var(--danger)',
+                          background: 'var(--danger-fill)',
                           color: '#fff',
                           fontSize: '0.7rem',
                         }}
@@ -643,7 +643,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                               style={{
                                 padding: '5px 10px',
                                 fontSize: '0.78rem',
-                                background: 'var(--danger)',
+                                background: 'var(--danger-fill)',
                                 color: '#fff',
                                 borderColor: 'var(--danger)',
                               }}

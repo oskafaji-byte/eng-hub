@@ -1003,7 +1003,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                         <button
                           type="button"
                           className="btn"
-                          style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
+                          style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--danger-fill)', color: '#fff', borderColor: 'var(--danger)' }}
                           disabled={Boolean(deletingMaterialId)}
                           onClick={() => void deleteLecture(mat.id)}
                         >
