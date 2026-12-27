@@ -32,6 +32,57 @@ async function requestAccounts(method: string, body?: object) {
   return response.json();
 }
 
+function AdminPair({ar}:{ar:boolean}){
+  const t=(a:string,b:string)=>ar?a:b
+  const [admins,setAdmins]=useState<{name:string;self:boolean}[]>([])
+  const [busy,setBusy]=useState(false)
+  const [status,setStatus]=useState('')
+  const [done,setDone]=useState(false)
+  async function load(){
+    try{setAdmins(await requestAccounts('POST',{action:'adminRoster'}))}
+    catch{setStatus(t('تعذّر تحميل حسابات الإدارة.','Could not load administrators.'))}
+  }
+  async function submit(e:FormEvent<HTMLFormElement>){
+    e.preventDefault()
+    if(busy||done)return
+    const form=e.currentTarget
+    const fields=new FormData(form)
+    const password=String(fields.get('password'))
+    if(password!==fields.get('confirm')||password===fields.get('currentPassword')){
+      setStatus(t('تأكد من تطابق التأكيد واختلاف كلمتَي مرور الحسابين.','Match confirmation and use separate passwords.'))
+      return
+    }
+    if(!window.confirm(t('إنشاء أدمن ثانٍ بكامل صلاحياتك؟','Create a second administrator with full equal access?')))return
+    setBusy(true);setStatus('')
+    const payload={action:'createPeerAdmin',name:fields.get('name'),username:fields.get('username'),currentPassword:fields.get('currentPassword'),password}
+    form.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(el=>{el.value=''})
+    try{
+      const result=await requestAccounts('POST',payload)
+      setDone(true)
+      setStatus(result.logged?t('تم الإنشاء. يدخل الثاني بحسابه ويفعّل المصادقة من هاتفه.','Created. Sign in separately and enable MFA on your own phone.'):t('تم الإنشاء، تعذّر تسجيل النتيجة.','Created, but outcome logging failed.'))
+      await load()
+    }catch(err){
+      const code=err instanceof Error?err.message:''
+      setStatus(code==='access'?t('تحقق من كلمة مرورك والجلسة.','Check your password and session.'):code==='full'?t('حسابا الإدارة موجودان.','Both administrators exist.'):t('تعذّر الإنشاء. راجع اسم المستخدم وكلمة المرور وقائمة الحسابات.','Check the login, password and administrator list.'))
+      await load()
+    }finally{setBusy(false)}
+  }
+  return <details className="card" onToggle={e=>{if(e.currentTarget.open)void load();else e.currentTarget.querySelector('form')?.reset()}}>
+    <summary>{t('حسابا الإدارة','Administrators')}</summary>
+    <p>{t('نفس الصلاحيات. كل واحد يدير كلمة مروره ومصادقته فقط.','Equal access. Each administrator manages only their own password and MFA.')}</p>
+    {admins.map((a,i)=><div key={i}>{a.name}{a.self?t(' (أنت)',' (you)'):''}</div>)}
+    {admins.length===1&&admins[0].self&&!done&&<form onSubmit={submit} autoComplete="off" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,190px),1fr))',gap:8,marginTop:10}}>
+      <label>{t('اسم الأدمن الثاني','Second admin name')}<input className="input" required name="name" maxLength={64}/></label>
+      <label>{t('اسم المستخدم بالإنجليزية','Username')}<input className="input" required name="username" dir="ltr" minLength={3} maxLength={32}/></label>
+      <label>{t('كلمة مرورك للتحقق','Your current password')}<input className="input" required name="currentPassword" type="password" autoComplete="current-password"/></label>
+      <label>{t('كلمة الثاني (١٢ خانة فأكثر)','New password (12+ characters)')}<input className="input" required name="password" type="password" minLength={12} autoComplete="new-password"/></label>
+      <label>{t('تأكيد كلمة الثاني','Confirm new password')}<input className="input" required name="confirm" type="password" minLength={12} autoComplete="new-password"/></label>
+      <button className="btn btn-primary" disabled={busy}>{t('إنشاء أدمن مساوٍ','Create equal administrator')}</button>
+    </form>}
+    <div role="status">{status}</div>
+  </details>
+}
+
 export function AccountManagement({ lang }: { lang: Lang }) {
   const ar = lang === 'ar';
   const roleLabels = {
@@ -120,6 +171,8 @@ export function AccountManagement({ lang }: { lang: Lang }) {
   }
 
   return (
+    <>
+    <AdminPair ar={ar}/>
     <section className="card staffAccounts">
       <h2>{ar ? 'حسابات الممثلين والأساتذة' : 'Manage representatives and teachers'}</h2>
       <label className="staffPicker">
@@ -180,7 +233,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
         }}>{ar ? 'إعادة تعيين كلمة مرور الحساب' : 'Reset account password'}</button>
       )}
       <p role="status">{status}</p>
-    </section>
+    </section></>
   );
 }
 

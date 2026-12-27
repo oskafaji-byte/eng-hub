@@ -50,6 +50,44 @@ export async function onRequest({ request, env }) {
     return error ? reply({ error: 'Could not change password.' }, 400) : reply({ ok: true });
   }
   if (callerMetadata.enghub_role !== 'admin') return reply({ error: 'Access denied.' }, 403);
+  if(request.method==='POST' && ['adminRoster','createPeerAdmin'].includes(payload?.action)){
+    const roster=[]
+    for(let page=1;;page++){
+      const {data,error}=await client.auth.admin.listUsers({page,perPage:100})
+      if(error)return reply({},503)
+      for(const u of data.users){
+        if(u.app_metadata?.enghub_role==='admin')
+          roster.push({name:u.app_metadata.enghub_name,self:u.id===caller.user.id})
+      }
+      if(!data.nextPage||!data.users.length)break
+    }
+    if(payload.action==='adminRoster')return reply(roster)
+    if(roster.length!==1||!roster[0].self)return reply({code:'full'},409)
+    const {name,username,password,currentPassword}=payload
+    const email=typeof username==='string'&&usernameEmail(username)
+    if(!email||typeof name!=='string'||!name.trim()||name.length>64||
+      !validPassword(password)||password.length<12||!validPassword(currentPassword)||
+      password===currentPassword||!caller.user.email||payload.id!==undefined||payload.role!==undefined)
+      return reply({code:'details'},400)
+    const verifier=createClient(url,key,{global:{fetch:serviceFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
+    const proof=await verifier.auth.signInWithPassword({email:caller.user.email,password:currentPassword})
+    if(proof.error||!proof.data.session)return reply({},403)
+    try{
+      if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
+      // A single reserved UUID makes concurrent create-only requests collide in Auth.
+      const peerId='420fa4b0-a9a9-4085-9c76-0632b25ed623'
+      const audit=action=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'admin_accounts',action,record_id:peerId})
+      if((await audit('CREATE_REQUEST')).error)return reply({},503)
+      const {data,error}=await client.auth.admin.createUser({
+        id:peerId,email,email_confirm:true,password,
+        app_metadata:{enghub_role:'admin',enghub_stage:callerMetadata.enghub_stage,
+          enghub_username:normalizeLogin(username),enghub_name:name.trim()}
+      })
+      if(error||!data.user){await audit('CREATE_FAILED');return reply({code:'create'},409)}
+      const log=await audit('CREATED')
+      return reply({ok:true,logged:!log.error})
+    }finally{await verifier.auth.signOut({scope:'local'})}
+  }
   if(payload?.action==='revealInvite'){
     const {id,password}=payload
     const email=caller.user.email
