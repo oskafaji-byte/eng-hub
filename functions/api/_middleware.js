@@ -85,7 +85,7 @@ export async function onRequest({request,env,next,waitUntil,data}){
       if(!(Number(meta.enghub_reset_until)>Date.now())||route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403,'temporary')
     }
   }catch{return deny(503)}
-  if(route==='r2-upload')data.verifiedFileAdmin=actor
+  if(data&&dual)data.verifiedFileAdmin=actor
   const result=await next()
   if([401,403].includes(result.status))return refused(result.status)
   return result

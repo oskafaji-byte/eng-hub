@@ -16,25 +16,27 @@ async function sha(path){
  return hash.digest('hex');
 }
 if(await sha(archive)!==readFileSync(archive+'.sha256','utf8').split(/\s/)[0])throw Error('Invalid archive');
-const lines=execFileSync(join(process.env.ENGHUB_PG_BIN||'D:/laragon/bin/postgresql/postgresql-17.0-1/bin','pg_restore.exe'),['-a','-n','public','-t','materials','-f','-',archive],{encoding:'utf8',maxBuffer:128*1024*1024}).split(/\r?\n/);
-const cols=lines.find(l=>l.startsWith('COPY public.materials '));
-const keys=cols.split('(')[1].split(')')[0].split(', ');
 const jobs=[];
+for(const table of ['materials','eve_materials']){
+const lines=execFileSync(join(process.env.ENGHUB_PG_BIN||'D:/laragon/bin/postgresql/postgresql-17.0-1/bin','pg_restore.exe'),['-a','-n','public','-t',table,'-f','-',archive],{encoding:'utf8',maxBuffer:128*1024*1024}).split(/\r?\n/);
+const cols=lines.find(l=>l.startsWith('COPY public.'+table+' '));
+const keys=cols.split('(')[1].split(')')[0].split(', ');
 for(const line of lines.slice(lines.indexOf(cols)+1)){
  if(line==='\\.')break;
  const values=line.split('\t');
  const field=k=>values[keys.indexOf(k)];
  const url=field('file_url'),id=field('id');
  if(!/^[a-f0-9-]{36}$/i.test(id))throw Error('Invalid ID');
- jobs.push({id,url,title:field('title'),type:field('file_type')});
+ jobs.push({id,url,title:(table==='materials'?'صباحي · ':'مسائي · ')+field('title'),type:field('file_type')});
+}
 }
 const report=[];
 let failed=0,skipped=0;
 async function save({url,id,title,type}){
- if(!url.startsWith('https://pub-0d3df587499c4e5599e27d1c2bdc7092.r2.dev/')||type==='link'){
+ if(!url.startsWith('https://rgnxvbioukvckzzvudgi.supabase.co/storage/v1/object/public/materials/')&&!url.startsWith('https://pub-0d3df587499c4e5599e27d1c2bdc7092.r2.dev/')||type==='link'){
   skipped++;report.push({id,title,url,status:'reference'});return;
  }
- const ext=url.split('?')[0].match(/\.([A-Za-z0-9]{1,7})$/)?.[1]||type;
+ const ext=url.split('?')[0].match(/\.([A-Za-z0-9]{1,7})$/)?.[1]||'bin';
  const name=id+'-'+createHash('sha256').update(url).digest('hex').slice(0,12)+'.'+ext;
  const path=join(dest,name);
  for(let i=0;i<3;i++){
@@ -54,8 +56,24 @@ async function save({url,id,title,type}){
   }catch(e){if(i===2){failed++;report.push({id,title,status:'failed'});console.log('Download error',e.cause?.code||e.message.slice(0,40))}else await new Promise(r=>setTimeout(r,1500))}
  }
 }
+const matches=new Map()
+for(const job of jobs){
+ if(job.type==='link')continue
+ if(!matches.has(job.url))matches.set(job.url,[])
+ matches.get(job.url).push(job)
+}
+const unique=jobs.filter(j=>j.type==='link'||matches.get(j.url)[0]===j)
 let next=0;
-await Promise.all([1,2,3].map(async()=>{while(next<jobs.length&&failed<5)await save(jobs[next++])}));
+await Promise.all([1,2,3].map(async()=>{while(next<unique.length&&failed<5)await save(unique[next++])}));
+for(const row of [...report]){
+ const job=unique.find(j=>j.id===row.id&&j.title===row.title)
+ if(!job||job.type==='link')continue
+ for(const alias of matches.get(job.url).slice(1)){
+   report.push({...row,id:alias.id,title:alias.title})
+   if(row.status==='reference')skipped++
+   if(row.status==='failed')failed++
+ }
+}
 writeFileSync(join(dest,latest+'.json'),JSON.stringify(report,null,2));
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const links=report.map(item=>{

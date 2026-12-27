@@ -119,7 +119,14 @@ export function AdminActivity({
                   ? t('إضافة', 'Added')
                   : row.action === 'UPDATE'
                     ? t('تعديل', 'Updated')
-                    : t('حذف', 'Deleted')}
+                    : row.action==='DELETE'?t('حذف','Deleted')
+                    : row.action==='REVEAL'?t('عرض رمز دعوة','Invitation viewed')
+                    : row.action==='RESET'?t('إعادة تعيين كلمة المرور','Password reset')
+                    : row.action==='CREATED'?t('إنشاء حساب','Account created')
+                    : row.action.endsWith('_ACCEPTED')?t('قُبل الطلب','Accepted')+' · '+row.action.split('_')[0]
+                    : row.action.endsWith('_REQUEST')?t('طلب عملية','Requested')+' · '+row.action.split('_')[0]
+                    : row.action.includes('FAILED')||row.action.endsWith('_ERROR')?t('فشل','Failed')+' · '+row.action
+                    : row.action}
             </strong>
             {row.changes &&
               Object.entries(row.changes).map(([k, [a, b]]) => (

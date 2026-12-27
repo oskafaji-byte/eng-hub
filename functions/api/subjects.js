@@ -43,7 +43,7 @@ async function hasUploadPassphrase(header, passphrase) {
   return crypto.subtle.timingSafeEqual(expected, received);
 }
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, data }) {
   if (request.method !== 'POST') return result('Method not allowed.', 405);
   const authorization = request.headers.get('Authorization') ?? '';
   if (!authorization) return result('Authorization required.', 401);
@@ -86,6 +86,7 @@ export async function onRequest({ request, env }) {
       return result('Sign-in verification is unavailable.', 502);
     }
   }
+  if(!data?.verifiedFileAdmin)return result('Administrator sign-in required.',403)
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
 
@@ -113,13 +114,23 @@ export async function onRequest({ request, env }) {
     }
   }
 
+  const audit=async outcome=>{
+    const response=await serviceFetch(endpoint.replace(/\/+$/,'')+'/rest/v1/enghub_admin_activity',{
+      method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({actor:data.verifiedFileAdmin,area:request.headers.get('X-EngHub-Period')==='evening'?'eve_subject_admin':'subject_admin',action:action.toUpperCase()+'_'+outcome,record_id:id}),
+      signal:AbortSignal.timeout(8000)
+    })
+    return response.ok
+  }
   try {
+    if(!await audit('REQUEST'))return result('Audit unavailable.',503)
     const response = await serviceFetch(`${endpoint.replace(/\/+$/, '')}/rest/v1/${path}`, {
       method,
       headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
     });
+    await audit(response.ok?'ACCEPTED':'FAILED').catch(()=>false);
     if (response.ok) return result(null, 200);
     const error = await response.json().catch(() => null);
     if (error?.code === '23503' && action === 'delete') {
