@@ -1,4 +1,3 @@
-export const defaultResetPassword = 'eng12345';
 
 export function normalizeLogin(username) {
   return username.trim().toLowerCase().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15));

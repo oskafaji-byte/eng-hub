@@ -2,7 +2,7 @@ import {SecretInput} from './SecretInput'
 import './staffAccounts.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { defaultResetPassword, normalizeLogin, usernameEmail } from '../lib/accountIdentity';
+import { normalizeLogin, usernameEmail } from '../lib/accountIdentity';
 import type { Lang, StaffPermission, StaffRole } from '../types';
 
 interface Account {
@@ -156,12 +156,43 @@ export function AccountManagement({ lang }: { lang: Lang }) {
     }
   }
 
+  const [deleting,setDeleting]=useState('')
+  const [temporary,setTemporary]=useState('')
+  useEffect(()=>{
+    const clear=()=>{setTemporary('');setDeleting('')}
+    clear()
+    document.addEventListener('visibilitychange',clear)
+    return ()=>document.removeEventListener('visibilitychange',clear)
+  },[selected])
+  useEffect(()=>{
+    if(!temporary)return
+    const timer=setTimeout(()=>setTemporary(''),60000)
+    return ()=>clearTimeout(timer)
+  },[temporary])
+  async function removeStaff(e:FormEvent<HTMLFormElement>){
+    e.preventDefault()
+    if(!target||busy||deleting!==target.id)return
+    if(!window.confirm(ar?'حذف حساب '+target.name+' نهائياً؟ لا يمكن التراجع.':'Permanently delete '+target.name+'? This cannot be undone.'))return
+    const currentPassword=new FormData(e.currentTarget).get('currentPassword')
+    e.currentTarget.reset()
+    setBusy(true);setStatus('')
+    try{
+      const result=await requestAccounts('POST',{action:'deleteStaff',id:target.id,currentPassword})
+      setAccounts(list=>list.filter(a=>a.id!==target.id))
+      setSelected('')
+      setSelectedRole('chapter_representative')
+      setStatus(result.logged?(ar?'تم حذف الحساب.':'Account deleted.'):(ar?'حُذف الحساب وتعذّر تسجيل النتيجة.':'Deleted, outcome log unavailable.'))
+    }catch{setStatus(ar?'تعذّر الحذف. تحقّق من كلمة مرورك وحالة الحساب.':'Deletion failed. Check your password and the account.')}
+    finally{setBusy(false)}
+  }
   async function resetPassword() {
     setBusy(true);
     setStatus('');
     try {
-      await requestAccounts('POST', { action: 'resetStaffPassword', id: target?.id });
-      setStatus(ar ? `تمت إعادة التعيين إلى ${defaultResetPassword}.` : `Password reset to ${defaultResetPassword}.`);
+      setTemporary('')
+      const result=await requestAccounts('POST', { action: 'resetStaffPassword', id: target?.id })
+      setTemporary(result.temporary)
+      setStatus(ar?'كلمة مؤقتة لمدة ١٥ دقيقة. انسخها خلال دقيقة.':'Temporary password valid for 15 minutes. Copy within a minute.')
       return true;
     } catch {
       setStatus(ar ? 'تعذّر تغيير كلمة المرور.' : 'Could not change the password.');
@@ -228,11 +259,20 @@ export function AccountManagement({ lang }: { lang: Lang }) {
       </form>
       {target && (
         <button type="button" className="btn" disabled={busy || !target.username} onClick={() => {
-          if (window.confirm(ar ? `إعادة كلمة مرور ${target.name} إلى ${defaultResetPassword}؟` : `Reset the password for ${target.name} to ${defaultResetPassword}?`)) {
+          if(window.confirm(ar?'توليد كلمة مؤقتة لحساب '+target.name+'؟':'Generate a temporary password for '+target.name+'?')){
             void resetPassword();
           }
         }}>{ar ? 'إعادة تعيين كلمة مرور الحساب' : 'Reset account password'}</button>
       )}
+      {temporary&&<output dir="ltr" style={{overflowWrap:'anywhere',userSelect:'all'}}>{temporary}</output>}
+      {target&&<button className="btn" type="button" disabled={busy} style={{color:'var(--danger)'}} onClick={()=>{setDeleting(target.id);setTemporary('')}}>{ar?'حذف الحساب':'Delete account'}</button>}
+      {target&&deleting===target.id&&<form onSubmit={removeStaff}>
+        <label>{ar?'كلمة مرورك لتأكيد حذف ':'Your password to delete '}{target.name}
+          <SecretInput ar={ar} className="input" name="currentPassword" required autoComplete="current-password"/>
+        </label>
+        <button disabled={busy} className="btn" type="submit">{ar?'حذف نهائي':'Delete permanently'}</button>
+        <button className="btn" type="button" onClick={()=>setDeleting('')}>{ar?'إلغاء':'Cancel'}</button>
+      </form>}
       <p role="status">{status}</p>
     </section></>
   );

@@ -431,15 +431,9 @@ export async function cloudUploadMaterialFile(
 
   if (r2Endpoint && r2PublicBase) {
     try {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('key', filePath);
-      const res = await fetch(r2Endpoint, { method: 'POST', body: form });
-      if (!res.ok) {
-        const msg = await res.text().catch(() => '');
-        return { error: `R2 ${res.status}: ${msg.slice(0, 120)}` };
-      }
-      return { url: `${r2PublicBase}/${filePath}`, sizeKb };
+      const res=await fetch(directUploadPath,{method:'POST',headers:{...periodHeaders(),...await adminSessionHeaders(),'X-Material-Path':filePath},body:file})
+      if(!res.ok)throw Error('Upload failed: '+res.status)
+      return {url:(await res.json()).url,sizeKb}
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'R2 upload failed' };
     }
@@ -510,7 +504,12 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
     if (!passphrase) return false;
     const check = await supabase.rpc(scopeName('enghub_shared_file'),{item:id,url:fileUrl});
     if(check.error || check.data!==false) throw Error('Refresh file references');
-    await directR2Request('DELETE', { key: directKey }, passphrase);
+    await directR2Request('DELETE', { key: directKey,id }, passphrase);
+  }
+  const base=(import.meta.env.VITE_R2_PUBLIC_BASE_URL as string|undefined)?.trim().replace(/\/+$/,'')
+  if(base&&fileUrl?.startsWith(base+'/')&&directKey&&!directKey.startsWith('direct-upload-')){
+    const res=await fetch(directUploadPath,{method:'DELETE',headers:{...periodHeaders(),...await adminSessionHeaders(),'X-Legacy-File':'1','Content-Type':'application/json'},body:JSON.stringify({key:directKey,id})})
+    if(!res.ok)throw Error('Deletion not confirmed')
   }
   const { data, error } = await supabase.from(scopeName('materials')).delete().eq('id', id).select('id').maybeSingle();
   if (error || !data) throw error ?? new Error('Material deletion was not confirmed.');
@@ -519,14 +518,6 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
     const fileName = fileUrl.split('/storage/v1/object/public/materials/')[1]?.split('?')[0];
     if (fileName) {
       await supabase.storage.from('materials').remove([decodeURIComponent(fileName)]).catch(() => {});
-    }
-  }
-  const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
-  const r2PublicBase = (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
-  if (r2Endpoint && r2PublicBase && fileUrl && fileUrl.startsWith(r2PublicBase + '/')) {
-    const key = fileUrl.slice(r2PublicBase.length + 1).split('?')[0];
-    if (key) {
-      await fetch(`${r2Endpoint}?key=${encodeURIComponent(key)}`, { method: 'DELETE' }).catch(() => {});
     }
   }
   return true;

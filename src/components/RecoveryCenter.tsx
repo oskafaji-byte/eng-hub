@@ -144,10 +144,11 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
     <p role="status">{status}</p>
     <button type="button" className="btn" disabled={busy||checkingHealth} onClick={checkHealth}>{checkingHealth?"…":t("فحص التخزين والمزامنة","Storage and sync check")}</button><p role="status">{health}</p>
     <h3>{t('سلة المحاضرات','Lecture trash')}</h3>
+    <small>{t('الاسترجاع متاح. الحذف النهائي يدوي بعد ٣٠ يوماً من النقل للسلة.','Restore anytime. Manual permanent deletion is available after 30 days.')}</small>
     {trash.map(m=><div key={m.id} className="desk-row">
       <strong>{m.title}</strong><small>{new Date(trashedAt(m)).toLocaleString(lang,{timeZone:karbalaZone})}</small>
       <button className="btn" disabled={busy} onClick={()=>void act(m,false)}>{actions.restore}</button>
-      <button className="btn" disabled={busy} onClick={()=>void act(m,true)}>{actions.purge}</button>
+      <button className="btn" disabled={busy||Date.now()-trashedAt(m)<30*86400000} onClick={()=>void act(m,true)}>{actions.purge}</button>
     </div>)}
     <details><summary>{t('آخر 100 عملية للسلة بهذا المتصفح','Last 100 trash actions on this browser')}</summary>
       {historyFor(user).map((x,i)=><p key={i}>{actions[x.action]} · {x.title} · {new Date(x.time).toLocaleString(lang,{timeZone:karbalaZone})}</p>)}

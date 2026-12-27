@@ -702,6 +702,7 @@ export function App() {
   const purgeMaterial = async (id: string): Promise<MaterialDeletionResult> => {
     const target = state.materials.find(material => material.id === id);
     if (!target || !trashedAt(target) || state.currentUser?.role !== 'admin' || pendingMaterialDeletes.current.has(id)) return { deleted: false };
+    if(Date.now()-trashedAt(target)<30*86400000)return {deleted:false,error:lang==='ar'?'تُحمى المحاضرة في السلة لمدة ٣٠ يوماً.':'Lectures are protected for 30 days.'};
     if(pendingMaterialDeletes.current.size)return {deleted:false};
     if(target.fileUrl && state.materials.some(other=>other.id!==id&&other.fileUrl===target.fileUrl))
       return {deleted:false,error:lang==='ar'?'الرابط مستخدم بمحاضرة ثانية. غيّر الرابط المكرر قبل الحذف حتى ما ينحذف الملف المشترك.':'Another lecture shares this URL. Change the duplicate link before deleting to protect the shared file.'};

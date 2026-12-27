@@ -1,6 +1,6 @@
 import { serviceFetch } from '../../server/request-policy.js';
 import { createClient } from '@supabase/supabase-js';
-import { defaultResetPassword, normalizeLogin, usernameEmail } from '../../src/lib/accountIdentity.js';
+import { normalizeLogin, usernameEmail } from '../../src/lib/accountIdentity.js';
 
 const roles = ['chapter_representative', 'teacher'];
 const representativePermissions = ['edit_study_exercises','moderate_stage_discussions'];
@@ -43,9 +43,10 @@ export async function onRequest({ request, env }) {
     if (!roles.includes(callerMetadata.enghub_role) || callerMetadata.enghub_temporary_password !== true) {
       return reply({ error: 'Access denied.' }, 403);
     }
+    if(!(Number(callerMetadata.enghub_reset_until)>Date.now())) return reply({code:'expired'},403);
     if (!validPassword(password)) return reply({ error: 'Invalid password.' }, 400);
     const { error } = await client.auth.admin.updateUserById(caller.user.id, {
-      password, app_metadata: { enghub_temporary_password: false },
+      password, app_metadata: { enghub_temporary_password: false, enghub_reset_until:null },
     });
     return error ? reply({ error: 'Could not change password.' }, 400) : reply({ ok: true });
   }
@@ -119,16 +120,34 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
 
   const { action, id, username, name, role, stage, grants, password, period } = payload ?? {};
-  if (action === 'resetStaffPassword') {
-    if (typeof id !== 'string' || !uuid.test(id)) return reply({ error: 'Invalid account.' }, 400);
-    const { data, error } = await client.auth.admin.getUserById(id);
-    if (error || !data.user || !roles.includes(data.user.app_metadata.enghub_role)) {
-      return reply({ error: 'Staff account unavailable.' }, 404);
+  if (action === 'resetStaffPassword'||action==='deleteStaff') {
+    if(typeof id!=='string'||!uuid.test(id)||id===caller.user.id)return reply({},400)
+    const {data,error}=await client.auth.admin.getUserById(id)
+    if(error||!data.user||!roles.includes(data.user.app_metadata.enghub_role))return reply({},404)
+    const deleting=action==='deleteStaff'
+    if(deleting){
+      if(!caller.user.email||typeof payload.currentPassword!=='string'||!payload.currentPassword||payload.currentPassword.length>256)return reply({},400)
+      const verifier=createClient(url,key,{global:{fetch:serviceFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
+      const proof=await verifier.auth.signInWithPassword({email:caller.user.email,password:payload.currentPassword})
+      if(proof.error||!proof.data.session)return reply({},403)
+      try{
+        if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
+      }finally{await verifier.auth.signOut({scope:'local'})}
     }
-    const result = await client.auth.admin.updateUserById(id, {
-      password: defaultResetPassword, app_metadata: { enghub_temporary_password: true },
-    });
-    return result.error ? reply({ error: 'Could not reset password.' }, 400) : reply({ ok: true });
+    const op=deleting?'DELETE':'RESET'
+    const audit=suffix=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'staff_accounts',action:op+suffix,record_id:id})
+    if((await audit('_REQUEST')).error)return reply({},503)
+    const temporary='T9!a'+crypto.randomUUID().replaceAll('-','')
+    const result=deleting?await client.auth.admin.deleteUser(id):await client.auth.admin.updateUserById(id,{
+      password:temporary,app_metadata:{enghub_temporary_password:true,enghub_reset_until:Date.now()+900000}
+    })
+    if(!deleting&&!result.error){
+      const cleared=await client.rpc('enghub_staff_reset_sessions',{target:id})
+      if(cleared.error){await audit('_SESSION_ERROR');return reply({code:'reset_sessions'},503)}
+    }
+    const log=await audit(result.error?'_FAILED':'')
+    if(result.error)return reply({},409)
+    return reply({ok:true,logged:!log.error,...(deleting?{}:{temporary})})
   }
 
   const email = typeof username === 'string' ? usernameEmail(username) : null;

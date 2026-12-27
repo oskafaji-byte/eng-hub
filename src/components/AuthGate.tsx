@@ -133,7 +133,8 @@ async function signInForRole(email: string, password: string, role: SignInRole) 
   const client = createTransientAuthClient();
   const result = await client.auth.signInWithPassword({ email, password });
   if (result.error || !result.data.session) return { data: null, error: result.error };
-  if (getCloudAccount(result.data.user)?.role !== role) {
+  const meta=result.data.user.app_metadata;
+  if (getCloudAccount(result.data.user)?.role !== role || (meta.enghub_temporary_password && !(Number(meta.enghub_reset_until)>Date.now()))) {
     await client.auth.signOut({ scope: 'local' });
     return { data: null, error: null };
   }

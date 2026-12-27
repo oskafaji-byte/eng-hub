@@ -26,7 +26,7 @@ async function recordBurst(endpoint,key,event){
     if(!response.ok)console.warn('Security event not recorded',response.status)
   }catch{console.warn('Security event unavailable')}
 }
-export async function onRequest({request,env,next,waitUntil}){
+export async function onRequest({request,env,next,waitUntil,data}){
   if (!permittedSource(request)) return Response.json({error:'Forbidden'}, {status:403});
   const route=new URL(request.url).pathname.replace(/\/+$/,'').split('/').pop()
   if(request.method==='GET'&&['student-tools','material-order'].includes(route))return next()
@@ -78,12 +78,14 @@ export async function onRequest({request,env,next,waitUntil}){
     if(!user.id||claims.sub!==user.id)return refused(401)
     actor=user.id
     const meta=user.app_metadata
+    if(!['admin','chapter_representative','teacher'].includes(meta?.enghub_role))return refused(403,'role')
     if(user.factors?.some(f=>f.status==='verified')&&claims.aal!=='aal2')return refused(403,'verification')
     if(dual && meta?.enghub_role!=='admin')return refused(403,'role')
     if(meta?.enghub_temporary_password===true){
-      if(route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403,'temporary')
+      if(!(Number(meta.enghub_reset_until)>Date.now())||route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403,'temporary')
     }
   }catch{return deny(503)}
+  if(route==='r2-upload')data.verifiedFileAdmin=actor
   const result=await next()
   if([401,403].includes(result.status))return refused(result.status)
   return result
