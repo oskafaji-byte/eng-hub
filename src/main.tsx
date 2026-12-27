@@ -46,3 +46,5 @@ if (saved) {
 } else {
   root.render(<PeriodChooser enter={enter} />);
 }
+
+try { localStorage.removeItem('enghub_gemini_api_key_v1') } catch { /* Storage disabled */ }

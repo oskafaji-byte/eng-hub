@@ -1,3 +1,5 @@
+import {generate} from './provider'
+import {study} from './study.js'
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { createClient } from '@supabase/supabase-js';
 import { summarizeMaterialAttachment } from '../../src/lib/ai';
@@ -91,19 +93,21 @@ export class SummaryWorkflow extends WorkflowEntrypoint {
     }, async () => {
       const blob = await loadAttachment(material, this.env);
       try {
-        return await summarizeMaterialAttachment(blob, material.file_type, lang, this.env.GEMINI_API_KEY);
+        return await summarizeMaterialAttachment(blob, material.file_type, lang, (...args)=>generate(this.env.GEMINI_API_KEY,...args));
       } catch (error) {
         const canFallback = material.file_type === 'pdf' && this.env.SUMMARY_AI &&
           /^Gemini API (?:408|429|5\d\d)\b/.test(error?.message ?? '');
-        if (!canFallback) throw error;
+        if (event.payload.geminiOnly || !canFallback) throw error;
         console.info('PDF summary switching from Gemini to Workers AI');
         return summarizePdfWithWorkersAi(blob, lang, this.env.SUMMARY_AI);
       }
     });
 
     await step.do('Save the completed summary', async () => {
-      const { data, error } = await db.from(event.payload.evening===true?'eve_materials':'materials').update({ ai_summary: summary })
-        .eq('id', materialId).eq('file_url', material.file_url).select('id').maybeSingle();
+      let save = db.from(event.payload.evening===true?'eve_materials':'materials').update({ ai_summary: summary })
+        .eq('id', materialId).eq('file_url', material.file_url);
+      if(event.payload.onlyMissing) save=save.is('ai_summary',null);
+      const {data,error}=await save.select('id').maybeSingle();
       if (error || !data) throw new Error('The summary could not be saved');
     });
 
@@ -117,6 +121,9 @@ export default {
       return Response.json({ error: 'Background analysis is unavailable' }, { status: 503 });
     }
 
+    if(request.method==='POST'&&request.url==='https://eng-hub-ai-summary.internal/study'){
+      return study(request,(...args)=>generate(env.GEMINI_API_KEY,...args))
+    }
     if (request.method === 'POST') {
       const payload = await request.json().catch(() => null);
       if (!jobIdPattern.test(payload?.jobId) || !uuid.test(payload?.materialId) ||

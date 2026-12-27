@@ -6,7 +6,6 @@ import { t } from '../i18n';
 import { AccountManagement } from './AccountManagement';
 import { DiscussionAdmin } from './DiscussionAdmin';
 import { PageGuide } from './PageGuide';
-import { getGeminiApiKey, isAiConfigured, setLocalGeminiApiKey } from '../lib/ai';
 
 interface AdminPanelProps {
   lang: Lang;
@@ -47,9 +46,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   }, [settings]);
   const [savedToast, setSavedToast] = useState(false);
   const [newCodeLabel, setNewCodeLabel] = useState('');
-  const [geminiKey, setGeminiKey] = useState(() => getGeminiApiKey());
-  const [aiSaved, setAiSaved] = useState(false);
-  const hasEnvAiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
 
   const toggleStage = (stageNum: number) => {
     const exists = form.activeStages.includes(stageNum);
@@ -329,57 +325,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {lang === 'ar' ? 'الذكاء الاصطناعي (Google Gemini)' : 'AI Assistant (Google Gemini)'}
             </h2>
           </div>
-          <span
-            className="badge"
-            style={{
-              background: isAiConfigured() ? 'var(--success-soft)' : 'var(--warning-soft)',
-              color: isAiConfigured() ? 'var(--success)' : 'var(--warning)',
-            }}
-          >
-            {isAiConfigured()
-              ? lang === 'ar'
-                ? 'مفعّل'
-                : 'Connected'
-              : lang === 'ar'
-              ? 'غير مفعّل'
-              : 'Not Configured'}
-          </span>
         </div>
-        <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-          {lang === 'ar'
-            ? 'للتفعيل لجميع الطلاب تلقائياً أضف VITE_GEMINI_API_KEY في إعدادات الاستضافة (Netlify / Cloudflare). وللفحص السريع على هذا الجهاز يمكنك لصق المفتاح المجاني من aistudio.google.com هنا:'
-            : 'Set VITE_GEMINI_API_KEY in hosting env vars for all students, or paste a key locally here for testing:'}
-        </p>
-        {!hasEnvAiKey && (
-          <form autoComplete="off" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} onSubmit={event => {
-            event.preventDefault();
-            setLocalGeminiApiKey(geminiKey);
-            setAiSaved(true);
-            setTimeout(() => setAiSaved(false), 2500);
-          }}>
-            <input
-              type="password"
-              name="gemini-key"
-              autoComplete="off"
-              aria-label={lang === 'ar' ? 'مفتاح Gemini' : 'Gemini key'}
-              className="input"
-              style={{ flex: 1, minWidth: 220, fontFamily: 'monospace' }}
-              placeholder="AIzaSy..."
-              value={geminiKey}
-              onChange={(e) => setGeminiKey(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="btn btn-primary"
-            >
-              <Check size={16} />
-              {lang === 'ar' ? 'حفظ المفتاح محلياً' : 'Save Key Locally'}
-            </button>
-          </form>
-        )}
-        {aiSaved && (
-          <span style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.88rem' }}>{dict.savedSuccess}</span>
-        )}
+        <small>{lang === 'ar' ? 'تُدار خدمة الذكاء الاصطناعي من الخادم فقط.' : 'AI configuration is managed on the server.'}</small>
       </div>
     </div>
   );

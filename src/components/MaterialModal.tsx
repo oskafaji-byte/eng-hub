@@ -358,8 +358,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
       if (msg === 'NO_API_KEY') {
         setAiError(
           lang === 'ar'
-            ? 'الذكاء الاصطناعي غير مفعّل بعد: أضف مفتاح Gemini المجاني في "إدارة المنصة ← الذكاء الاصطناعي" أو في متغير البيئة VITE_GEMINI_API_KEY.'
-            : 'Gemini AI is not configured yet. Add your free Gemini key in Admin Settings or VITE_GEMINI_API_KEY.'
+            ? 'خدمة الذكاء الاصطناعي غير متاحة حالياً.'
+            : 'AI service is temporarily unavailable.'
         );
       } else {
         setAiError(msg || (lang === 'ar' ? 'تعذر إنشاء ملخص الملف.' : 'Could not summarize the file.'));
