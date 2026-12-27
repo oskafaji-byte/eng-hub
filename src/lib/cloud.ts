@@ -1,3 +1,4 @@
+import {requestSecret} from '../components/SecretInput'
 import {scopeName,periodHeaders,period} from './period'
 import {
   ALL_MATERIAL_CATEGORIES,
@@ -503,9 +504,9 @@ export async function cloudDeleteMaterial(id: string, fileUrl?: string, lang: La
     ? new URL(fileUrl, window.location.origin).pathname.split('/').pop()
     : undefined;
   if (directKey?.startsWith('direct-upload-')) {
-    const passphrase = uploadPassphrase ?? window.prompt(lang === 'ar'
+    const passphrase = uploadPassphrase ?? await requestSecret(lang === 'ar'
       ? 'أدخل رمز رفع الملفات الكبيرة لتأكيد حذف الملف.'
-      : 'Enter the large-file upload passphrase to confirm deletion.');
+      : 'Enter the large-file upload passphrase to confirm deletion.',lang==='ar');
     if (!passphrase) return false;
     const check = await supabase.rpc(scopeName('enghub_shared_file'),{item:id,url:fileUrl});
     if(check.error || check.data!==false) throw Error('Refresh file references');

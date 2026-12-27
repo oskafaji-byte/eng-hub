@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import './staffAccounts.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
@@ -55,7 +56,7 @@ function AdminPair({ar}:{ar:boolean}){
     if(!window.confirm(t('إنشاء أدمن ثانٍ بكامل صلاحياتك؟','Create a second administrator with full equal access?')))return
     setBusy(true);setStatus('')
     const payload={action:'createPeerAdmin',name:fields.get('name'),username:fields.get('username'),currentPassword:fields.get('currentPassword'),password}
-    form.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(el=>{el.value=''})
+    form.querySelectorAll<HTMLInputElement>('input[data-secret]').forEach(el=>{el.value=''})
     try{
       const result=await requestAccounts('POST',payload)
       setDone(true)
@@ -74,9 +75,9 @@ function AdminPair({ar}:{ar:boolean}){
     {admins.length===1&&admins[0].self&&!done&&<form onSubmit={submit} autoComplete="off" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,190px),1fr))',gap:8,marginTop:10}}>
       <label>{t('اسم الأدمن الثاني','Second admin name')}<input className="input" required name="name" maxLength={64}/></label>
       <label>{t('اسم المستخدم بالإنجليزية','Username')}<input className="input" required name="username" dir="ltr" minLength={3} maxLength={32}/></label>
-      <label>{t('كلمة مرورك للتحقق','Your current password')}<input className="input" required name="currentPassword" type="password" autoComplete="current-password"/></label>
-      <label>{t('كلمة الثاني (١٢ خانة فأكثر)','New password (12+ characters)')}<input className="input" required name="password" type="password" minLength={12} autoComplete="new-password"/></label>
-      <label>{t('تأكيد كلمة الثاني','Confirm new password')}<input className="input" required name="confirm" type="password" minLength={12} autoComplete="new-password"/></label>
+      <label>{t('كلمة مرورك الحالية','Your current password')}<SecretInput ar={ar} className="input" required name="currentPassword"  autoComplete="current-password"/></label>
+      <label>{t('كلمة مرور الأدمن الجديد (١٢ خانة فأكثر)','New admin password (12+ characters)')}<SecretInput ar={ar} className="input" required name="password"  minLength={12} autoComplete="new-password"/></label>
+      <label>{t('تأكيد كلمة المرور الجديدة','Confirm new password')}<SecretInput ar={ar} className="input" required name="confirm"  minLength={12} autoComplete="new-password"/></label>
       <button className="btn btn-primary" disabled={busy}>{t('إنشاء أدمن مساوٍ','Create equal administrator')}</button>
     </form>}
     <div role="status">{status}</div>
@@ -204,7 +205,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
             {[1, 2, 3, 4, 5, 6].map((stage) => <option key={stage} value={stage}>{stage}</option>)}
           </select></label>
           <label>{ar ? 'كلمة المرور' : 'Password'}
-            <input className="input" name="password" type="password" autoComplete="new-password" placeholder={target?(ar?'بدون تغيير':'Unchanged'):(ar?'٨ خانات فأكثر':'8+ characters')} required={!target} minLength={8} maxLength={72} />
+            <SecretInput ar={ar} className="input" name="password"  autoComplete="new-password" placeholder={target?(ar?'بدون تغيير':'Unchanged'):(ar?'٨ خانات فأكثر':'8+ characters')} required={!target} minLength={8} maxLength={72} />
           </label>
         </fieldset>
         <fieldset disabled={busy} className="staffPermissions">
@@ -277,8 +278,8 @@ export function ChangePassword({ lang, username, temporary = false }: { lang: La
   const form = (
       <form onSubmit={change}>
         <input type="text" hidden name="username" autoComplete="username" value={username ?? ''} readOnly />
-        <label>{ar ? 'كلمة المرور الجديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'} <input className="input" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
-        <label>{ar ? 'تأكيد كلمة المرور' : 'Confirm password'} <input className="input" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
+        <label>{ar ? 'كلمة المرور الجديدة (٨ خانات على الأقل)' : 'New password (at least 8 characters)'} <SecretInput ar={ar} className="input" name="password"  required minLength={8} maxLength={72} autoComplete="new-password" /></label>
+        <label>{ar ? 'تأكيد كلمة المرور' : 'Confirm password'} <SecretInput ar={ar} className="input" name="confirm"  required minLength={8} maxLength={72} autoComplete="new-password" /></label>
         <button className="btn" disabled={busy}>{ar ? 'حفظ كلمة المرور' : 'Save password'}</button>
         <p role="status">{status}</p>
       </form>

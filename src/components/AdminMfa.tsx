@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import {useState} from 'react'
 import {supabase} from '../lib/supabase'
 import type {Lang} from '../types'
@@ -48,7 +49,7 @@ export function AdminMfa({lang,factors,logout}:{lang:Lang;factors:Factor[];logou
     </>}
     {(logout||setup)&&<form onSubmit={e=>{e.preventDefault();void run('verify')}} style={{display:'grid',gap:10,marginBlock:12}}>
       {logout&&factors.length>1&&<select aria-label={title} className="select" value={id} onChange={e=>select(e.target.value)}>{factors.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>}
-      <label>{t('رمز تطبيق المصادقة','Authenticator code')}<input required className="input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)))}/></label>
+      <label>{t('رمز تطبيق المصادقة','Authenticator code')}<SecretInput ar={lang==='ar'} required className="input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)))}/></label>
       <button className="btn btn-primary" disabled={busy||!id||code.length!==6}>{t('تحقق','Verify')}</button>
       <button className="btn" type="button" disabled={busy} onClick={()=>logout?void logout():void run('cancel')}>{logout?t('تسجيل الخروج','Sign out'):t('إلغاء','Cancel')}</button>
     </form>}

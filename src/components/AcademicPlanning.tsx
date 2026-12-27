@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import {hit as pulseHit} from '../lib/pulse'
 import {period,scopeName} from '../lib/period'
 import { karbalaZone } from '../lib/karbalaTime';
@@ -1140,7 +1141,7 @@ export function AcademicPlanning({ section, lang, settings, user, courseSubjects
     </> : <>
       {layoutViewer}
       <form className="card academic-lookup" onSubmit={findSeat}>
-        <label>{label('رمز المقعد', 'Seat code')}<input className="input" dir="ltr" value={code} maxLength={40} onChange={event => { setCode(event.target.value); setSeat(null); setMessage(null); }} disabled={pending} autoComplete="off" required /></label>
+        <label>{label('رمز المقعد', 'Seat code')}<SecretInput ar={lang==='ar'} className="input" dir="ltr" value={code} maxLength={40} onChange={event => { setCode(event.target.value); setSeat(null); setMessage(null); }} disabled={pending} autoComplete="off" required /></label>
         <button className="btn btn-primary" type="submit" disabled={pending || !supabase}><Search size={17} />{pending ? label('جارٍ البحث…', 'Searching…') : label('اعرض مقعدي', 'Find my seat')}</button>
       </form>
       {seat && <article className="card academic-ticket" aria-live="polite">

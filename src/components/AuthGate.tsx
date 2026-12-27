@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import {BrandMark} from './BrandMark';
 import {PlatformName} from './PlatformName';
 import {SwitchPeriod} from './PeriodChooser'
@@ -107,7 +108,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
             </label>
           )}
           <label>{role === 'student' ? dict.inviteCode : dict.representativePassword}
-            <input className="input" type={role === 'student' ? 'text' : 'password'} name="password" autoComplete={role === 'student' || !supabase ? 'off' : 'current-password'} required disabled={busy} />
+            <SecretInput ar={ar} key={role} className="input"  name="password" autoComplete={role === 'student' || !supabase ? 'off' : 'current-password'} required disabled={busy} />
           </label>
           {error && <div role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
           <button type="submit" className="btn btn-primary" disabled={busy}>

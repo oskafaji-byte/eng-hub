@@ -301,7 +301,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {revealing===inv.id?<InviteReveal id={inv.id} ar={lang==='ar'} close={hideInvite}/>:
                   <button type="button" className="btn" onClick={()=>reveal(inv.id)}>{lang==='ar'?'•••• عرض الرمز':'•••• Reveal code'}</button>}
                 <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                  {inv.label} • {inv.usesCount}/{inv.maxUses}
+                  {inv.label&&<div>{lang==='ar'?'الوصف':'Description'} · <bdi>{inv.label}</bdi></div>}
+                  {lang==='ar'?`استُخدم ${inv.usesCount} من ${inv.maxUses} · المتبقي ${Math.max(0,inv.maxUses-inv.usesCount)}`:`Used ${inv.usesCount} of ${inv.maxUses} · Remaining ${Math.max(0,inv.maxUses-inv.usesCount)}`}
+                  {!inv.isActive&&(lang==='ar'?' · معطّل':' · Disabled')}
                 </div>
               </div>
               <button

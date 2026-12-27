@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase'
 
@@ -36,7 +37,7 @@ export function InviteReveal({id,ar,close}:{id:string;ar:boolean;close:()=>void}
     finally{setBusy(false)}
   }}>
     {code?<output dir="ltr" style={{userSelect:'all'}}>{code}</output>:<>
-      <input className="input" style={{maxWidth:180}} name="confirmation" type="password" autoComplete="off" required maxLength={256} aria-label={ar?'كلمة مرور الأدمن':'Admin password'} placeholder={ar?'كلمة مرور الأدمن':'Admin password'}/>
+      <SecretInput ar={ar} className="input" style={{maxWidth:180}} name="confirmation"  autoComplete="off" required maxLength={256} aria-label={ar?'كلمة مرور الأدمن':'Admin password'} placeholder={ar?'كلمة مرور الأدمن':'Admin password'}/>
       <button disabled={busy} className="btn btn-primary">{ar?'عرض ٣٠ ثانية':'Show for 30s'}</button>
     </>}
     <button className="btn" type="button" onClick={close}>{ar?'إخفاء':'Hide'}</button>

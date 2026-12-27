@@ -1,3 +1,4 @@
+import {requestSecret} from './SecretInput'
 import {SummaryVote} from './SummaryVote'
 import {hit as pulseHit} from '../lib/pulse'
 import { cloudUploadMaterialFile, directUploadThreshold } from '../lib/cloud';
@@ -263,7 +264,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
         if (!replacement.size) throw Error();
         if (uploaded.current?.file !== replacement) {
           const pass = replacement.size > directUploadThreshold
-            ? window.prompt(arEdit ? 'رمز رفع الملفات الكبيرة' : 'Large file passphrase') : undefined;
+            ? await requestSecret(arEdit ? 'رمز رفع الملفات الكبيرة' : 'Large file passphrase',arEdit) : undefined;
           if (pass === null) return;
           const result = await cloudUploadMaterialFile(replacement,pass);
           if ('error' in result) {

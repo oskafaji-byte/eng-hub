@@ -1,3 +1,4 @@
+import {SecretInput} from './SecretInput'
 import {rememberSubject} from '../lib/sanadExtras'
 import {CopyCourse} from './CopyCourse'
 import { PageGuide } from './PageGuide';
@@ -700,9 +701,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         {requiresUploadPassphrase && (
           <label className="field">
             <span>{lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase'}</span>
-            <input
+            <SecretInput ar={lang==='ar'}
               className="input"
-              type="password"
+
               autoComplete="off"
               required
               disabled={uploading}
@@ -890,9 +891,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
             void saveOrder();
           }}>
               {isCloudConfigured && (
-                <input
+                <SecretInput ar={lang==='ar'}
                   className="input"
-                  type="password"
+
                   autoComplete="off"
                   aria-label={lang === 'ar' ? 'رمز إدارة الملفات' : 'File administration passphrase'}
                   placeholder={lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase'}
@@ -1062,9 +1063,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   const subjectPassphraseLabel = lang === 'ar' ? 'رمز رفع الملفات الكبيرة' : 'Large file upload passphrase';
   const renderSubjectPassphrase = () => isCloudConfigured && (
-    <input
+    <SecretInput ar={lang==='ar'}
       className="input"
-      type="password"
+
       autoComplete="off"
       aria-label={subjectPassphraseLabel}
       placeholder={subjectPassphraseLabel}
