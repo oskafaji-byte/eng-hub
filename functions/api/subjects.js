@@ -114,16 +114,19 @@ export async function onRequest({ request, env, data }) {
     }
   }
 
+  const operation=crypto.randomUUID()
+  let dispatched=false
   const audit=async outcome=>{
     const response=await serviceFetch(endpoint.replace(/\/+$/,'')+'/rest/v1/enghub_admin_activity',{
       method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json',Prefer:'return=minimal'},
-      body:JSON.stringify({actor:data.verifiedFileAdmin,area:request.headers.get('X-EngHub-Period')==='evening'?'eve_subject_admin':'subject_admin',action:action.toUpperCase()+'_'+outcome,record_id:id}),
+      body:JSON.stringify({actor:data.verifiedFileAdmin,area:request.headers.get('X-EngHub-Period')==='evening'?'eve_subject_admin':'subject_admin',action:action.toUpperCase()+'_'+outcome,record_id:id,changes:{operation:[null,operation]}}),
       signal:AbortSignal.timeout(8000)
     })
     return response.ok
   }
   try {
     if(!await audit('REQUEST'))return result('Audit unavailable.',503)
+    dispatched=true
     const response = await serviceFetch(`${endpoint.replace(/\/+$/, '')}/rest/v1/${path}`, {
       method,
       headers,
@@ -140,6 +143,7 @@ export async function onRequest({ request, env, data }) {
     if (response.status === 406 && action === 'edit') return result('Subject not found.', 404);
     return result('The database could not save the subject change.', 502);
   } catch {
+    if(dispatched)await audit('UNKNOWN').catch(()=>false)
     return result('The database is unavailable.', 502);
   }
 }
