@@ -29,3 +29,16 @@ test('file gate rejects missing authorization and invalid files before storage',
  assert.equal((await run('1-a-x.pdf',{})).status,403)
  for(const name of ['1-a-x.exe','1-a-x.pdf'])assert.equal((await run(name,{verifiedFileAdmin:'test'})).status,400)
 })
+
+import {matchesLecture,verifyLarge} from '../server/lecture-format.js'
+test('file signature and size must match before linking a lecture',async()=>{
+ const bytes=new TextEncoder().encode('%PDF-1.7')
+ const size=50000000
+ const bucket={get:async(k,o)=>{assert.equal(o.range.length,1024);return {size,arrayBuffer:async()=>bytes.buffer}}}
+ assert.equal(await verifyLarge(bucket,'test.pdf',size),true)
+ assert.equal(await verifyLarge(bucket,'test.pdf',size+1),false)
+ assert.equal(await verifyLarge(bucket,'test.png',size),false)
+ assert.equal(await verifyLarge({get:async()=>null},'test.pdf',size),false)
+ assert.equal(matchesLecture('test.docx',Uint8Array.of(80,75,3,4)),true)
+ assert.equal(matchesLecture('test.txt',Uint8Array.of(77,90)),false)
+})

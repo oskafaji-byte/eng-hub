@@ -1,3 +1,4 @@
+import {matchesLecture,verifyLarge} from '../../server/lecture-format.js'
 import {serviceFetch} from '../../server/request-policy.js'
 const allowedFile=/\.(pdf|docx?|dotx|pptx?|xlsx?|odt|odp|ods|txt|md|csv|png|jpe?g|gif|webp|avif|bmp|heic|heif|tiff?)$/i
 const counts=new Map()
@@ -80,7 +81,7 @@ export async function onRequest({ request, env, data }) {
     const ext=key.split('.').pop().toLowerCase()
     const bytes=await request.arrayBuffer()
     const prefix=new Uint8Array(bytes,0,Math.min(1024,bytes.byteLength))
-    if(bytes.byteLength!==size||prefix[0]===77&&prefix[1]===90||ext==='pdf'&&!new TextDecoder().decode(prefix).includes('%PDF-'))return json({},400)
+    if(bytes.byteLength!==size||!matchesLecture(name,prefix))return json({},400)
     const stored=await env.MATERIALS_BUCKET.put(key,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:types[ext]||'application/octet-stream'}})
     if(!stored)return json({},409)
     console.info('material-upload',{actor:data.verifiedFileAdmin,size})
@@ -111,13 +112,21 @@ export async function onRequest({ request, env, data }) {
     return json({ deleted: true });
   }
 
+  if(body?.action==='verify'){
+    const key=body.key
+    if(typeof key!=='string'||!key.startsWith('direct-upload-')||
+       !filePathPattern.test(key.slice('direct-upload-'.length))||!base)return json({},400)
+    if(!await verifyLarge(env.MATERIALS_BUCKET,key,body.size))return json({error:'File verification failed'},422)
+    console.info('large-material-verified',{actor:data.verifiedFileAdmin,size:body.size})
+    return json({url:base+'/'+key})
+  }
   if (!/^[a-f0-9]{32}$/.test(env.R2_ACCOUNT_ID ?? '') ||
       !/^[a-z0-9][a-z0-9-]+$/.test(env.R2_BUCKET_NAME ?? '') ||
       !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_PUBLIC_BASE_URL) {
     return json({ error: 'R2 direct upload is not configured.' }, 503);
   }
   const { size, contentType, filePath } = body ?? {};
-  if (!Number.isInteger(size) || size <= 0 || size > maxBytes) {
+  if (!Number.isInteger(size) || size <= 45*1024*1024 || size > maxBytes) {
     return json({ error: 'The maximum direct upload size is 512 MiB.' }, 400);
   }
   if (typeof filePath !== 'string' || !filePathPattern.test(filePath) || !allowedFile.test(filePath) || /^(text\/html|application\/javascript|image\/svg)/i.test(contentType) ||
@@ -127,6 +136,7 @@ export async function onRequest({ request, env, data }) {
 
   const key = 'direct-upload-'+filePath.replace(/^\d+-[a-z0-9]+-/,Date.now()+'-'+crypto.randomUUID().slice(0,6)+'-');
   return json({
+    key,
     uploadUrl: await signUpload(env, key, size, contentType),
     publicUrl: `${env.R2_PUBLIC_BASE_URL.replace(/\/+$/, '')}/${key}`,
   });

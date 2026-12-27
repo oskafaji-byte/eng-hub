@@ -365,7 +365,6 @@ export function subscribeToLiveChanges(
 }
 
 export const isR2Configured = Boolean(
-  (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim() &&
     (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim()
 );
 
@@ -408,14 +407,13 @@ export async function cloudUploadMaterialFile(
       .slice(0, 40) || 'file';
   const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeBase}.${ext}`;
 
-  const r2Endpoint = (import.meta.env.VITE_R2_UPLOAD_ENDPOINT as string | undefined)?.trim().replace(/\/+$/, '');
   const r2PublicBase = (import.meta.env.VITE_R2_PUBLIC_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
 
   if (file.size > directUploadThreshold) {
     try {
       const contentType = file.type || 'application/octet-stream';
       const ticket = await directR2Request('POST', { filePath, contentType, size: file.size }, passphrase);
-      const { uploadUrl, publicUrl } = await ticket.json();
+      const { uploadUrl, key } = await ticket.json();
       const response = await fetch(uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': contentType },
@@ -423,13 +421,14 @@ export async function cloudUploadMaterialFile(
         signal: AbortSignal.timeout(15 * 60 * 1000),
       });
       if (!response.ok) throw new Error(`R2 direct upload failed (HTTP ${response.status}).`);
-      return { url: publicUrl, sizeKb };
+      const verified=await directR2Request('POST',{action:'verify',key,size:file.size},passphrase)
+      return {url:(await verified.json()).url,sizeKb};
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'R2 direct upload failed.' };
     }
   }
 
-  if (r2Endpoint && r2PublicBase) {
+  if (r2PublicBase) {
     try {
       const res=await fetch(directUploadPath,{method:'POST',headers:{...periodHeaders(),...await adminSessionHeaders(),'X-Material-Path':filePath},body:file})
       if(!res.ok)throw Error('Upload failed: '+res.status)
