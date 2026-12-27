@@ -37,10 +37,10 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
      t('عدد السجلات محلي / سحابي','Local / cloud rows')+' '+state.materials.length+' / '+d.counts[period==='evening'?1:0],
      t('روابط مشتركة إضافية','Additional shared references')+' '+d.shared,
      t('تشابه الاسم والحجم','Similar title and size')+' '+d.possible,
-     t('ملفات جذر Supabase المفحوصة','Supabase root files checked')+' '+d.scanned,
+     t('ملفات Supabase المفحوصة','Supabase files checked')+' '+d.scanned,
      t('بلا رابط ظاهر بالفهرسين','No visible catalog reference')+' '+d.unlinked,
      d.missing===null?t('فحص جزئي','Partial scan'):t('روابط غائبة عن القائمة','References absent from listing')+' '+d.missing,
-     t('مؤشرات للمراجعة فقط، ما تشمل جرد R2 أو المجلدات. لا تحذف بناءً عليها.','Estimates only. R2 inventory and subfolders excluded. Do not use for deletion.')
+     t('مؤشرات للمراجعة فقط، جرد R2 في نبض المنصة. لا تحذف بناءً عليها.','Estimates only. See Platform pulse for R2 inventory. Do not use for deletion.')
     ].join(' · '));
    }catch{report(t('تعذّر إكمال الفحص. تحقّق من الاتصال والجلسة.','Check incomplete. Verify connectivity and session.'))}
    finally{checking(false)}

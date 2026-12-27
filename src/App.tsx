@@ -1187,7 +1187,7 @@ export function App() {
                 {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
                 {adminTools}
               </>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse lang={lang} storage={storageStats}/>}
+            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse key={currentUser.id} user={currentUser.id} lang={lang} storage={storageStats}/>}
             {ordinaryUser&&<StudentPulse key={currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
               files={library} subjects={state.subjects} sanad={companion.enabled}
               actions={[...visibleNav.filter(n=>n.id!=='courses'&&n.id!=='admin').map(n=>n.id),...(flags.desk||(!advanced&&options.config?.flags.desk!==false)?['day','library','review','tools']:[])]}

@@ -1,9 +1,10 @@
+import {Quotas} from './Quotas'
 import { useState } from 'react'
 import {supabase} from '../lib/supabase'
 import {usageToday} from '../lib/usage'
 import {threshold} from '../lib/pulseHealth'
-type Scan={missing:number|null;invalid:number;external:number;r2Missing?:number;r2Bytes?:number;examples:string[]}
-export function Capacity({ar,capacity,metrics}:{ar:boolean;capacity:Record<string,number>;metrics:Record<string,number>}){
+type Scan={folders:number;empty:number;scanned:number;missing:number|null;invalid:number;external:number;r2Missing?:number;r2Bytes?:number;examples:string[]}
+export function Capacity({ar,capacity,metrics,user}:{user:string;ar:boolean;capacity:Record<string,number>;metrics:Record<string,number>}){
  const t=(a:string,b:string)=>ar?a:b
  const [data,set]=useState<Scan>(),[state,status]=useState('')
  const usage=usageToday()
@@ -38,9 +39,10 @@ export function Capacity({ar,capacity,metrics}:{ar:boolean;capacity:Record<strin
  {Number.isSafeInteger(+limit)&&+limit>0?meter('Gemini',usage.requests,+limit,''):<p>Gemini · {usage.requests}</p>}
  <small>{t('تُحسب طلبات المتصفح المباشرة، وقد تختلف عن حصة المشروع.','Direct browser calls only. Project quotas may differ.')}</small>
  <a className="btn" href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">AI Studio ↗</a></section></div>
+ <Quotas user={user} ar={ar}/>
  <button className="btn" disabled={state==='wait'} onClick={check}>{state==='wait'?t('جارٍ الفحص…','Checking…'):t('فحص الملفات وروابط التخزين','Check files and storage links')}</button>
  {state==='failed'&&<p role="alert">{t('تعذّر إكمال الفحص','Scan unavailable')}</p>}
- {data&&<div role="status"><p>{t('مفقود بجذر Supabase','Missing in Supabase root')} · {data.missing??'—'}　{t('مفقود أو فارغ على R2','Missing or empty on R2')} · {data.r2Missing??'—'}　{t('روابط غير صالحة','Invalid URLs')} · {data.invalid}　{t('خارج الفحص','External, unchecked')} · {data.external}</p>
+ {data&&<div role="status"><p>{t('ملفات Supabase','Supabase files')} · {data.scanned}　{t('مجلدات فرعية','Subfolders')} · {data.folders}　{t('ملفات فارغة','Empty files')} · {data.empty}　{t('مفقود في Supabase','Missing in Supabase')} · {data.missing??'—'}　{t('مفقود أو فارغ على R2','Missing or empty on R2')} · {data.r2Missing??'—'}　{t('روابط غير صالحة','Invalid URLs')} · {data.invalid}　{t('خارج الفحص','External, unchecked')} · {data.external}</p>
  <small>{t('الشرطة تعني أن الفحص غير مكتمل. لا تُفتح روابط خارجية ولا تُحذف ملفات.','Dash means incomplete. No external links fetched or files deleted.')}</small>
  {data.examples?.map((title,i)=><p key={i}>{title}</p>)}</div>}
  </section>

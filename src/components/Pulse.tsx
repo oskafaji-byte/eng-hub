@@ -5,7 +5,7 @@ import {supabase} from '../lib/supabase'
 import {labels} from '../lib/pulse'
 import './pulse.css'
 type Row=[string,string,number]
-export function Pulse({lang,storage}:{lang:string;storage:{totalMb:number;usedMb:string}}){
+export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{totalMb:number;usedMb:string}}){
  const ar=lang==='ar', t=(a:string,b:string)=>ar?a:b
  const [open,set]=useState(false),[days,D]=useState(7),[scope,S]=useState('all'),[grade,G]=useState(0),[platform,P]=useState('all')
  const [rows,R]=useState<Row[]>([]),[status,B]=useState(''),[revision,refresh]=useState(0),[focus,F]=useState('')
@@ -68,7 +68,7 @@ export function Pulse({lang,storage}:{lang:string;storage:{totalMb:number;usedMb
  [platform,P,['all','iOS','Android','Windows','Other'],[t('كل الأجهزة','All devices')],t('الجهاز','Device')]].map(([value,change,opts,text,label]:any)=><select key={label} aria-label={label} className="select" value={value} onChange={e=>change(typeof value==='number'?+e.target.value:e.target.value)}>{opts.map((v:string,i:number)=><option key={v} value={v}>{text[i]??v}</option>)}</select>)}
  <button className="btn" onClick={()=>refresh(revision+1)}>{t('تحديث','Refresh')}</button></div>
  <small>{t('نشاط الطلاب المجمّع بتوقيت كربلاء. المرحلة حسب الملف أو اختيار المواد أو المرحلة الافتراضية. الأرقام فتحات تقريبية وقد تتكرر. اليوم غير مكتمل.','Aggregated student activity in Karbala time. Stage follows file, course selection or default. Events can repeat. Today is partial.')}</small>
- {!status&&group('capacity').length>0&&<Capacity ar={ar} capacity={map('capacity')} metrics={a}/>}
+ {!status&&group('capacity').length>0&&<Capacity user={user} ar={ar} capacity={map('capacity')} metrics={a}/>}
  {status||!group('metric').length?<p role="status">{status==='error'?t('تعذّر تحميل التقرير.','Report unavailable.'):status?t('جارٍ التحميل…','Loading…'):t('ماكو بيانات لهالاختيار بعد.','No data for this selection yet.')}</p>:<>
  <div className="pulseStats">{stats.map(([k,v])=><div key={k}>{k}<b dir="ltr">{v}</b></div>)}</div>
  <small>{t('الإكمال = إجابات مقبولة من الجولات المرصودة حتى الإجابة أو انتهاء الوقت. لا تشمل من غادر قبل حسم الجولة. فائدة الملخّص حسب تقييمات نعم ولا فقط.','Completion uses observed answers and expiries only. Early exits are excluded. Summary usefulness is based on yes/no feedback.')}</small>
