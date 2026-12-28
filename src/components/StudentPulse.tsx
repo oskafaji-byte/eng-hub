@@ -63,7 +63,7 @@ export function StudentPulse({user,stage,tab,material,asking,section,lang,files,
  <small>{t('ثبّت حتى ٤ اختصارات. الباقي حسب استخدامك.','Pin up to four shortcuts. Other slots adapt to usage.')}</small>
  {sanad&&<label><input type="checkbox" checked={pref.hints} onChange={e=>save({hints:e.target.checked})}/>{t('اقتراحات سَنَد الشخصية','Personal Sanad tips')}</label>}
  {recent.length>0&&<div className="pulseRow">{recent.map(m=><button key={m.id} className="btn" onClick={()=>open(m)}>{m.title}</button>)}</div>}</>}
- <label><input type="checkbox" checked={pref.send} onChange={e=>{choose(false);promptFor('');save({send:e.target.checked})}}/>{t('مشاركة عدّادات الاستخدام المجمّعة حسب المرحلة والوجبة والجهاز والملف بدون اسمك أو نصوصك.','Share aggregate counts by stage, period, device and file without names or text.')}</label>
+ <label><input type="checkbox" checked={pref.send} onChange={e=>{choose(false);promptFor('');save({send:e.target.checked})}}/>{t('مشاركة عدّادات الاستخدام المجمّعة حسب المرحلة والوجبة والجهاز والملف والجلسات ووقت التفاعل بدون اسمك أو نصوصك.','Share aggregate counts by stage, period, device file, sessions and active time without names or text.')}</label>
  </details>
  {warn&&<small role="status">{t('تعذّر حفظ الإعدادات على الجهاز','Could not save settings on this device')}</small>}
  {pref.personal&&<div className="pulseRow">{shortcuts.map(k=><button className="btn" key={k} onClick={()=>go(k)}>{name(k)}</button>)}

@@ -1,3 +1,4 @@
+import {watchActivity} from './pulseActivity'
 import {deviceClass} from './pulseVisits'
 import {COURSE_STAGE_STORAGE_KEY} from './courseStage'
 import {period} from './period'
@@ -21,7 +22,7 @@ export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send
    const entries=[...group.values()]
    for(let offset=0;offset<entries.length;offset+=48){
    const items=entries.slice(offset,offset+48)
-   void fetch('/pulse',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,period,device,items})}).catch(()=>{})
+   void fetch('/pulse',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({version:2,stage,period,device,items})}).catch(()=>{})
    }
    }
    pending.clear()
@@ -39,9 +40,10 @@ export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send
    const key=k+(id||'')
    const batch=pending.get(grade)??new Map<string,{k:string,v:number,id?:string}>()
    pending.set(grade,batch)
-   batch.set(key,{k,id,v:Math.min(['ms','pageMs'].includes(k)?600000:100,(batch.get(key)?.v||0)+v)})
+   batch.set(key,{k,id,v:Math.min((['ms','pageMs','activeSec'].includes(k)||k.endsWith('Ms'))?600000:100,(batch.get(key)?.v||0)+v)})
    if(batch.size>=40)flush()
  }
+ const stop=send?watchActivity(period,selectedStage,count):undefined
  const timer=setInterval(flush,45000)
  const hide=()=>{if(document.hidden)flush()}
  const error=(e:Event)=>{if(e.target instanceof HTMLImageElement&&e.target.closest('[role=dialog],.modal-overlay'))hit('broken')}
@@ -49,5 +51,5 @@ export function pulseSession(stage:number,local:(k:string,id?:string)=>void,send
  window.addEventListener('pagehide',flush)
  window.addEventListener('error',error,true)
  queueMicrotask(()=>{if(enabled){const ms=Math.round((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined)?.domInteractive||0);if(ms>0&&ms<60000){hit('page');hit('pageMs',ms)}}})
- return ()=>{enabled=false;record=()=>{};flush();clearInterval(timer);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',flush);window.removeEventListener('error',error,true)}
+ return ()=>{enabled=false;stop?.();record=()=>{};flush();clearInterval(timer);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',flush);window.removeEventListener('error',error,true)}
 }

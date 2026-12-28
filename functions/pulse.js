@@ -18,7 +18,7 @@ export async function onRequest({request,env}){
  const items=[]
  for(const item of b.items){
    const {k,v,id}=item||{}
-   if(typeof k!=='string'||!/^((up_|down_|quick_|reach_|simplify_|speed_|explain_)?(courses|announcements|planning|rooms|chat|offline|study|day|library|review|tools|sanad|lecture|summary|quiz|discussion)|done|hit|miss|failed|download|saved|saveFail|loadFail|broken|slow|sync|ms|page|pageMs|win|retry|recovered|repeated|helpful|joined|voted|summaryCopy|downloadFail|offlineFail|missingFile|quotaFail|finishedQuiz|expiredQuiz|summaryYes|summaryNo|aiRequest|aiReject|aiLimit|tokenUnits)$/.test(k)||!Number.isInteger(v)||v<1||v>(['ms','pageMs'].includes(k)?600000:100))return reply(400)
+   if(typeof k!=='string'||!/^((up_|down_|quick_|reach_|simplify_|speed_|explain_)?(courses|announcements|planning|rooms|chat|offline|study|day|library|review|tools|sanad|lecture|summary|quiz|discussion)|done|hit|miss|failed|download|saved|saveFail|loadFail|broken|slow|sync|ms|page|pageMs|win|retry|recovered|repeated|helpful|joined|voted|summaryCopy|downloadFail|offlineFail|missingFile|quotaFail|finishedQuiz|expiredQuiz|summaryYes|summaryNo|aiRequest|aiReject|aiLimit|tokenUnits|browserDay|sessionStart|activeSec|op(Load|Sync|File|Notice|Settings)(Count|Ms|Slow|Fail))$/.test(k)||!Number.isInteger(v)||v<1||v>((['ms','pageMs','activeSec'].includes(k)||k.endsWith('Ms'))?600000:100))return reply(400)
    if(k==='lecture'&&(typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))return reply(400)
    items.push(k==='lecture'?{k,v,id}:{k,v})
  }
@@ -28,7 +28,7 @@ export async function onRequest({request,env}){
  const headers={apikey:key,'Content-Type':'application/json'}
  if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key
  const result=await serviceFetch((env.SUPABASE_URL||env.VITE_SUPABASE_URL).replace(/\/+$/,'')+'/rest/v1/rpc/enghub_pulse_add',{
-   method:'POST',headers,signal:AbortSignal.timeout(7000),body:JSON.stringify({batch:{period:b.period,stage:b.stage,device:b.device,build:(env.CF_PAGES_COMMIT_SHA||'pulse1').slice(0,8),items}})
+   method:'POST',headers,signal:AbortSignal.timeout(7000),body:JSON.stringify({batch:{period:b.period,stage:b.stage,device:b.device,build:(b.version===2?'v2-':'')+(env.CF_PAGES_COMMIT_SHA||'pulse1').slice(0,8),items}})
  })
  return reply(result.ok?204:503)
  }catch{return reply(503)}

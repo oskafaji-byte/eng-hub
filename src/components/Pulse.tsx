@@ -9,16 +9,17 @@ type Row=[string,string,number]
 export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{totalMb:number;usedMb:string}}){
  const ar=lang==='ar', t=(a:string,b:string)=>ar?a:b
  const [open,set]=useState(false),[days,D]=useState(7),[scope,S]=useState('all'),[grade,G]=useState(0),[platform,P]=useState('all')
+ const [recent,setRecent]=useState(false)
  const [rows,R]=useState<Row[]>([]),[status,B]=useState(''),[revision,refresh]=useState(0),[focus,F]=useState('')
  useEffect(()=>{
   if(!open||!supabase)return
   let live=true
   R([]);B('wait')
-  void Promise.resolve(supabase.rpc('enghub_pulse_report',{days,scope,grade,platform})).then(({data,error})=>{
+  void Promise.resolve(supabase.rpc('enghub_pulse_report',{days,scope,grade,platform:recent?'recent:'+platform:platform})).then(({data,error})=>{
    if(live){R(data||[]);B(error?'error':'')}
   }).catch(()=>{if(live)B('error')})
   return ()=>{live=false}
- },[open,days,scope,grade,platform,revision])
+ },[open,days,scope,grade,platform,revision,recent])
  const group=(g:string)=>rows.filter(r=>r[0]===g)
  const map=(g:string)=>Object.fromEntries(group(g).map(r=>[r[1],+r[2]])) as Record<string,number>
  const a=map('metric'),b=map('previous'),n=(k:string)=>a[k]||0
@@ -48,7 +49,13 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  }
  const feedback=(k:string)=>n('speed_'+k)+n('simplify_'+k)+n('explain_'+k)+n('up_'+k)+n('down_'+k)
  const picked=focus||keys.find(k=>n(k)||feedback(k))||keys[0]
+ const categories=[['Load',t('تحميل الصفحة','Page load')],['Sync',t('المزامنة','Sync')],['File',t('الملفات','Files')],['Notice',t('التبليغات','Notices')],['Settings',t('الإعدادات','Settings')]]
+ .map(([code,title])=>{const op='op'+code;return {title,count:n(op+'Count'),slow:n(op+'Slow'),failed:n(op+'Fail'),avg:Math.round(n(op+'Ms')/(n(op+'Count')||1))}})
+ .filter(row=>row.count).sort((x,y)=>y.slow-x.slow||y.avg-x.avg)
  const stats=[
+ [t('متصفحات نشطة · مجموع يومي','Active browser-days'),n('browserDay')||'—'],
+ [t('بدايات الجلسات','Session starts'),n('sessionStart')||'—'],
+ [t('وقت التفاعل · دقيقة','Active minutes'),n('activeSec')?(n('activeSec')/60).toFixed(1):'—'],
  [t('الفتحات','Opens'),total],[t('ملفات أُنجزت','Completion marks'),n('done')],[t('بحث وجد ملفات','Search matches'),rate('hit','miss')],
  [t('إكمال الجولات المحسومة','Resolved rounds completed'),rate('finishedQuiz','expiredQuiz')],
  [t('إجابات مقبولة','Accepted answers'),n('finishedQuiz')],[t('انتهت بلا إجابة','Expired unanswered'),n('expiredQuiz')],
@@ -64,7 +71,7 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  [t('مساحة الملفات المقدّرة الآن','Est. file storage now'),percent(Number(storage.usedMb),storage.totalMb)]]
  return <details className="card pulse" onToggle={e=>set(e.currentTarget.open)}>
  <summary><Activity size={17}/> {t('نبض المنصة','Platform pulse')}</summary>
- {open&&<><p>{t("الفتحات مرات استخدام وليست عدد طلبة. قارن حسب إصدار النشر، فالبيانات القديمة قد تشمل إعادة تحميل الصفحة. تصنيف الجهاز تقديري.","Opens count uses, not students. Compare by build. Older data may include reloads. Device categories are estimates.")}</p><div className="pulseFilters">
+ {open&&<><p>{t("الفتحات مرات استخدام وليست عدد طلبة. قارن حسب إصدار النشر، فالبيانات القديمة قد تشمل إعادة تحميل الصفحة. تصنيف الجهاز تقديري.","Opens count uses, not students. Compare by build. Older data may include reloads. Device categories are estimates.")}</p><label><input type="checkbox" checked={recent} onChange={e=>setRecent(e.target.checked)}/>{t('القياسات الجديدة فقط','New measurements only')}</label><div className="pulseFilters">
  {[[days,D,[1,7,30],[t('اليوم','Today'),t('٧ أيام','7 days'),t('٣٠ يوم','30 days')],t('الفترة','Range')],
  [scope,S,['all','morning','evening'],[t('الوجبتان','Both periods'),name('morning'),name('evening')],t('الدراسة','Period')],
  [grade,G,[0,1,2,3,4,5,6],[t('كل المراحل','All stages')],t('المرحلة','Stage')],
@@ -79,6 +86,9 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  <p>{t('العمليات المرصودة','Tracked operations')} {n('sync')} · {t('فشلت','Failed')} {n('failed')} · {t('تجاوزت ٣ ثوانٍ','Over 3 seconds')} {n('slow')}</p>
  <small>{t('بعد ٢٠ عملية نحسب ٧٠ نقطة لنسبة النجاح و٣٠ لنسبة العمليات التي لم تتجاوز ٣ ثوانٍ. قد تكون العملية بطيئة وفاشلة معاً. المؤشر يخص العمليات المرصودة فقط.','From 20 operations, success rate contributes 70 points and the share taking at most 3 seconds contributes 30. A failed operation may also be slow. Only tracked operations count.')}</small>
  </details>
+ <details><summary>{t('وقت التفاعل وتفاصيل البطء','Active time and slow operations')}</summary>
+ <p>{t('المتصفح يُحسب مرة يومياً بتوقيت العراق لكل مرحلة ووجبة. تتكرر الأجهزة والأيام، فلا يمثّل المجموع طلاباً فريدين. تبدأ جلسة بعد ٣٠ دقيقة خمول. وقت التفاعل تقديري أثناء التركيز ويتوقف بعد دقيقة بلا تفاعل. الشرطة تعني غياب قياسات.','Browser counts add across Iraq days, stages and shifts, not unique students. Sessions restart after 30 idle minutes. Estimated active time counts focused use until one idle minute. A dash means no measurements.')}</p>
+ {categories.length?categories.map(row=><p key={row.title}><strong>{row.title}</strong> · {row.count} {t('عملية','operations')} · {row.avg} ms · {t('أبطأ من ٣ ثوانٍ','Over 3s')} {row.slow} · {t('فشل','Failed')} {row.failed}</p>):<p>{t('بانتظار قياسات من النسخة الجديدة','Waiting for new measurements')}</p>}</details>
  <div className="pulseStats">{stats.map(([k,v])=><div key={k}>{k}<b dir="ltr">{v}</b></div>)}</div>
  <small>{t('الإكمال = إجابات مقبولة من الجولات المرصودة حتى الإجابة أو انتهاء الوقت. لا تشمل من غادر قبل حسم الجولة. فائدة الملخّص حسب تقييمات نعم ولا فقط.','Completion uses observed answers and expiries only. Early exits are excluded. Summary usefulness is based on yes/no feedback.')}</small>
  <h3>{t('أولويات التطوير','Development priorities')}</h3>

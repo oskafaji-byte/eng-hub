@@ -3,7 +3,7 @@ import { useState } from 'react'
 import {supabase} from '../lib/supabase'
 import {usageToday} from '../lib/usage'
 import {threshold} from '../lib/pulseHealth'
-type Scan={folders:number;empty:number;scanned:number;missing:number|null;invalid:number;external:number;r2Missing?:number;r2Bytes?:number;examples:string[]}
+type Scan={externalExamples?:{title:string;host:string}[];folders:number;empty:number;scanned:number;missing:number|null;invalid:number;external:number;r2Missing?:number;r2Bytes?:number;examples:string[]}
 export function Capacity({ar,capacity,metrics,user}:{user:string;ar:boolean;capacity:Record<string,number>;metrics:Record<string,number>}){
  const t=(a:string,b:string)=>ar?a:b
  const [data,set]=useState<Scan>(),[state,status]=useState('')
@@ -44,6 +44,7 @@ export function Capacity({ar,capacity,metrics,user}:{user:string;ar:boolean;capa
  {state==='failed'&&<p role="alert">{t('تعذّر إكمال الفحص','Scan unavailable')}</p>}
  {data&&<div role="status"><p>{t('ملفات Supabase','Supabase files')} · {data.scanned}　{t('مجلدات فرعية','Subfolders')} · {data.folders}　{t('ملفات فارغة','Empty files')} · {data.empty}　{t('مفقود في Supabase','Missing in Supabase')} · {data.missing??'—'}　{t('مفقود أو فارغ على R2','Missing or empty on R2')} · {data.r2Missing??'—'}　{t('روابط غير صالحة','Invalid URLs')} · {data.invalid}　{t('خارج الفحص','External, unchecked')} · {data.external}</p>
  <small>{t('الشرطة تعني أن الفحص غير مكتمل. لا تُفتح روابط خارجية ولا تُحذف ملفات.','Dash means incomplete. No external links fetched or files deleted.')}</small>
+ {!!data.externalExamples?.length&&<details><summary>{t('روابط خارج الفحص · أول ١٢','Unchecked links · first 12')}</summary>{data.externalExamples.map((item,i)=><p key={i} style={{overflowWrap:'anywhere'}}>{item.title} · <bdi>{item.host}</bdi></p>)}</details>}
  {data.examples?.map((title,i)=><p key={i}>{title}</p>)}</div>}
  </section>
 }

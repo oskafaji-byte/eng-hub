@@ -1,3 +1,4 @@
+import {operation} from './lib/pulseActivity'
 import {Pulse} from './components/Pulse'
 import {StudentPulse} from './components/StudentPulse'
 import {hit} from './lib/pulse'
@@ -266,14 +267,16 @@ export function App() {
   const trackOperation = useCallback(
     async <T,>(labelAr: string, labelEn: string, task: Promise<T>, fromNavigationStart = false): Promise<T> => {
       const start = performance.now();
+      const category=operation(labelEn)
       setSyncStatus({ busy: true, labelAr, labelEn, durationMs: null });
       try {
         return await task;
-      } catch(error){hit("failed");throw error
+      } catch(error){if(category)hit("op"+category+"Fail");hit("failed");throw error
       } finally {
         const elapsed = fromNavigationStart
           ? Math.round(performance.now())
           : Math.round(performance.now() - start);
+        if(category){hit("op"+category+"Count");hit("op"+category+"Ms",Math.max(1,Math.min(elapsed,60000)));if(elapsed>3000)hit("op"+category+"Slow")}
         hit("sync");hit("ms",Math.max(1,Math.min(elapsed,60000)));if(elapsed>3000)hit("slow");
         setSyncStatus({ busy: false, labelAr, labelEn, durationMs: elapsed });
       }

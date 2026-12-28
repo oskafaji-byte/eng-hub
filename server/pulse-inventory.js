@@ -2,6 +2,7 @@
 export async function inventory(rows,env){
  const keys=new Set(),issues=[]
  const base=env.R2_PUBLIC_BASE_URL?.replace(/\/+$/,'')+'/'
+ const externalExamples=[]
  let external=0
  for(const {file_url:link,title} of rows){
    try{
@@ -11,10 +12,13 @@ export async function inventory(rows,env){
        const key=decodeURIComponent(url.href.slice(base.length).split(/[?#]/)[0])
        if(!key)throw Error()
        keys.add(key)
-     }else if(!url.href.startsWith((env.SUPABASE_URL||env.VITE_SUPABASE_URL)?.replace(/\/+$/,'')+'/storage/v1/object/public/materials/'))external++
+     }else if(!url.href.startsWith((env.SUPABASE_URL||env.VITE_SUPABASE_URL)?.replace(/\/+$/,'')+'/storage/v1/object/public/materials/')){
+       external++
+       if(externalExamples.length<12)externalExamples.push({title:String(title||'—').slice(0,100),host:url.hostname})
+     }
    }catch{issues.push(String(title||'—').slice(0,100))}
  }
- const basic={invalid:issues.length,examples:issues.slice(0,8),external}
+ const basic={externalExamples,invalid:issues.length,examples:issues.slice(0,8),external}
  if(!env.MATERIALS_BUCKET?.list||!env.R2_PUBLIC_BASE_URL)return basic
  try{
    const objects=new Map()
