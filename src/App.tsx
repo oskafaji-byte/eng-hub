@@ -84,6 +84,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { MaterialModal } from './components/MaterialModal';
 import { StudyView } from './components/StudyView';
 import { ProgramChat, useProgramChat } from './components/ProgramChat';
+import { enabled as backgroundNotices, leavePush } from './lib/noticePush'
 import { ReleaseNotes } from './components/ReleaseNotes';
 import { PageGuide } from './components/PageGuide';
 import { StudentDesk } from './components/StudentDesk';
@@ -372,6 +373,7 @@ export function App() {
     const expire=()=>{
       if(!active||!ordinaryUser)return
       active=false
+      void leavePush()
       rememberLogin(null)
       noteExpiry()
       setState(prev=>prev.currentUser?.id===viewerId&&prev.currentUser.role==='student'?{...prev,currentUser:null}:prev)
@@ -445,10 +447,11 @@ export function App() {
     (ann: Announcement) => {
       if (!isAnnouncementActive(ann)) return;
       setToastAnnouncement(ann);
+      if(backgroundNotices())return;
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
         try {
-          const notif = new Notification(`${dict.newAnnouncementToast}: ${ann.title}`, {
-            body: ann.body.slice(0, 140),
+          const notif = new Notification(`${dict.newAnnouncementToast}`, {
+            body: '',
             icon: '/icon.svg',
             tag: `enghub-ann-${ann.id}`,
           });
@@ -460,8 +463,8 @@ export function App() {
         } catch {
           if ('serviceWorker' in navigator) {
             void navigator.serviceWorker.getRegistration().then(reg => reg?.showNotification(
-              dict.newAnnouncementToast + ': ' + ann.title,
-              {body: ann.body.slice(0,140), icon:'/app-192.png', tag:'enghub-ann-'+ann.id}
+              dict.newAnnouncementToast,
+              {body: '', icon:'/app-192.png', tag:'enghub-ann-'+ann.id}
             )).catch(() => {}) // The in-app banner stays visible.
           }
         }
@@ -776,6 +779,7 @@ export function App() {
     setOpenMaterialId(null);
     setOpenPdfPage(undefined);
     setStudyTarget(null);
+    await leavePush();
     rememberLogin(null);
     clearPeriod();
     setState((prev) => ({ ...prev, currentUser: null }));

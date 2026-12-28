@@ -133,3 +133,10 @@ self.addEventListener('notificationclick', event => {
     return client.focus()
   })())
 })
+
+self.addEventListener('push',event=>{
+  event.waitUntil(self.registration.showNotification('أُوتُوا الْعِلْمَ', {
+    body:'تبليغ رسمي جديد · New announcement',
+    icon:'/app-192.png',tag:'enghub-ann-background',renotify:true
+  }))
+})

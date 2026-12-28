@@ -1,3 +1,4 @@
+import {leavePush} from '../lib/noticePush'
 import {BrandMark} from './BrandMark';
 import {PlatformName} from './PlatformName';
 import { useState } from 'react';
@@ -16,7 +17,8 @@ export function SwitchPeriod({ lang }: { lang: Lang }) {
       className="btn period-switch"
       title={label}
       aria-label={label}
-      onClick={() => {
+      onClick={async () => {
+        await leavePush();
         clearPeriod();
         location.reload();
       }}

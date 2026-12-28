@@ -276,6 +276,18 @@ export async function cloudAddAnnouncement(ann: Announcement): Promise<void> {
     expires_at: ann.expiresAt ?? null,
   });
   if (error) throw error;
+  // Delivery is independent of publishing. A retry only claims unsent batches.
+  const client=supabase
+  void (async()=>{
+    const token=(await client.auth.getSession()).data.session?.access_token
+    if(!token)return
+    for(let batch=0;batch<35;batch++){
+      const r=await fetch('/api/notice-send',{method:'POST',redirect:'error',keepalive:true,
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({shift:period,item:ann.id})})
+      if(!r.ok||!(await r.json()).more)break
+    }
+  })().catch(()=>{})
 }
 
 export async function cloudUpdateAnnouncement(

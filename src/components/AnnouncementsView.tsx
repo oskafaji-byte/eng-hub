@@ -1,3 +1,4 @@
+import {NoticePush} from './NoticePush'
 import { karbalaZone, karbalaInput, karbalaInstant } from '../lib/karbalaTime';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
@@ -315,7 +316,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               </span>
             )}
           </button>
-          {notifPermission !== 'unsupported' && <div className="announcements-alerts" data-permission={notifPermission}>
+          {notifPermission !== 'unsupported' && <div className="announcements-alerts" style={{flexWrap:"wrap",minWidth:0,flexBasis:"16rem"}} data-permission={notifPermission}>
             <span className="announcements-alerts-info">
               {notifPermission === 'granted' ? <BellRing size={18} color="var(--success)" aria-hidden="true" />
                 : notifPermission === 'denied' ? <BellOff size={18} color="var(--danger)" aria-hidden="true" />
@@ -323,6 +324,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               <span>{notifPermission === 'granted' ? dict.notificationsEnabled
                 : notifPermission === 'denied' ? dict.notificationsBlocked : dict.notifBannerDesc}</span>
             </span>
+            {notifPermission === 'granted' && <NoticePush user={currentUser} lang={lang}/>}
             {notifPermission === 'default' && <button type="button" className="btn btn-primary" onClick={onRequestNotifPermission}>
               <BellRing size={15} aria-hidden="true" />{dict.enableNotifications}
             </button>}
