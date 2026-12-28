@@ -1,3 +1,4 @@
+import {DeviceCheck} from './DeviceCheck'
 import { Training, type Topic } from './GuideTraining';
 import { useState, useId, useRef, type ReactNode } from 'react';
 import { CircleHelp, X } from 'lucide-react';
@@ -74,6 +75,7 @@ export function GuideDialog({
             <X size={19} />
           </button>
         </header>
+        {opened && topic==="program" && !welcome && <DeviceCheck lang={lang}/>}
         {opened && (
           <Training openTab={openTab?(tab)=>{dialog.current?.close();openTab(tab)}:undefined}
             mayEdit={mayEdit}
