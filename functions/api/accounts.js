@@ -77,7 +77,8 @@ export async function onRequest({ request, env }) {
       if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
       // A single reserved UUID makes concurrent create-only requests collide in Auth.
       const peerId='420fa4b0-a9a9-4085-9c76-0632b25ed623'
-      const audit=action=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'admin_accounts',action,record_id:peerId})
+      const operation=crypto.randomUUID()
+      const audit=action=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'admin_accounts',action,record_id:peerId,operation_id:operation})
       if((await audit('CREATE_REQUEST')).error)return reply({},503)
       const {data,error}=await client.auth.admin.createUser({
         id:peerId,email,email_confirm:true,password,
@@ -135,7 +136,8 @@ export async function onRequest({ request, env }) {
       }finally{await verifier.auth.signOut({scope:'local'})}
     }
     const op=deleting?'DELETE':'RESET'
-    const audit=suffix=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'staff_accounts',action:op+suffix,record_id:id})
+    const operation=crypto.randomUUID()
+    const audit=suffix=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'staff_accounts',action:op+suffix,record_id:id,operation_id:operation})
     if((await audit('_REQUEST')).error)return reply({},503)
     const temporary='T9!a'+crypto.randomUUID().replaceAll('-','')
     const result=deleting?await client.auth.admin.deleteUser(id):await client.auth.admin.updateUserById(id,{
@@ -177,16 +179,37 @@ export async function onRequest({ request, env }) {
       ...(password !== undefined ? { enghub_temporary_password: false } : {}),
     },
   };
+  let before=null
   if (id) {
     const { data, error } = await client.auth.admin.getUserById(id);
     if (error || !data.user || !roles.includes(data.user.app_metadata.enghub_role)) {
       return reply({ error: 'Staff account unavailable.' }, 404);
     }
+    before=account(data.user)
   }
+  const opId=crypto.randomUUID()
+  const changes={operation:[null,opId]}
+  const next=account(attributes)
+  for(const field of ['role','stage','period','permissions']){
+    const read=record=>{
+      if(!record)return null
+      if(field==='period'&&record.role==='teacher')return 'both'
+      if(field==='permissions')return record.permissions.filter(p=>permissions.includes(p)).sort()
+      return record[field]
+    }
+    const prev=read(before),value=read(next)
+    if(JSON.stringify(prev)!==JSON.stringify(value))changes[field]=[prev,value]
+  }
+  const trace=(suffix,target)=>client.from('enghub_admin_activity').insert({
+    actor:caller.user.id,area:'staff_accounts',record_id:target??null,
+    action:(id?'EDIT':'CREATE')+'_'+suffix,changes:suffix==='ACCEPTED'?changes:{operation:changes.operation}
+  })
+  if((await trace('REQUEST',id)).error)return reply({},503)
   const { data, error } = id
     ? await client.auth.admin.updateUserById(id, attributes)
     : await client.auth.admin.createUser(attributes);
   if (error || !data.user) {
+    await trace('FAILED',id)
     const code = ['email_exists','user_already_exists'].includes(error?.code) ? 'duplicate'
       : error?.code==='weak_password' ? 'weak'
       : error?.status===429 ? 'rate'
@@ -194,7 +217,8 @@ export async function onRequest({ request, env }) {
       : 'save_failed';
     return reply({error:'Could not save account.',code},code==='duplicate'?409:code==='rate'?429:400);
   }
-  return reply(account(data.user));
+  const logged=await trace('ACCEPTED',data.user.id)
+  return reply({...account(data.user),logged:!logged.error});
 }
 
 function validPassword(password) {

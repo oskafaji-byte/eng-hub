@@ -12,6 +12,8 @@ test('subject audit links outcomes, fails closed and excludes request secrets',a
    rows.push(JSON.parse(o.body))
    return new Response(null,{status:mode===503?503:201})
   }
+  assert.equal(o.headers['X-Audit-Actor'],'trusted')
+  assert.equal(o.headers['X-Audit-Operation'],rows[0].changes.operation[1])
   writes++
   if(mode===0)throw Error('timeout')
   return new Response(null,{status:mode})

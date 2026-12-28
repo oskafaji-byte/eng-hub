@@ -52,3 +52,7 @@ Use the commands above on a private admin workstation with Node.js and compatibl
 The default archive and SHA-256 sidecar go to EngHub-private under your home directory, named in Karbala time. Use encrypted private storage. Verify the archive before a trial restore to an isolated empty database with compatible roles and extensions. Check record counts after restoration. A readable archive does not guarantee a successful restore.
 
 This covers one accessible database. Global server roles, service secrets and external file contents are separate. Also back up hosted files and the catalog from Admin. Only restore trusted archives.
+
+## اختبار الاستعادة المحلي
+
+شغّل `node scripts/check-catalog-restore.mjs --app-data --verify-files --check-signup` على جهاز النسخ. يفحص بصمات أحدث أرشيف وملفاته، ويستعيد بيانات جداول public في قاعدة مؤقتة، ويتحقق من ارتباط المحاضرات بالمواد. الروابط الخارجية تُعدّ مراجع فقط. لا يشمل تشغيل خدمات Auth أو Storage أو استعادة كل الدوال والسياسات.

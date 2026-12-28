@@ -2,12 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {onRequest} from '../functions/api/accounts.js'
 test('mock staff provisioning and permission boundaries',async t=>{
- const writes=[]
+ const writes=[],audit=[]
+ let rejectAudit=false
  const env={SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'local-test'}
  let caller='admin'
  t.mock.method(globalThis,'fetch',async(url,init)=>{
    const path=new URL(url).pathname
    if(path==='/auth/v1/user')return Response.json({id:'caller',app_metadata:{enghub_role:caller}})
+   if(path==='/rest/v1/enghub_admin_activity'){
+     if(rejectAudit)return Response.json({message:'unavailable'},{status:503})
+     audit.push(JSON.parse(init.body))
+     return new Response(null,{status:201})
+   }
    assert.equal(path,'/auth/v1/admin/users')
    assert.equal(init.method,'POST')
    const body=JSON.parse(init.body)
@@ -37,6 +43,13 @@ test('mock staff provisioning and permission boundaries',async t=>{
  assert.ok(!(await rep.json()).permissions.includes('teacher_stage_reports'))
  const disabled=await create('teacher',null,false,false)
  assert.deepEqual((await disabled.json()).permissions.filter(p=>p.startsWith('manage_')),[])
+ assert.equal(audit.length,2*writes.length)
+ assert.equal(audit[0].action,'CREATE_REQUEST')
+ assert.equal(audit[1].action,'CREATE_ACCEPTED')
+ assert.deepEqual(audit[0].changes.operation,audit[1].changes.operation)
+ assert.doesNotMatch(JSON.stringify(audit),/password|تجربة|test80/)
+ rejectAudit=true
+ assert.equal((await create('teacher',null)).status,503)
  caller='teacher'
  assert.equal((await create('teacher',null)).status,403)
  assert.equal(writes.length,6)

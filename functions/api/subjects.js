@@ -116,6 +116,8 @@ export async function onRequest({ request, env, data }) {
 
   const operation=crypto.randomUUID()
   let dispatched=false
+  headers['X-Audit-Actor']=data.verifiedFileAdmin
+  headers['X-Audit-Operation']=operation
   const audit=async outcome=>{
     const response=await serviceFetch(endpoint.replace(/\/+$/,'')+'/rest/v1/enghub_admin_activity',{
       method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json',Prefer:'return=minimal'},

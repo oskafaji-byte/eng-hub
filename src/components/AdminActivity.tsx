@@ -6,6 +6,10 @@ import type { Lang } from '../types';
 
 type Row = {
   changes?: Record<string, [unknown, unknown]>;
+  actor_role?:string|null
+  study_period?:string|null
+  operation_id?:string|null
+  outcome?:string|null
   entry: number;
   area: string;
   action: string;
@@ -41,7 +45,7 @@ export function AdminActivity({
       if (!supabase) throw Error();
       const { data, error } = await supabase
         .from('enghub_admin_activity')
-        .select('entry,area,action,actor,record_id,changes,happened_at')
+        .select('entry,area,action,actor,record_id,changes,happened_at,actor_role,study_period,operation_id,outcome')
         .order('entry', { ascending: false })
         .range(start, start + 49);
       if (error) throw error;
@@ -128,8 +132,12 @@ export function AdminActivity({
                     : row.action.includes('FAILED')||row.action.endsWith('_ERROR')?t('فشل','Failed')+' · '+row.action
                     : row.action}
             </strong>
+            {row.outcome&&<small>{[row.actor_role,row.study_period,row.outcome].map(value=>lang==='ar'?({
+              admin:'مدير',teacher:'أستاذ',chapter_representative:'ممثل',unknown:'غير محدد',morning:'صباحي',evening:'مسائي',shared:'مشترك',requested:'طُلبت',accepted:'تمت',failed:'فشلت',denied:'رُفضت'
+            } as Record<string,string>)[value||'']||value:value).join(' · ')}</small>}
+            {row.operation_id&&<small style={{overflowWrap:'anywhere'}}>{t('مرجع العملية','Operation')} · {row.operation_id}</small>}
             {row.changes &&
-              Object.entries(row.changes).map(([k, [a, b]]) => (
+              Object.entries(row.changes).filter(([key])=>key!=="operation"||!row.operation_id).map(([k, [a, b]]) => (
                 <small key={k}>
                   {k} · {t('قبل', 'Before')} {JSON.stringify(a)} · {t('بعد', 'After')} {JSON.stringify(b)}
                 </small>

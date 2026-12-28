@@ -1,4 +1,5 @@
 // Local catalog recovery drill. No connection to the production database.
+import {createReadStream} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {randomBytes,randomInt,createHash} from 'node:crypto'
 import {homedir} from 'node:os'
@@ -7,6 +8,21 @@ import {writeFileSync,unlinkSync,mkdtempSync,readFileSync,readdirSync,rmSync} fr
 const root=join(homedir(),'EngHub-private')
 const file=join(root,readdirSync(root).filter(n=>/^EngHub-.*\.dump$/.test(n)).sort().at(-1)||'missing')
 if(createHash('sha256').update(readFileSync(file)).digest('hex')!==readFileSync(file+'.sha256','utf8').split(/\s/)[0])throw Error('Archive mismatch')
+if(process.argv.includes('--verify-files')){
+ const folder=join(root,'LectureFiles')
+ const entries=JSON.parse(readFileSync(join(folder,basename(file)+'.json'),'utf8'))
+ let verified=0,references=0
+ for(const entry of entries){
+   if(entry.status==='reference'){references++;continue}
+   if(!entry.name||!/^[a-z0-9-]+[.][a-z0-9]+$/i.test(entry.name)||!entry.sha256)throw Error('Invalid file manifest')
+   const hash=createHash('sha256')
+   try{for await(const chunk of createReadStream(join(folder,entry.name)))hash.update(chunk)}
+   catch{throw Error('Unreadable file')}
+   if(hash.digest('hex')!==entry.sha256)throw Error('File checksum mismatch')
+   verified++
+ }
+ console.log('Verified local files:',verified,'External references:',references)
+}
 const temp=mkdtempSync(join(root,'restore-check-'))
 const dir=join(temp,'data')
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^PG/i.test(k)))
@@ -28,17 +44,37 @@ try{
    run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],"begin;\ncreate schema auth;\ncreate role anon;\ncreate role authenticated;\ncreate table auth.users(id int primary key,raw_app_meta_data jsonb,raw_user_meta_data jsonb);\ninsert into auth.users values(0,null,null);\n"+ddl+"\nupdate auth.users set raw_user_meta_data='{}' where id=0;\ninsert into auth.users values(1,'{\"enghub_role\":\"admin\"}',null),(2,'{\"enghub_role\":\"teacher\"}',null),(3,'{}',null);\nupdate auth.users set raw_app_meta_data='{\"enghub_role\":\"chapter_representative\"}' where id=3;\nset constraints all immediate;\ndo $$begin\n begin\n  insert into auth.users values(4,null,'{\"enghub_role\":\"admin\"}');\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n begin\n  insert into auth.users values(5,'{\"enghub_role\":\"guest\"}',null);\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n if (select count(*) from auth.users)<>4 then raise exception 'Roster mismatch';end if;\nend$$;\nrollback;")
    console.log('signup checks passed')
  }
- const filters=['--no-owner','--no-privileges','-n','public','-t','subjects','-t','materials','-t','eve_subjects','-t','eve_materials',file]
- const schema=run('pg_restore',['-s','-f','-',...filters]).replace(/^ALTER TABLE ONLY public\.(?:eve_)?(?:subjects|materials) ALTER COLUMN \w+ SET \(pg_attver=\d+\);\r?$/gm,'')
- run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],schema)
+ const full=process.argv.includes('--app-data')
+ const listing=run('pg_restore',['-l',file]).split(/\r?\n/)
+ const tables=listing.flatMap(line=>line.match(/^\d+; \d+ \d+ TABLE DATA public ([a-z_][a-z0-9_]*) /)?.slice(1)??[])
+ if(full&&(!tables.length||tables.length!==listing.filter(line=>line.includes(' TABLE DATA public ')).length))throw Error('Unexpected archive')
+ const filters=full?['--no-owner','--no-privileges','-n','public',...tables.flatMap(name=>['-t',name]),file]:['--no-owner','--no-privileges','-n','public','-t','subjects','-t','materials','-t','eve_subjects','-t','eve_materials',file]
+ if(full){
+  const validator=listing.find(line=>line.includes(' FUNCTION public enghub_valid_study_question(jsonb) '))
+  if(!validator)throw Error('Validator missing')
+  const list=join(temp,'validator.list')
+  writeFileSync(list,validator+'\n')
+  run('pg_restore',['--no-owner','--no-privileges','--exit-on-error','-L',list,'-d','postgres',file])
+ }
+ const schema=run('pg_restore',['-s','-f','-',...filters]).replace(/^ALTER TABLE ONLY public\.[a-z_0-9]+ ALTER COLUMN "?\w+"? SET \(pg_attver=\d+\);\r?$/gm,'')
+ try{run('psql',['-X','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],schema)}catch(err){
+   const match=String(err.stderr).match(/stdin>:(\d+):.*?([0-9][A-Z0-9]{4}):/)
+   if(match)console.error('Schema line / SQLSTATE',match[1],match[2])
+   throw err
+ }
  run('pg_restore',['--exit-on-error','-a','-d','postgres',...filters])
+ if(full){
+   const restored=run('psql',['-XAt','-v','ON_ERROR_STOP=1','-c',"select count(*) from pg_tables where schemaname='public'"]).trim()
+   if(+restored!==tables.length)throw Error('Table inventory mismatch')
+   console.log('Application tables restored:',restored)
+ }
  for(const p of ['','eve_']){
    const result=run('psql',['-XAt','-v','ON_ERROR_STOP=1','-c','select (select count(*) from '+p+'subjects),count(*),count(*) filter(where s.id is null) from '+p+'materials m left join '+p+'subjects s on s.id=m.subject_id']).trim()
    if(!/^\d+\|\d+\|0$/.test(result))throw Error()
    console.log(p||'morning',result)
  }
 }catch(e){
- console.error('Restore drill failed at',phase,e.code||e.status||'check',String(e.stderr||'').match(/password authentication failed|permission denied|could not open file|could not start server|invalid locale|no password supplied|does not exist|could not change permissions/i)?.[0]||'')
+ console.error('Restore drill failed at',phase,e.code||e.status||'check',String(e.stderr||'').match(/syntax error|unknown parameter|unrecognized configuration parameter|not supported|password authentication failed|permission denied|could not open file|could not start server|invalid locale|no password supplied|does not exist|could not change permissions/i)?.[0]||'')
  process.exitCode=1
 }finally{
  if(started)run('pg_ctl',['-D',dir,'-m','fast','-w','stop'])
