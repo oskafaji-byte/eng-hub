@@ -1,3 +1,4 @@
+import {canTick,markStudent,noteExpiry,studentExpired} from './lib/studentIdle'
 import {operation} from './lib/pulseActivity'
 import {Pulse} from './components/Pulse'
 import {StudentPulse} from './components/StudentPulse'
@@ -367,14 +368,27 @@ export function App() {
     let verifying = false;
     // For students the saved profile ID is the browser ID accepted at sign-in.
     const browserId = ordinaryUser ? viewerId : null;
+    let lastInput=Date.now()
+    const expire=()=>{
+      if(!active||!ordinaryUser)return
+      active=false
+      rememberLogin(null)
+      noteExpiry()
+      setState(prev=>prev.currentUser?.id===viewerId&&prev.currentUser.role==='student'?{...prev,currentUser:null}:prev)
+      location.reload()
+    }
     const tick = async () => {
-      if (request || !navigator.onLine) return;
+      if(!active)return
+      if(ordinaryUser&&studentExpired()){expire();return}
+      if(!canTick(document.visibilityState==='visible',lastInput)||request||!navigator.onLine)return
       const controller = new AbortController();
       request = controller;
       const deadline = window.setTimeout(() => controller.abort(), 10000);
       try {
         const { data, error } = await client.rpc('enghub_presence_tick', { browser_id: browserId })
           .abortSignal(controller.signal);
+        if(active&&ordinaryUser&&!error&&data?.expired){expire();return}
+        if(active&&ordinaryUser&&!error&&data?.total!=null)markStudent()
         if (active && navigator.onLine) setPresence(error ? null : data);
       } catch {
         if (active) setPresence(null);
@@ -395,9 +409,15 @@ export function App() {
         verifying = false;
       }
     };
-    const resume = () => {
-      if (document.visibilityState === 'visible') void tick();
-    };
+    const resume=()=>{if(!document.hidden){lastInput=Date.now();void tick()}}
+    const touch=()=>{
+      if(document.hidden)return
+      const idle=!canTick(true,lastInput)
+      lastInput=Date.now()
+      if(idle)void tick()
+    }
+    const events=['keydown','pointerdown','touchstart','scroll','wheel']
+    for(const event of events)window.addEventListener(event,touch,{capture:true,passive:true})
     const clearOffline = () => setPresence(null);
     void tick();
     const timer = window.setInterval(tick, 30000);
@@ -408,6 +428,7 @@ export function App() {
     return () => {
       active = false;
       request?.abort();
+      for(const event of events)window.removeEventListener(event,touch,true)
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('pageshow', tick);
@@ -794,9 +815,9 @@ export function App() {
     student: lang === 'ar' ? 'مستخدم عادي' : 'Ordinary user',
   };
   const presenceLabel = (
-    <span className="presence-count" title={lang === 'ar' ? 'نشط خلال آخر ٩٠ ثانية · الكلي هو عدد المتصفحات المسجّلة بدعوة وحسابات الإدارة والهيئة التدريسية والممثلين' : 'Active in the last 90 seconds · Total counts invited browser profiles and staff accounts'}>
+    <span className="presence-count" title={lang === 'ar' ? 'آخر ٩٠ ثانية · آخر ٧ أيام تشمل متصفحات الطلبة وحسابات الكادر النشطة' : 'Last 90 seconds · Last 7 days counts active student browsers and staff accounts'}>
       {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}
-      {' · '}{lang === 'ar' ? 'الكلي' : 'Total'} {presence?.total ?? '—'}
+      {' · '}{lang === 'ar' ? '٧ أيام' : '7 days'} {presence?.total ?? '—'}
     </span>
   );
 

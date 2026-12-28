@@ -1,3 +1,4 @@
+import {studentExpired,noteExpiry} from './studentIdle'
 import {periodKey,period} from './period'
 import {
   ALL_MATERIAL_CATEGORIES,
@@ -197,7 +198,8 @@ export function loadState(): AppState {
     const parsed = (raw?JSON.parse(raw):{}) as Partial<AppState>
     const login=localStorage.getItem(LOGIN)
     const student=login===null?JSON.parse(localStorage.getItem('enghub_local_state_v1')||'{}').currentUser:JSON.parse(login)
-    if(student?.role==='student'&&typeof student.id==="string")parsed.currentUser={id:student.id,stage:student.stage,fullName:student.fullName,role:"student"}
+    if(student?.role==='student'&&studentExpired()){rememberLogin(null);noteExpiry();parsed.currentUser=null}
+    else if(student?.role==='student'&&typeof student.id==="string")parsed.currentUser={id:student.id,stage:student.stage,fullName:student.fullName,role:"student"}
     else if(parsed.currentUser?.role==='student')parsed.currentUser=null
     const materials = parsed.materials?.map((m) =>
       m.fileUrl === 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'

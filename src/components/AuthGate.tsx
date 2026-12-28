@@ -1,3 +1,4 @@
+import {markStudent,showExpiry} from '../lib/studentIdle'
 import {SecretInput} from './SecretInput'
 import {BrandMark} from './BrandMark';
 import {PlatformName} from './PlatformName';
@@ -54,6 +55,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
           setError(dict.invalidCode + (ar ? ' إذا كررت المحاولة انتظر دقيقة.' : ' After repeated attempts, wait a minute.'));
           return;
         }
+        markStudent()
         onLogin({ id: browserId, fullName: '', stage: settings.defaultStage, role: 'student' });
       } catch {
         setError(ar ? 'تعذّر الاتصال. حاول مرة أخرى.' : 'Connection failed. Try again.');
@@ -101,6 +103,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
           </button>
         </div>
         <SwitchPeriod lang={lang}/>
+        {role==='student'&&showExpiry()&&<p role="status">{ar?"انتهت جلسة الطالب بعد أسبوع من الخمول. أدخل رمز دعوة فعّال حتى ترجع.":"Student session expired after a week of inactivity. Enter an active invitation code."}</p>}
         <form key={role} onSubmit={signIn} autoComplete={role === 'student' || !supabase ? 'off' : undefined} style={{ display: 'grid', gap: 10 }}>
           {role !== 'student' && (role !== 'admin' || supabase) && (
             <label>{ar ? 'اسم المستخدم' : 'Username'}
