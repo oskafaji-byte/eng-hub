@@ -1,3 +1,4 @@
+import {operationScore,openingSpike} from '../lib/pulseHealth'
 import {Capacity} from './Capacity'
 import {useEffect,useState} from 'react'
 import {Activity} from 'lucide-react'
@@ -24,6 +25,8 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  const name=(k:string)=>labels[k]?.[ar?0:1]??(ar?k.replace('morning','صباحي').replace('evening','مسائي'):k)
  const keys=Object.keys(labels).sort((x,y)=>n(y)-n(x))
  const total=keys.reduce((s,k)=>s+n(k),0)
+ const previousTotal=keys.reduce((sum,k)=>sum+(b[k]||0),0)
+ const score=operationScore(n('sync'),n('failed'),n('slow'))
  const percent=(x:number,y:number)=>y?Math.round(100*x/y)+'%':'—'
  const rate=(k:string,j:string)=>percent(n(k),n(k)+n(j))
  const notes:string[]=[]
@@ -70,6 +73,12 @@ export function Pulse({lang,storage,user}:{user:string;lang:string;storage:{tota
  <small>{t('نشاط الطلاب المجمّع بتوقيت كربلاء. المرحلة حسب الملف أو اختيار المواد أو المرحلة الافتراضية. الأرقام فتحات تقريبية وقد تتكرر. اليوم غير مكتمل.','Aggregated student activity in Karbala time. Stage follows file, course selection or default. Events can repeat. Today is partial.')}</small>
  {!status&&group('capacity').length>0&&<Capacity user={user} ar={ar} capacity={map('capacity')} metrics={a}/>}
  {status||!group('metric').length?<p role="status">{status==='error'?t('تعذّر تحميل التقرير.','Report unavailable.'):status?t('جارٍ التحميل…','Loading…'):t('ماكو بيانات لهالاختيار بعد.','No data for this selection yet.')}</p>:<>
+ {openingSpike(total,previousTotal)&&<p role="status"><strong>{t('تضاعفت الفتحات على الأقل','Opens at least doubled')}</strong> · {t('الحالية','Current')} {total} · {t('السابقة','Previous')} {previousTotal}. {t('قارن الإصدارات وساعات النشاط. الزيادة لا تعني زيادة عدد الطلبة.','Compare builds and active hours. More opens may not mean more students.')}</p>}
+ <details>
+ <summary>{t('أداء العمليات','Operation performance')} · {score===null?t('بيانات غير كافية أو غير متسقة','Insufficient or inconsistent data'):<b dir="ltr">{score}/100</b>}</summary>
+ <p>{t('العمليات المرصودة','Tracked operations')} {n('sync')} · {t('فشلت','Failed')} {n('failed')} · {t('تجاوزت ٣ ثوانٍ','Over 3 seconds')} {n('slow')}</p>
+ <small>{t('بعد ٢٠ عملية نحسب ٧٠ نقطة لنسبة النجاح و٣٠ لنسبة العمليات التي لم تتجاوز ٣ ثوانٍ. قد تكون العملية بطيئة وفاشلة معاً. المؤشر يخص العمليات المرصودة فقط.','From 20 operations, success rate contributes 70 points and the share taking at most 3 seconds contributes 30. A failed operation may also be slow. Only tracked operations count.')}</small>
+ </details>
  <div className="pulseStats">{stats.map(([k,v])=><div key={k}>{k}<b dir="ltr">{v}</b></div>)}</div>
  <small>{t('الإكمال = إجابات مقبولة من الجولات المرصودة حتى الإجابة أو انتهاء الوقت. لا تشمل من غادر قبل حسم الجولة. فائدة الملخّص حسب تقييمات نعم ولا فقط.','Completion uses observed answers and expiries only. Early exits are excluded. Summary usefulness is based on yes/no feedback.')}</small>
  <h3>{t('أولويات التطوير','Development priorities')}</h3>
