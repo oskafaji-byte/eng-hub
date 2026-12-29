@@ -428,7 +428,7 @@ export async function cloudUploadMaterialFile(
       const { uploadUrl, key } = await ticket.json();
       const response = await fetch(uploadUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': contentType },
+        headers: { 'Content-Type': contentType, 'If-None-Match': '*' },
         body: file,
         signal: AbortSignal.timeout(15 * 60 * 1000),
       });

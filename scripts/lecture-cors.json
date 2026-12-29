@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://eng-hub-dws.pages.dev"
+        ],
+        "methods": [
+          "GET",
+          "HEAD",
+          "PUT"
+        ],
+        "headers": [
+          "Content-Type",
+          "If-None-Match",
+          "Range"
+        ]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

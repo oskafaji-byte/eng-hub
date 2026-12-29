@@ -42,7 +42,7 @@ async function signUpload(env, key, size, contentType) {
   const timestamp = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const day = timestamp.slice(0, 8);
   const scope = `${day}/auto/s3/aws4_request`;
-  const signedHeaders = 'content-length;content-type;host';
+  const signedHeaders = 'content-length;content-type;host;if-none-match';
   const query = new URLSearchParams({
     'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
     'X-Amz-Credential': `${env.R2_ACCESS_KEY_ID}/${scope}`,
@@ -50,7 +50,7 @@ async function signUpload(env, key, size, contentType) {
     'X-Amz-Expires': '900',
     'X-Amz-SignedHeaders': signedHeaders,
   }).toString();
-  const headers = `content-length:${size}\ncontent-type:${contentType}\nhost:${host}\n`;
+  const headers = `content-length:${size}\ncontent-type:${contentType}\nhost:${host}\nif-none-match:*\n`;
   const canonical = ['PUT', path, query, headers, signedHeaders, 'UNSIGNED-PAYLOAD'].join('\n');
   const toSign = ['AWS4-HMAC-SHA256', timestamp, scope, hex(await digest(canonical))].join('\n');
   const dateKey = await hmac(encoder.encode(`AWS4${env.R2_SECRET_ACCESS_KEY}`), day);
