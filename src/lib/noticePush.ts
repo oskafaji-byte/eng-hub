@@ -1,3 +1,4 @@
+import {serverBrowser} from './studentSessionPreview'
 import {period} from './period'
 import {supabase} from './supabase'
 import type {UserProfile} from '../types'
@@ -33,7 +34,7 @@ export async function subscribe(user:UserProfile){
  try{
    const student=user.role==='student'
    const token=student?undefined:(await supabase?.auth.getSession())?.data.session?.access_token
-   await device({action:'add',dest:sub.endpoint,shift:period,grade:user.stage,browser:student?user.id:undefined},token)
+   await device({action:'add',dest:sub.endpoint,shift:period,grade:user.stage,browser:student?serverBrowser(user.id):undefined},token)
    localStorage.setItem(flag,period+':'+(Date.now()+90*86400000))
  }catch(e){await sub.unsubscribe().catch(()=>false);throw e}
 }

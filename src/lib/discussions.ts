@@ -1,3 +1,4 @@
+import {serverBrowser} from './studentSessionPreview'
 import {scopeName} from './period'
 import { karbalaZone } from './karbalaTime';
 import type { Lang, UserProfile } from '../types';
@@ -113,7 +114,7 @@ export async function discussionRequest<T>(
 ): Promise<T> {
   if (!supabase) throw new Error('discussion_unavailable');
   const request = supabase.rpc(scopeName('enghub_discussion'), {
-    operation, material: typeof destination === 'string' ? destination : null, device: viewer.cloudAccount ? null : viewer.id,
+    operation, material: typeof destination === 'string' ? destination : null, device: viewer.cloudAccount ? null : serverBrowser(viewer.id),
     payload: typeof destination === 'string' ? payload : { ...payload, stage: destination.stage },
   });
   const { data, error } = await (signal ? request.abortSignal(signal) : request);
@@ -133,7 +134,7 @@ export async function discussionAdmin<T>(
 export async function discussionChannels(viewer: DiscussionViewer, signal: AbortSignal): Promise<DiscussionChannels | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.rpc(scopeName('enghub_discussion_channels'), {
-    device: viewer.cloudAccount ? null : viewer.id,
+    device: viewer.cloudAccount ? null : serverBrowser(viewer.id),
   }).abortSignal(signal);
   if (error) throw new Error(error.message);
   const channels = data as DiscussionChannels | null;

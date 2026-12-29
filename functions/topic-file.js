@@ -18,6 +18,7 @@ export async function onRequestPost({ request, env }) {
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   const token = request.headers.get('Authorization');
   if (token) headers.Authorization = token;
+  else if(request.headers.has('x-study-session'))headers['x-study-session']=request.headers.get('x-study-session')||'';
   const rpc = async (op, args) =>
     serviceFetch(endpoint + '/rest/v1/rpc/' + (evening ? 'eve_' : '') + 'enghub_topics', {
       method: 'POST',

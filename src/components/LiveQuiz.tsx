@@ -1,3 +1,4 @@
+import {serverBrowser} from '../lib/studentSessionPreview'
 import {quizResult} from '../lib/pulseHealth'
 import {hit as pulseHit} from '../lib/pulse'
 import {reactSanad} from './SanadCompanion'
@@ -56,7 +57,7 @@ export function LiveQuiz({ viewer, stage, lang }: { viewer: UserProfile; stage: 
     if (action !== 'read' || !round) setPending(true);
     try {
       const { data, error } = await supabase.rpc(scopeName('enghub_quiz'), {
-        device: viewer.cloudAccount ? null : viewer.id,
+        device: viewer.cloudAccount ? null : serverBrowser(viewer.id),
         target: stage,
         action_name: action,
         data: { code, ...extra },

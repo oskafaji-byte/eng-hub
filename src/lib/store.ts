@@ -1,3 +1,4 @@
+import {transition,preview,ticket,forgetTicket} from './studentSessionPreview'
 import {studentExpired,noteExpiry} from './studentIdle'
 import {periodKey,period} from './period'
 import {
@@ -15,6 +16,7 @@ import { isCloudConfigured } from './supabase';
 const STORAGE_KEY = periodKey('enghub_local_state_v1')
 const LOGIN='enghub-current-student'
 export function rememberLogin(user:UserProfile|null){
+ if(preview&&user?.role!=='student')forgetTicket()
  try{localStorage.setItem(LOGIN,JSON.stringify(user?.role==='student'?user:null))}catch{}
 }
 
@@ -198,7 +200,8 @@ export function loadState(): AppState {
     const parsed = (raw?JSON.parse(raw):{}) as Partial<AppState>
     const login=localStorage.getItem(LOGIN)
     const student=login===null?JSON.parse(localStorage.getItem('enghub_local_state_v1')||'{}').currentUser:JSON.parse(login)
-    if(student?.role==='student'&&studentExpired()){rememberLogin(null);noteExpiry();parsed.currentUser=null}
+    if(student?.role==='student'&&preview&&Date.now()>=transition&&!ticket(student.id)){rememberLogin(null);parsed.currentUser=null}
+    else if(student?.role==='student'&&studentExpired()){rememberLogin(null);noteExpiry();parsed.currentUser=null}
     else if(student?.role==='student'&&typeof student.id==="string")parsed.currentUser={id:student.id,stage:student.stage,fullName:student.fullName,role:"student"}
     else if(parsed.currentUser?.role==='student')parsed.currentUser=null
     const materials = parsed.materials?.map((m) =>

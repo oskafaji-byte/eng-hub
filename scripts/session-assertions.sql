@@ -1,0 +1,30 @@
+set local role anon;
+do $$declare s jsonb;b uuid;d uuid:=gen_random_uuid();
+begin
+ if exists(select from public.materials) then raise exception 'anonymous read';end if;
+ if has_function_privilege('anon','public.enghub_redeem_invite(text,uuid)','execute') then raise exception 'legacy redemption';end if;
+ for i in 1..5 loop perform public.enghub_start_student('wrong',d);end loop;
+ if public.enghub_start_student('test',d) is not null then raise exception 'throttle';end if;
+ s:=public.enghub_start_student('test',gen_random_uuid());b:=(s->>'browser')::uuid;
+ if b is null or public.enghub_discussion_actor(b) then raise exception 'browser alone';end if;
+ perform set_config('request.headers',jsonb_build_object('x-study-session',s->>'ticket')::text,true);
+ if not public.enghub_verify_student(b) or public.enghub_verify_student(gen_random_uuid()) or not exists(select from public.materials) or not exists(select from public.eve_subjects) or not public.eve_enghub_discussion_actor(b) then raise exception 'student denied';end if;
+ if public.enghub_presence_tick(gen_random_uuid())->>'expired' is distinct from 'true' then raise exception 'mismatch';end if;
+ if public.enghub_presence_tick(b)->>'total' is distinct from '1' then raise exception 'heartbeat';end if;
+ perform public.enghub_end_student();
+ if exists(select from public.materials) then raise exception 'logout';end if;
+ s:=public.enghub_start_student('test',gen_random_uuid());
+ perform set_config('request.headers',jsonb_build_object('x-study-session',s->>'ticket')::text,true);
+end$$;
+reset role;
+update enghub_sessions.student set valid_until=now();
+set local role anon;
+do $$begin if exists(select from public.eve_materials) then raise exception 'expired';end if;end$$;
+set local role authenticated;
+do $$begin
+ perform set_config('test.user',gen_random_uuid()::text,true);
+ if exists(select from public.materials) then raise exception 'unclassified';end if;
+ perform set_config('test.staff','yes',true);
+ if not exists(select from public.materials) then raise exception 'staff';end if;
+end$$;
+rollback;

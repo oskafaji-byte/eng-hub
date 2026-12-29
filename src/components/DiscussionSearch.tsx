@@ -1,3 +1,4 @@
+import {serverBrowser} from '../lib/studentSessionPreview'
 import {useState} from 'react';
 import {supabase} from '../lib/supabase';
 import {scopeName} from '../lib/period';
@@ -14,7 +15,7 @@ export function DiscussionSearch({user,stage,subject,search,lang}:{user:UserProf
   try{
    if(!supabase)throw Error();
    const {data,error}=await supabase.rpc(scopeName('enghub_topics'),{
-    device:user.cloudAccount?null:user.id,level_id:stage,op:'list',args:{room:null,offset:0}
+    device:user.cloudAccount?null:serverBrowser(user.id),level_id:stage,op:'list',args:{room:null,offset:0}
    });
    if(error||!Array.isArray(data?.rooms))throw Error();
    set(data.rooms.filter((r:Room)=>(!subject||r.subject===subject)&&

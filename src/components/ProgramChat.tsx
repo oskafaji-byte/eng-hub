@@ -1,3 +1,4 @@
+import {serverBrowser} from '../lib/studentSessionPreview'
 import {chatFilters,type FilterName} from '../lib/sanadSections';
 import {StudyTopics} from './StudyTopics'
 import {periodKey} from '../lib/period'
@@ -38,7 +39,7 @@ export function useProgramChat(viewerId?: string, cloudAccount?: boolean) {
             else saveDiscussionPreference(`${key}:seen`, channels.activity[stage] ?? new Date().toISOString());
           }
           const count = await client.rpc(scopeName('enghub_program_chat_unread'), {
-            device: cloudAccount ? null : viewerId, since,
+            device: cloudAccount ? null : serverBrowser(viewerId), since,
           }).abortSignal(current.signal);
           if (!count.error) unread = count.data ?? {};
         }

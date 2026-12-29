@@ -1,3 +1,4 @@
+import {preview,sessionFetch} from './studentSessionPreview'
 import {period} from './period';
 import { createClient, type User } from '@supabase/supabase-js';
 import type { StaffPermission, UserProfile } from '../types';
@@ -13,7 +14,7 @@ export const isCloudConfigured = Boolean(
 );
 
 export const supabase = isCloudConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
+  ? createClient(supabaseUrl!, supabaseAnonKey!,preview?{global:{fetch:sessionFetch}}:undefined)
   : null;
 
 export function createTransientAuthClient() {

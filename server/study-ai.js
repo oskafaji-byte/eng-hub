@@ -21,6 +21,14 @@ export async function studyAi({request,env},staff=false){
       const key=env.SUPABASE_SERVICE_ROLE_KEY
       if(!key)return fail(503)
       const url=new URL('/rest/v1/enghub_presence',env.SUPABASE_URL||env.VITE_SUPABASE_URL)
+      if(Date.now()>=Date.parse('2027-01-01T06:00:00Z')||env.STUDENT_SESSION_PREVIEW==='1'){
+        url.pathname='/rest/v1/rpc/enghub_verify_student'
+        const proof=request.headers.get('X-Study-Session')
+        if(!proof)return fail(401)
+        const checked=await serviceFetch(url,{method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'content-type':'application/json','x-study-session':proof},body:JSON.stringify({device:id}),signal:AbortSignal.timeout(8000)})
+        if(!checked.ok||await checked.json()!==true)return fail(403)
+      }
+      url.pathname='/rest/v1/enghub_presence'
       url.search=new URLSearchParams({select:'last_seen',identity:'eq.browser:'+id,last_seen:'gt.'+new Date(Date.now()-604800000).toISOString(),limit:'1'})
       const check=await serviceFetch(url,{headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(8000)})
       if(!check.ok)return fail(503)

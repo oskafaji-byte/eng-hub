@@ -1,3 +1,5 @@
+import {serverBrowser} from './studentSessionPreview'
+import {ticket as studentTicket} from './studentSessionPreview'
 import {hit as pulseHit} from './pulse'
 import { Lang, Material } from '../types';
 import { getOfflineCachedBlobUrl } from './offlineCache';
@@ -297,7 +299,8 @@ async function callGemini(parts:GeminiPart[], maxOutputTokens=8192, generator?:G
     const token=(await supabase?.auth.getSession())?.data.session?.access_token;
     const headers:Record<string,string>={'Content-Type':'application/json'};
     if(token) headers.Authorization='Bearer '+token;
-    else headers['X-Study-Device']=localStorage.getItem('enghub-presence-id')||'';
+    else headers['X-Study-Device']=serverBrowser(localStorage.getItem('enghub-presence-id')||'')||'';
+    if(!token&&studentTicket())headers['X-Study-Session']=studentTicket()
     recordUsage('request');pulseHit('aiRequest');
     res=await fetch(token?'/api/study-ai':'/study-ai',{method:'POST',headers,signal:AbortSignal.timeout(120000),
       body:JSON.stringify({parts,maxOutputTokens,instructions})}).catch(()=>new Response(null,{status:504}));

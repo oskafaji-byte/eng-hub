@@ -1,0 +1,24 @@
+do $$
+declare
+ d uuid:=gen_random_uuid();s jsonb;k text; before boolean:=now()<timestamptz '2027-01-01 06:00:00+00';
+begin
+ select code into k from public.invite_codes where code<>'legacy';
+ if has_function_privilege('anon','public.enghub_redeem_invite(text,uuid)','EXECUTE') or has_function_privilege('anon','public.enghub_start_student(text,uuid,inet)','EXECUTE') then raise exception 'direct';end if;
+ if public.enghub_start_student(case when before then k else 'legacy' end,d,'192.0.2.1') is not null then raise exception 'wrong window';end if;
+ for i in 1..10 loop perform public.enghub_start_student('wrong',gen_random_uuid(),'192.0.2.2');end loop;
+ if public.enghub_start_student(case when before then 'legacy' else k end,gen_random_uuid(),'192.0.2.2') is not null then raise exception 'network';end if;
+ s:=public.enghub_start_student(case when before then 'legacy' else k end,d,'192.0.2.3');
+ if s is null then raise exception 'good';end if;
+ if before then
+  if not public.enghub_read_session() or not public.enghub_discussion_actor(d) or not (s?'legacy') then raise exception 'legacy';end if;
+ else
+  if public.enghub_read_session() or public.enghub_discussion_actor((s->>'browser')::uuid) then raise exception 'denied';end if;
+  perform set_config('request.headers',jsonb_build_object('x-study-session',s->>'ticket')::text,true);
+  if not public.enghub_read_session() or not public.enghub_discussion_actor((s->>'browser')::uuid) then raise exception 'verified';end if;
+  perform public.enghub_end_student();
+  if public.enghub_read_session() then raise exception 'logout'; end if;
+ end if;
+ perform enghub_sessions.expire_legacy();
+ if (select is_active from public.invite_codes where code='legacy')<>before then raise exception 'retire';end if;
+end $$;
+rollback;

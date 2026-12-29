@@ -1,3 +1,5 @@
+import {serverBrowser} from '../lib/studentSessionPreview'
+import {ticket as studentTicket} from '../lib/studentSessionPreview'
 import {learnSubmitted} from '../lib/sanadWordMemory';
 import {reactSanad} from './SanadCompanion'
 import { useState, useEffect, useRef } from 'react';
@@ -73,7 +75,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
   async function rpc(op: string, args: Record<string, unknown> = {}) {
     if (!supabase) throw Error();
     const res = await supabase.rpc(scopeName('enghub_topics'), {
-      device: viewer.cloudAccount ? null : viewer.id,
+      device: viewer.cloudAccount ? null : serverBrowser(viewer.id),
       level_id: stage,
       op,
       args: { room: id || null, ...args },
@@ -128,7 +130,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
     form.set('stage', String(stage));
     form.set('room', id);
     form.set('period', period);
-    if (!viewer.cloudAccount) form.set('device', viewer.id);
+    if (!viewer.cloudAccount) form.set('device', serverBrowser(viewer.id)||'');
     if (post) form.set('download', post.id);
     if (file) form.set('file', file);
     if (args.subject) {
@@ -143,6 +145,7 @@ export function StudyTopics({ viewer, lang, subjects, materials, stage, onOpenRe
       if (!token) throw Error();
       headers.set('Authorization', 'Bearer ' + token);
     }
+    if(!viewer.cloudAccount&&studentTicket(viewer.id))headers.set('X-Study-Session',studentTicket(viewer.id))
     const res = await fetch('/topic-file', { method: 'POST', headers, body: form });
     if (!res.ok) throw Error((await res.json()).error);
     if (post) {

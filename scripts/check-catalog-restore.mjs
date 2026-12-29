@@ -39,6 +39,19 @@ try{
  unlinkSync(pw)
  run('pg_ctl',['-D',dir,'-l',join(temp,'log'),'-o','-h 127.0.0.1 -p '+env.PGPORT,'-w','start'])
  started=true
+ if(process.argv.includes('--transition')){
+   const load=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+   const test=[load('session-fixture.sql'),load('cutover-fixture.sql'),load('../supabase/migrations/20261223120000_invite_throttle.sql'),load('../supabase/migrations/20261229184000_student_transition.sql'),load('cutover-assert.sql')].join('\n')
+   for(const date of ['2099-01-01','2001-01-01']){
+     try{run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],test.replaceAll('2027-01-01',date))}catch(e){console.error(e.stderr.split('\n').slice(0,3));throw e}
+   }
+   console.log('Transition before/after passed')
+ }
+ if(process.argv.includes('--student-session')){
+  const test=['session-fixture.sql','student-session.local.sql','session-assertions.sql'].map(p=>readFileSync(new URL(p,import.meta.url),'utf8')).join('\n')
+  try{run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],test)}catch(err){console.error(String(err.stderr).split('\n')[0].slice(0,150));throw err}
+  console.log('Local student session checks passed')
+ }
  if(process.argv.includes('--check-signup')){
    const ddl=readFileSync(new URL('../supabase/migrations/20261227212000_require_staff_role.sql',import.meta.url),'utf8')
    run('psql',['-X','-v','ON_ERROR_STOP=1','-f','-'],"begin;\ncreate schema auth;\ncreate role anon;\ncreate role authenticated;\ncreate table auth.users(id int primary key,raw_app_meta_data jsonb,raw_user_meta_data jsonb);\ninsert into auth.users values(0,null,null);\n"+ddl+"\nupdate auth.users set raw_user_meta_data='{}' where id=0;\ninsert into auth.users values(1,'{\"enghub_role\":\"admin\"}',null),(2,'{\"enghub_role\":\"teacher\"}',null),(3,'{}',null);\nupdate auth.users set raw_app_meta_data='{\"enghub_role\":\"chapter_representative\"}' where id=3;\nset constraints all immediate;\ndo $$begin\n begin\n  insert into auth.users values(4,null,'{\"enghub_role\":\"admin\"}');\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n begin\n  insert into auth.users values(5,'{\"enghub_role\":\"guest\"}',null);\n  raise exception 'Unexpected acceptance';\n exception when check_violation then null;\n end;\n if (select count(*) from auth.users)<>4 then raise exception 'Roster mismatch';end if;\nend$$;\nrollback;")
@@ -46,6 +59,29 @@ try{
  }
  const full=process.argv.includes('--app-data')
  const listing=run('pg_restore',['-l',file]).split(/\r?\n/)
+ if(process.argv.includes('--service-data')){
+   const services=['auth','storage','enghub_learning','enghub_pairs','enghub_login']
+   const selected=listing.filter(line=>/^\d+; \d+ \d+ (SCHEMA -|TABLE|TYPE|SEQUENCE|TABLE DATA|SEQUENCE SET) (auth|storage|enghub_learning|enghub_pairs|enghub_login) /.test(line))
+   const manifest=join(temp,'services.list')
+   writeFileSync(manifest,selected.join('\n')+'\n')
+   const args=['--no-owner','--no-privileges','-L',manifest,file]
+   const ddl=run('pg_restore',['-s','-f','-',...args]).replace(/^ALTER TABLE ONLY \w+\.\w+ ALTER COLUMN "?\w+"? SET \(pg_attver=\d+\);\r?$/gm,'')
+   try{run('psql',['-X','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],ddl)}catch(e){
+    const m=String(e.stderr).match(/stdin>:(\d+):.*?([0-9][A-Z0-9]{4}):/)
+    if(m)console.error('Service schema line / SQLSTATE',m[1],m[2])
+    throw e
+   }
+   run('pg_restore',['--exit-on-error','-a','-d','postgres',...args])
+   for(const schema of services){
+     const expected=selected.filter(l=>l.includes(' TABLE DATA '+schema+' ')).length
+     const result=run('psql',['-XAt','-v','ON_ERROR_STOP=1','-c',"select count(*) from pg_tables where schemaname='"+schema+"'"]).trim()
+     if(!expected||Number(result)!==expected)throw Error('Service inventory mismatch')
+     console.log('Restored tables',schema,expected)
+   }
+   const orphans=run('psql',['-XAt','-v','ON_ERROR_STOP=1','-c','select (select count(*) from auth.identities i left join auth.users u on u.id=i.user_id where u.id is null)+(select count(*) from storage.objects o left join storage.buckets b on o.bucket_id=b.id where b.id is null)']).trim()
+   if(orphans!=='0')throw Error('Unlinked service metadata')
+   console.log('Service reference checks passed')
+ }
  const tables=listing.flatMap(line=>line.match(/^\d+; \d+ \d+ TABLE DATA public ([a-z_][a-z0-9_]*) /)?.slice(1)??[])
  if(full&&(!tables.length||tables.length!==listing.filter(line=>line.includes(' TABLE DATA public ')).length))throw Error('Unexpected archive')
  const filters=full?['--no-owner','--no-privileges','-n','public',...tables.flatMap(name=>['-t',name]),file]:['--no-owner','--no-privileges','-n','public','-t','subjects','-t','materials','-t','eve_subjects','-t','eve_materials',file]

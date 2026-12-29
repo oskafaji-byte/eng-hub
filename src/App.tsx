@@ -1,3 +1,6 @@
+import {StudentTransition} from './components/StudentTransition'
+import {serverBrowser} from './lib/studentSessionPreview'
+import {preview as sessionPreview} from './lib/studentSessionPreview'
 import {canTick,markStudent,noteExpiry,studentExpired} from './lib/studentIdle'
 import {operation} from './lib/pulseActivity'
 import {Pulse} from './components/Pulse'
@@ -368,7 +371,7 @@ export function App() {
     let request: AbortController | undefined;
     let verifying = false;
     // For students the saved profile ID is the browser ID accepted at sign-in.
-    const browserId = ordinaryUser ? viewerId : null;
+    const browserId = ordinaryUser && viewerId ? serverBrowser(viewerId) : null;
     let lastInput=Date.now()
     const expire=()=>{
       if(!active||!ordinaryUser)return
@@ -509,7 +512,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [trackOperation, cloudAccount, markCloudSync]);
+  }, [trackOperation, cloudAccount, markCloudSync,sessionPreview?viewerId:null]);
 
   // Realtime + polling fallback for all cloud tables
   useEffect(() => {
@@ -765,6 +768,7 @@ export function App() {
   };
 
   const logout = async () => {
+    if(sessionPreview&&ordinaryUser&&supabase)try{await supabase.rpc('enghub_end_student').abortSignal(AbortSignal.timeout(5000))}catch{/* still clear locally */}
     if ((mfa.pending || state.currentUser?.cloudAccount) && supabase) {
       try {
         const { error } = await supabase.auth.signOut({ scope: 'local' });
@@ -955,6 +959,7 @@ export function App() {
       {/* Main Content */}
       {exitHint&&<div role="status" className="mobile-exit-hint">{lang==='ar'?'اضغط رجوع مرّة ثانية للخروج':'Press Back again to leave'}</div>}
       <div className="main-area" inert={sidebarOpen}>
+        <StudentTransition ar={lang==='ar'} student={ordinaryUser?viewerId:undefined}/>
         <header className={`topbar${topbarOpen ? ' topbar-is-open' : ''}`}>
           <div className="topbar-mobile-controls">
             <button

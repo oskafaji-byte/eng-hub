@@ -1,3 +1,5 @@
+import {StudentTransition} from './StudentTransition'
+import {production,preview,saveTicket} from '../lib/studentSessionPreview'
 import {markStudent,showExpiry} from '../lib/studentIdle'
 import {SecretInput} from './SecretInput'
 import {BrandMark} from './BrandMark';
@@ -50,11 +52,15 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
       try {
         const browserId = localStorage.getItem('enghub-presence-id') || crypto.randomUUID();
         localStorage.setItem('enghub-presence-id', browserId);
-        const { data, error } = await supabase.rpc('enghub_redeem_invite', { invite_code: password.trim(), browser_id: browserId });
+        const { data, error } = production?await fetch('/student-access',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite_code:password.trim(),attempt_id:browserId})}).then(async r=>{
+          if(r.status>=500)throw Error()
+          return {data:r.ok?await r.json():null,error:!r.ok}
+        }):preview?await supabase.rpc('enghub_start_student',{invite_code:password.trim(),attempt_id:browserId}):await supabase.rpc('enghub_redeem_invite', { invite_code: password.trim(), browser_id: browserId });
         if (error || !data) {
           setError(dict.invalidCode + (ar ? ' إذا كررت المحاولة انتظر دقيقة.' : ' After repeated attempts, wait a minute.'));
           return;
         }
+        if(preview&&!data.legacy)saveTicket(data,browserId)
         markStudent()
         onLogin({ id: browserId, fullName: '', stage: settings.defaultStage, role: 'student' });
       } catch {
@@ -110,6 +116,7 @@ export function AuthGate({ lang, onToggleLang, settings, onLogin }: AuthGateProp
               <input className="input" name="username" autoComplete="username" autoCapitalize="none" required disabled={busy} />
             </label>
           )}
+          {role==='student'&&<StudentTransition ar={ar}/>}
           <label>{role === 'student' ? dict.inviteCode : dict.representativePassword}
             <SecretInput ar={ar} key={role} className="input"  name="password" autoComplete={role === 'student' || !supabase ? 'off' : 'current-password'} required disabled={busy} />
           </label>
