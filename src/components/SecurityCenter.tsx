@@ -1,3 +1,4 @@
+import {useDaily,DailyProtection} from './DailyProtection'
 import {ProtectionStatus} from './ProtectionStatus'
 import { useState, type ReactNode } from 'react';
 import { ShieldCheck } from 'lucide-react';
@@ -17,9 +18,12 @@ export function SecurityCenter({ user, lang, admin, courses, openAdmin, children
   const [expanded, expand] = useState(false);
   const [account, choose] = useState(false);
   const t = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  const daily=useDaily(admin,user)
+  const warning=daily===null||daily?.stale||!!daily?.issues.length
   const failed = [alerts, sessions].some(item => item.state === 'failed');
   const pending = [alerts, sessions].some(item => item.state === 'loading');
   const status = alerts.urgent ? t('أولوية عالية', 'High priority')
+    : warning ? t('راجع الفحص اليومي','Review daily check')
     : failed ? t('تعذّر التحديث', 'Update failed')
     : alerts.count || sessions.count ? t('يحتاج مراجعة', 'Review needed')
     : pending ? t('جاري التحقق', 'Checking')
@@ -28,9 +32,9 @@ export function SecurityCenter({ user, lang, admin, courses, openAdmin, children
   return <div className={admin ? 'admin-grid' : undefined}>
     <section className={admin ? 'desk-summary security-center' : undefined} data-expanded={expanded}>
       {admin && <button type="button" className="security-heading" aria-expanded={expanded}
-        onClick={() => { if (!expanded) choose(!alerts.count && alerts.state === 'ready' && (!!sessions.count || sessions.state === 'failed')); expand(!expanded); }}>
+        onClick={() => { if (!expanded) choose(!warning && !alerts.count && alerts.state === 'ready' && (!!sessions.count || sessions.state === 'failed')); expand(!expanded); }}>
         <ShieldCheck size={18}/>{t('مركز الأمان والحماية', 'Security center')}
-        <span role="status" className="security-state" data-level={alerts.urgent ? 'high' : failed || alerts.count || sessions.count ? 'review' : pending ? 'loading' : 'clear'}>{status}</span>
+        <span role="status" className="security-state" data-level={alerts.urgent ? 'high' : warning || failed || alerts.count || sessions.count ? 'review' : pending ? 'loading' : 'clear'}>{status}</span>
         <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
       </button>}
       {admin && expanded && <div className="security-tabs">
@@ -38,6 +42,7 @@ export function SecurityCenter({ user, lang, admin, courses, openAdmin, children
         <button type="button" className="btn" aria-pressed={account} onClick={() => choose(true)}>{t('أمان حسابي','My account')} · {badge(sessions)}</button>
       </div>}
       <div hidden={admin && (!expanded || account)}>
+        {admin&&expanded&&!account&&<DailyProtection report={daily} ar={lang==="ar"}/>}
         {admin&&expanded&&!account&&<ProtectionStatus ar={lang==="ar"}/>}
         <SecurityAlerts lang={lang} account={user} admin={admin} report={report}
           openAdmin={() => { choose(false); expand(true); openAdmin(); }}/>

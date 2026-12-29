@@ -1,6 +1,7 @@
 create role service_role;
 create schema cron;
-create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
+create table cron.job(jobname text,schedule text,command text,active boolean default true);
+create function cron.schedule(text,text,text) returns int language sql as $$insert into cron.job values($1,$2,$3,true);select 1$$;
 create function auth.jwt() returns jsonb language sql as $$select '{"app_metadata":{"enghub_role":"teacher"}}'::jsonb$$;
 alter table public.enghub_presence add primary key(identity), add column last_seen timestamptz;
 create table public.invite_codes(id uuid primary key default gen_random_uuid(),code text default gen_random_uuid()::text,label text,discussion_stage int,is_active boolean default true,uses_count int default 0,max_uses int default 200);

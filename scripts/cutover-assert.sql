@@ -23,8 +23,18 @@ begin
    perform public.enghub_invite_health();
    raise exception 'health accepted';
  exception when raise_exception then if sqlerrm<>'denied' then raise;end if;end;
+ if has_function_privilege('anon','public.enghub_daily_protection()','execute') then raise exception 'monitor grants';end if;
+ begin
+ perform public.enghub_daily_protection();
+ raise exception 'monitor allowed';
+ exception when raise_exception then if sqlerrm<>'denied' then raise;end if;end;
  perform set_config('test.admin','yes',true);
  if (public.enghub_invite_health()->>'blocked')::int<1 then raise exception 'monitor';end if;
+ if (public.enghub_daily_protection()->'issues') ? 'reads' then raise exception 'baseline';end if;
+ alter table public.materials disable row level security;
+ update cron.job set active=false;
+ perform enghub_sessions.check_protection();
+ if not ((public.enghub_daily_protection()->'issues') ?& array['reads','schedule']) or not (public.enghub_daily_protection()->>'stale')::boolean then raise exception 'monitor missed';end if;
  perform enghub_sessions.expire_legacy();
  if (select is_active from public.invite_codes where code='legacy')<>before then raise exception 'retire';end if;
 end $$;
