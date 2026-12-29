@@ -9,3 +9,6 @@ create table public.discussion_device_stages(device uuid primary key,stage int);
 create table public.discussion_settings(id int,default_stage int);
 insert into public.discussion_settings values(1,2);
 drop function public.enghub_redeem_invite(text,uuid);
+
+create function public.enghub_can_manage_planning() returns boolean language sql as $$ select coalesce(current_setting('test.admin',true)='yes',false) $$;
+create function public.enghub_session_allowed() returns boolean language sql as $$ select true $$;

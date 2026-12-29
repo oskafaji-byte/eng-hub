@@ -18,6 +18,13 @@ begin
   perform public.enghub_end_student();
   if public.enghub_read_session() then raise exception 'logout'; end if;
  end if;
+ if has_function_privilege('anon','public.enghub_invite_health()','execute') then raise exception 'health grants';end if;
+ begin
+   perform public.enghub_invite_health();
+   raise exception 'health accepted';
+ exception when raise_exception then if sqlerrm<>'denied' then raise;end if;end;
+ perform set_config('test.admin','yes',true);
+ if (public.enghub_invite_health()->>'blocked')::int<1 then raise exception 'monitor';end if;
  perform enghub_sessions.expire_legacy();
  if (select is_active from public.invite_codes where code='legacy')<>before then raise exception 'retire';end if;
 end $$;
