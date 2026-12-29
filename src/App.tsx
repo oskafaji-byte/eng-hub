@@ -1,3 +1,4 @@
+import {useLectureAccess,clearLecture} from './lib/lectureAccess'
 import {StudentTransition} from './components/StudentTransition'
 import {serverBrowser} from './lib/studentSessionPreview'
 import {preview as sessionPreview} from './lib/studentSessionPreview'
@@ -331,6 +332,7 @@ export function App() {
   }, [viewerId]);
   const cloudAccount = state.currentUser?.cloudAccount;
   const ordinaryUser = state.currentUser?.role === 'student';
+  useLectureAccess(viewerId,cloudAccount)
   const temporaryPassword = state.currentUser?.temporaryPassword;
   const writingWords=useMemo(()=>{
     if(!companion.enabled || temporaryPassword) return [];
@@ -783,6 +785,7 @@ export function App() {
     setOpenMaterialId(null);
     setOpenPdfPage(undefined);
     setStudyTarget(null);
+    void clearLecture();
     await leavePush();
     rememberLogin(null);
     clearPeriod();

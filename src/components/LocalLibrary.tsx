@@ -1,3 +1,4 @@
+import {lectureUrl} from '../lib/lectureRoute'
 import {useEffect,useRef,useState} from 'react';
 import type {Lang,Material} from '../types';
 import {PdfReadingPreview} from './PdfReadingPreview';
@@ -16,7 +17,7 @@ function ComparePage({m,user,lang,localOnly}:{m:Material;user:string;lang:Lang;l
     void getOfflineCachedBlobUrl(m.fileUrl).then(value=>{
       if(value)blob=value;
       if(active&&localOnly&&!blob)setMissing(true);
-      else if(active)setUrl(blob||m.fileUrl);
+      else if(active)setUrl(blob||lectureUrl(m.fileUrl));
       else if(blob)URL.revokeObjectURL(blob);
     }).catch(()=>{if(active)setMissing(true)});
     return ()=>{active=false;if(blob)URL.revokeObjectURL(blob)};
@@ -44,7 +45,7 @@ export function LocalLibrary({files,user,lang,open,localOnly}:{files:Material[];
       for(const m of pdfs){
         if(stop.current)break;
         const cached=await getOfflineCachedBlobUrl(m.fileUrl).catch(()=>null)
-        const url=cached||(!localOnly&&online&&/^https?:/.test(m.fileUrl)?m.fileUrl:'')
+        const url=cached||(!localOnly&&online&&/^https?:/.test(m.fileUrl)?lectureUrl(m.fileUrl):'')
         setStatus(m.title)
         if(!url){skipped++;continue}
         if(stop.current){if(cached)URL.revokeObjectURL(cached);break}

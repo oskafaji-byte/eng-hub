@@ -1,7 +1,7 @@
 export const transition=Date.parse('2027-01-01T06:00:00Z')
-export const production=import.meta.env.PROD===true
-const endpoint=import.meta.env.VITE_SUPABASE_URL as string|undefined
-export const preview=production||!!(import.meta.env.DEV&&import.meta.env.VITE_STUDENT_SESSION_PREVIEW==='1'&&endpoint&&
+export const production=import.meta.env?.PROD===true
+const endpoint=import.meta.env?.VITE_SUPABASE_URL as string|undefined
+export const preview=production||!!(import.meta.env?.DEV&&import.meta.env?.VITE_STUDENT_SESSION_PREVIEW==='1'&&endpoint&&
  ['localhost','127.0.0.1'].includes(new URL(endpoint).hostname)&&['localhost','127.0.0.1'].includes(location.hostname))
 const storage=production?'enghub-session-v1':'student-preview-v1'
 export function saveTicket(data:{browser:string;ticket:string},localId=data.browser){

@@ -52,6 +52,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
+  if(url.origin===self.location.origin&&url.pathname==='/lecture'){event.respondWith(fetch(event.request));return}
   // Serve any explicitly saved offline file (even from R2 or Supabase Storage)
   event.respondWith(
     caches.open(OFFLINE_FILES_CACHE).then(async (offlineCache) => {

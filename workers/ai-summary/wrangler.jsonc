@@ -19,6 +19,7 @@
       "invocation_logs": true
     }
   },
+  "r2_buckets": [{"binding":"MATERIALS_BUCKET","bucket_name":"enghub-lectures"}],
   "workflows": [
     {
       "name": "eng-hub-ai-summary",

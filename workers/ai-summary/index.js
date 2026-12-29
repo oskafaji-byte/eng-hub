@@ -24,7 +24,10 @@ async function loadAttachment(material, env) {
   const isPdf = material.file_type === 'pdf';
   const maximumBytes = materialAttachmentLimit(material.file_type);
   // Reject redirects via the response status below, including on runtimes without fetch_redirect_error.
-  const response = await fetch(fileUrl, { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+  const privateObject=env.R2_PUBLIC_BASE_URL&&fileUrl.href.startsWith(env.R2_PUBLIC_BASE_URL.replace(/\/+$/,'')+'/')
+  const obj=privateObject?await env.MATERIALS_BUCKET.get(decodeURIComponent(fileUrl.pathname.slice(1))):null
+  if(privateObject&&!obj)throw Error('Missing lecture')
+  const response=obj?new Response(obj.body,{headers:{'Content-Type':obj.httpMetadata?.contentType||'application/octet-stream','Content-Length':String(obj.size)}}):await fetch(fileUrl,{redirect:'manual',signal:AbortSignal.timeout(60000)});
   if (!response.ok || !response.body) throw new Error('File unavailable');
   const contentType = materialAttachmentMime(material.file_type, fileUrl.href, response.headers.get('content-type') ?? '');
   if (!contentType) {

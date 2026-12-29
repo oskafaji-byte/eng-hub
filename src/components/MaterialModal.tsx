@@ -1,3 +1,4 @@
+import {lectureUrl} from '../lib/lectureRoute'
 import {requestSecret} from './SecretInput'
 import {SummaryVote} from './SummaryVote'
 import {hit as pulseHit} from '../lib/pulse'
@@ -153,7 +154,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
 
   const currentSubject = subjects.find((s) => s.id === material.subjectId);
   const targetSubject = subjects.find((s) => s.id === editSubjectId);
-  const resolvedFileUrl = offlineBlobUrl || material.fileUrl;
+  const resolvedFileUrl = offlineBlobUrl || lectureUrl(material.fileUrl);
   const pdfPage = readPage?.start === startPage ? readPage.page : startPage;
   const pdfPageUrl = pdfPage > 1 && resolvedFileUrl
     ? `${resolvedFileUrl.split('#')[0]}#page=${pdfPage}`

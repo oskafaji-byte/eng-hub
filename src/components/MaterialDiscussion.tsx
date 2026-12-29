@@ -1,3 +1,4 @@
+import {lectureUrl} from '../lib/lectureRoute'
 import {hit as pulseHit} from '../lib/pulse'
 import {learnSubmitted} from '../lib/sanadWordMemory';
 import {periodKey} from '../lib/period'
@@ -27,7 +28,7 @@ type Props = { viewer: UserProfile; lang: Lang } & (
 function sourcePageUrl(material: Material, page: number) {
   if (material.fileType !== 'pdf') return undefined;
   try {
-    const url = new URL(material.fileUrl, location.href);
+    const url = new URL(lectureUrl(material.fileUrl), location.href);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
     url.hash = `page=${page}`;
     return url.href;

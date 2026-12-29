@@ -1,3 +1,4 @@
+import {lectureUrl} from './lectureRoute'
 import {serverBrowser} from './studentSessionPreview'
 import {ticket as studentTicket} from './studentSessionPreview'
 import {hit as pulseHit} from './pulse'
@@ -69,7 +70,7 @@ async function loadMaterialAttachment(material: Material, lang: Lang): Promise<B
   let blob: Blob;
   const sizeLimit = materialAttachmentLimit(material.fileType);
   try {
-    let response = await fetchAttachment(material.fileUrl);
+    let response = await fetchAttachment(lectureUrl(material.fileUrl));
     if (!response) {
       cachedUrl = await getOfflineCachedBlobUrl(material.fileUrl);
       if (cachedUrl) response = await fetchAttachment(cachedUrl);

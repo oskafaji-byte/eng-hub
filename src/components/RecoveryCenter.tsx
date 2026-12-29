@@ -1,3 +1,4 @@
+import {lectureUrl} from '../lib/lectureRoute'
 import {supabase} from '../lib/supabase';
 import {period} from '../lib/period';
 import { karbalaZone } from '../lib/karbalaTime';
@@ -117,7 +118,7 @@ export function RecoveryCenter({lang,state,user,restore,purge}:{lang:Lang;state:
         if(controller.signal.aborted)break;
         if(!trusted(m)||m.fileType==='link'){skipped++;continue}
         try{
-          const response=await fetch(m.fileUrl,{method:folder?'GET':'HEAD',credentials:'omit',redirect:'error',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(folder?300000:15000)])});
+          const response=await fetch(lectureUrl(m.fileUrl),{method:folder?'GET':'HEAD',credentials:'same-origin',redirect:'error',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(folder?300000:15000)])});
           if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw Error();
           if(folder){
             if(!response.body)throw Error();
