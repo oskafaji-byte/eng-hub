@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "security": "node scripts/security-gate.mjs",
+    "build": "node scripts/security-gate.mjs && tsc -b && vite build && node scripts/security-gate.mjs --output",
     "preview": "vite preview"
   },
   "dependencies": {
