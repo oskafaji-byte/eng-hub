@@ -39,4 +39,11 @@ begin
  perform enghub_sessions.expire_legacy();
  if (select is_active from public.invite_codes where code='legacy')<>before then raise exception 'retire';end if;
 end $$;
+grant trigger on public.subjects to anon;
+create table public.monitor_fixture(id int);
+select enghub_sessions.check_protection();
+do $$ begin
+ if not (select issues @> array['grants','objects'] from enghub_sessions.protection_runs order by run_id desc limit 1)
+ then raise exception 'monitor regression'; end if;
+end $$;
 rollback;
