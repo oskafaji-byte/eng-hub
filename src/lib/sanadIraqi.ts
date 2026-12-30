@@ -32,7 +32,7 @@ export function extraAnswer(q:string,ar:boolean){
  if(fact)return {text:(ar?fact[1]:fact[2])+' · ⁦'+fact[3]+'⁩ · '+(ar?fact[4]:fact[5])}
  }
  if(/شلون|وين|اشرح|اريد|كيف|how|where/.test(q)){
- if(/اختصاراتي|اخر خمس|اخر 5|تخصيص الاختصارات|shortcuts|الخصوصيه/.test(q))return {text:ar?'من المحاضرات والمواد افتح «اختصاراتي والخصوصية». فعّل التخصيص، واضغط النجمة يم الاختصار. آخر خمسة ملفات تظهر بنفس المكان.':'Open Shortcuts & privacy under Lectures, enable personalization and star a shortcut.',target:'courses' as const}
+ if(/اختصاراتي|اخر خمس|اخر 5|تخصيص الاختصارات|shortcuts|الخصوصيه/.test(q))return {text:ar?'من القائمة الجانبية افتح «الإعدادات والخصوصية». فعّل التخصيص، واضغط النجمة يم الاختصار. آخر خمسة ملفات تظهر بنفس المكان.':'Open Settings & privacy in the sidebar, enable personalization and star a shortcut.',target:'courses' as const}
  if(/مقعدي|مكاني بالامتحان|رقم مقعد|مقعد الامتحان|my seat/.test(q))return {text:ar?'افتح الجدول والقاعات، اختار القاعات وأدخل رمز الاستعلام اللي استلمته من المسؤول. لا تكتب الرمز بالمحادثة.':'Open Timetable and rooms → Rooms. Enter your lookup code there, not in chat.',target:'planning' as const}
  if(/اثبت البرنامج|اثبت التطبيق|انصب البرنامج|انصب التطبيق|انزله عالايفون|install app/.test(q))return {text:ar?'من القائمة الجانبية اختار «تثبيت التطبيق». بالآيفون افتح الموقع بسفاري واضغط مشاركة ثم إضافة إلى الشاشة الرئيسية.':'Choose Install app in the sidebar. On iPhone use Safari → Share → Add to Home Screen.'}
  if(/احول.*(?:صباحي|مسائي)|اغير.*(?:دراسه|وجبه)|ابدل.*وجبه/.test(q))return {text:ar?'احفظ شغلك، افتح القائمة الجانبية واختار «تبديل الدراسة»، بعدها اختار صباحي أو مسائي.':'Save your work, then select Switch period in the sidebar.'}

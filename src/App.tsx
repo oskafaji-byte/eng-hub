@@ -189,6 +189,7 @@ export function App() {
   const [requestedTopics,requestTopics]=useState<false|true|FilterName>(false)
   const companion=useCompanion(state.currentUser?.id)
   const [copyPanel,setCopyPanel]=useState<HTMLDivElement|null>(null)
+  const [privacySlot, setPrivacySlot] = useState<HTMLDivElement | null>(null)
   const [shortcutBar,setShortcutBar]=useState<HTMLDivElement|null>(null)
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     try {
@@ -921,6 +922,7 @@ export function App() {
           </button>
         ))}
 
+        {ordinaryUser && <div ref={setPrivacySlot} />}
         <InstallApp lang={lang}/>
         <SwitchPeriod lang={lang}/>
         <ContactLink lang={lang} sidebar />
@@ -1224,7 +1226,7 @@ export function App() {
                 {adminTools}
               </>}
             {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse key={'Pulse:'+currentUser.id} user={currentUser.id} lang={lang} storage={storageStats}/>}
-            {ordinaryUser&&<StudentPulse key={'StudentPulse:'+currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
+            {ordinaryUser&&<StudentPulse slot={privacySlot} dismiss={() => { if (sidebarOpen) closeSidebar() }} key={'StudentPulse:'+currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
               files={library} subjects={state.subjects} sanad={companion.enabled}
               actions={[...visibleNav.filter(n=>n.id!=='courses'&&n.id!=='admin').map(n=>n.id),...(flags.desk||(!advanced&&options.config?.flags.desk!==false)?['day','library','review','tools']:[])]}
               go={(k,id,page)=>{
