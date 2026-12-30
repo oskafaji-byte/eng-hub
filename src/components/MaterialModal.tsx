@@ -166,8 +166,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
   const pageCount = previewInfo?.url === resolvedFileUrl ? previewInfo.pages : currentPdfInfo?.pages;
   const recordPage = useCallback((page: number) => {
     setReadPage({ start: startPage, page });
-    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page });
-  }, [currentUser.id, material.id, material.fileUrl, startPage]);
+    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page, pages:pageCount });
+  }, [currentUser.id, material.id, material.fileUrl, startPage, pageCount]);
   const recordPdfDocument = useCallback((pages: number) => {
     setPreviewInfo({ url: resolvedFileUrl, pages });
   }, [resolvedFileUrl]);
@@ -214,7 +214,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
     if (isEditing || !material.fileUrl || material.fileUrl.startsWith('blob:')) return;
     const saved = readReadingProgress(currentUser.id, material.id);
     const page = material.fileType === 'pdf' && saved?.url === material.fileUrl ? saved.page : undefined;
-    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page });
+    saveReadingProgress(currentUser.id, { materialId: material.id, url: material.fileUrl, page, pages:saved?.url===material.fileUrl?saved.pages:undefined });
   }, [currentUser.id, isEditing, material.fileType, material.fileUrl, material.id]);
 
   useEffect(() => {
@@ -928,7 +928,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({
             ? 'تعذّر تحديث السجل المحفوظ في المتصفح.' : 'Could not update the discussion saved in this browser.'}</p>}
         </div>
 
-        <MaterialDiscussion material={material} viewer={currentUser} lang={lang} pageCount={pageCount} />
+        <MaterialDiscussion currentPage={pdfPage} material={material} viewer={currentUser} lang={lang} pageCount={pageCount} />
       </div>
     </div>
   );

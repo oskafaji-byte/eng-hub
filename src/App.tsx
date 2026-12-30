@@ -1250,7 +1250,9 @@ export function App() {
             {activeTab === 'courses' && readingMaterial && <div className="reading-resume card">
               <BookOpen size={18} aria-hidden="true" />
               <span><strong dir="auto">{readingMaterial.title}</strong>
-                {reading?.page && <small>{lang === 'ar' ? 'صفحة' : 'Page'} {new Intl.NumberFormat(lang).format(reading.page)}</small>}
+                {reading?.page && <small>{lang === 'ar' ? 'صفحة' : 'Page'} {new Intl.NumberFormat(lang).format(reading.page)}
+                  {reading.pages && reading.page<=reading.pages && <bdi> / {reading.pages} · {Math.round(100*reading.page/reading.pages)}%</bdi>}
+                </small>}
               </span>
               <button type="button" className="btn btn-primary" onClick={() => {
                 setOpenInEditMode(false);

@@ -120,7 +120,15 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
   const byFile=new Map(files.map(m=>[m.id,m]));
   const notes=(m:Material)=>Object.entries(readNotes(notesKey(user.id,m.id,m.fileUrl))).filter(([,n])=>!n.deleted);
   const search=query.trim().toLowerCase();
-  const includes=(...parts:unknown[])=>parts.join(' ').toLowerCase().includes(search);
+  const normalizeSearch=(text:string)=>text.toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  const words=normalizeSearch(search).split(/\s+/).filter(Boolean)
+  const includes=(...parts:unknown[])=>{
+    if(!words.length)return true
+    const text=normalizeSearch(parts.join(' '))
+    return words.every(word=>text.includes(word))
+  }
+  const questionHits=tab==='library' && words.length && filter==='all'
+    ? week.guides.filter(g=>byFile.has(g.material_id)&&includes(g.question.prompt)) : []
   const announcements=notices.filter(n=>n.stage===null||n.stage===stage);
   const exams=week.lessons.filter(l=>l.exam_date&&l.exam_date>=today&&(!selected||findTimetableSubject(l,list)?.id===selected)).sort((a,b)=>a.exam_date!.localeCompare(b.exam_date!));
   const matches=files.filter(m=>{
@@ -202,6 +210,9 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
       <input className="input desk-search" autoFocus type="search" data-sanad-field="search" placeholder={t('مادة، ملف، ملخص، ملاحظة أو تبليغ…','Subject, file, summary, note or notice…')} value={query} onChange={e=>setQuery(e.target.value)}/>
       {search.length>=2&&filter==='all'&&!localOnly&&<>
         {!selected&&list.filter(s=>includes(name(s))).map(s=><button className="btn" key={s.id} onClick={()=>{setSubject(s.id);setQuery('')}}>{name(s)}</button>)}
+        {questionHits.length>0&&<details><summary>{t('أسئلة مطابقة','Matching questions')} · {questionHits.length}</summary>
+          {questionHits.map(g=><button key={g.id} className="btn" onClick={()=>study(g.lesson_id)}>{g.question.prompt}</button>)}
+        </details>}
         <DiscussionSearch key={JSON.stringify([stage,selected,user.id,search])} {...{user,stage,search,lang}} subject={selected||''}/>
       </>}
       <div className="desk-line">{Object.entries({all:t('الكل','All'),fav:t('المفضلة','Favorites'),read:t('سبق فتحها','Opened'),notes:t('ملاحظاتي','Notes')}).map(([k,v])=><button key={k} className="btn" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v}</button>)}</div>
@@ -265,6 +276,17 @@ function Workspace({requested,user,lang,settings,subjects,materials,notices,onOp
       {mistakes[0]&&<button className="btn" onClick={()=>study(mistakes[0].lesson_id)}>{t('أخطائي','Mistakes')} · {mistakes.length}</button>}
       {files.filter(m=>fav.includes(m.id)||notes(m).some(([,n])=>n.star)).slice(0,5).map(m=><button key={m.id} className="btn" onClick={()=>launch(m.id)}>★ {m.title}</button>)}
       </div>
+      {files.length>0&&<details className="desk-summary">
+        <summary>{t('مراجعة المادة','Subject review')} · {files.filter(complete).length}/{files.length} · {Math.round(files.filter(complete).length*100/files.length)}%</summary>
+        {files.map(m=>{
+          const questions=week.guides.filter(g=>g.material_id===m.id)
+          return <div key={m.id}>
+            <button className="btn" onClick={()=>launch(m.id)}>{complete(m)?'✓ ':''}{m.title}</button>
+            {questions.length>0&&<button className="btn" onClick={()=>study(questions[0].lesson_id)}>{t('أسئلة','Questions')} · {questions.length}</button>}
+            {m.aiSummary&&<details><summary>{t('ملخص الذكاء الاصطناعي','AI summary')}</summary><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{m.aiSummary}</p></details>}
+          </div>
+        })}
+      </details>}
       <Commute key={selected} files={files} lang={lang}/>
       <Clips files={files} lang={lang} user={user.id} open={launch}/>
       <ReviewCards key={key+selected} base={key+':recall:'+selected} lang={lang} guides={week.guides.filter(g=>byFile.has(g.material_id))} mistakes={mistakes.map(g=>g.id)}/>

@@ -1,3 +1,4 @@
+import {hit as rateSanadResult} from '../lib/pulse'
 import {understood} from '../lib/sanadIraqi'
 import {sectionMatches,type Section,type Access} from '../lib/sanadSections';
 import {personalHits,ranked,sources,type Hit} from '../lib/sanadSources';
@@ -424,15 +425,27 @@ export function SanadChat({
       if(control.signal.aborted)return;
       const note=(blank?' · '+t('صفحات بلا نص قابل للبحث ','Pages without searchable text ')+blank:'')+
         (skipped?' · '+t('ملفات تعذّر فحصها ','Files skipped ')+skipped:'');
+      const rated = new Set<number>()
       function show(i:number){
         const h=hits[i];
         const origin=sources[h.kind][lang==='ar'?0:1];
         const page=h.page?t(' · صفحة ',' · Page ')+h.page:'';
         say((h.related?t('نتيجة قريبة · ','Related result · '):'')+origin+' · '+h.file.title+page+' — «'+h.quote+'»'+note);
+        function rateResult(useful:boolean){
+          if(rated.has(i))return
+          rated.add(i)
+          rateSanadResult(useful?'up_sanad':'down_sanad')
+          if(!useful && i+1<hits.length)show(i+1)
+          else show(i)
+        }
         list([{label:h.page?t('افتح الصفحة','Open page')+' '+h.page:t('افتح المحاضرة','Open lecture'),run:()=>{
           const source=items.find(m=>m.id===h.file.id&&m.fileUrl===h.file.fileUrl);
           if(source){lecture(source,h.page);close()}
-        }},...(hits.length>1?[{label:t('التالي','Next')+' '+(i+1)+'/'+hits.length,run:()=>show((i+1)%hits.length)}]:[])]);
+        }},...(hits.length>1?[{label:t('التالي','Next')+' '+(i+1)+'/'+hits.length,run:()=>show((i+1)%hits.length)}]:[]),
+          ...rated.has(i)?[]:[
+            {label:t('فادتني','Helpful'),run:()=>rateResult(true)},
+            {label:t('مو قصدي','Not what I meant'),run:()=>rateResult(false)}
+          ]]);
       }
       if(hits.length)show(0);
       else {
@@ -609,7 +622,7 @@ export function SanadChat({
     }
     if (/^(المواد|افتح المواد|محاضراتي|courses)$/.test(q)) return run('courses');
     if (matches.length === 1) return choose(matches[0], n);
-    if(!matches.length&&lectureTerms(q).length&&/^(وين|شنو|اشرح|عرف|ما هو|تعريف|what|where|explain|define) /.test(q))return consult(q);
+    if(!matches.length&&lectureTerms(q).length&&/^(وين|شنو|اشرح|عرف|ما هو|تعريف|شلون احسب|فهمني|شمعنى|شنهي|what|where|explain|define) /.test(q))return consult(q);
     if (!matches.length && /المواد|محاضراتي|courses/.test(q)) return run('courses');
     if(!matches.length){
       const nearby=sectionMatches(q,access,true)

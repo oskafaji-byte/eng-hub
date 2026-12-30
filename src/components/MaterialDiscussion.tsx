@@ -19,8 +19,8 @@ const imageOnlyMessage = 'صورة مرفقة';
 const lectureOnlyMessage = 'محاضرة مرفقة';
 const topics=[['#سؤال','صندوق الأسئلة','Question box'],['#مساهمة','مكتبة الطلاب','Contributions'],['#مقترح','مقترحات','Suggestions'],['#مذاكرة','مجموعات مذاكرة','Study groups']];
 type Props = { viewer: UserProfile; lang: Lang } & (
-  { material: Material; pageCount?: number; channel?: never }
-  | { material?: never; pageCount?: never; channel: {
+  { material: Material; currentPage?:number; pageCount?: number; channel?: never }
+  | { material?: never; currentPage?:never; pageCount?: never; channel: {
     requestedTag?:string;handled?:()=>void;stage: number; references: Reference[]; onOpenReference: (id: string) => void;
   } }
 );
@@ -37,13 +37,14 @@ function sourcePageUrl(material: Material, page: number) {
   }
 }
 
-export function MaterialDiscussion({ material, viewer, lang, pageCount, channel }: Props) {
+export function MaterialDiscussion({ material, viewer, lang, currentPage, pageCount, channel }: Props) {
   const label = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const materialId = material?.id;
   const stage = channel?.stage;
   const destination = useMemo(() => materialId ?? { stage: stage ?? 0 }, [materialId, stage]);
   const [access, setAccess] = useState<DiscussionAccess | null>(null);
   const [open, setOpen] = useState(Boolean(channel));
+  const [correction,setCorrection]=useState(false)
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [report, setReport] = useState<string | null>(null);
@@ -304,9 +305,10 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
           : <label className="discussion-search"><Search size={17} /><input type="search" data-sanad-field="search" value={query}
             aria-label={label('ابحث في هذا النقاش', 'Search this discussion')} placeholder={label('ابحث في الأسئلة والأجوبة', 'Search questions and answers')}
             maxLength={130} onChange={event => { setQuery(event.target.value); setOffset(0); }} /></label>}
-        {!channel && !selected && writable && <button className="btn btn-primary" type="button" onClick={() => setCreating(!creating)} aria-expanded={creating}>
+        {!channel && !selected && writable && <button className="btn btn-primary" type="button" onClick={() => {setCorrection(false);setCreating(!creating || correction)}} aria-expanded={creating}>
           <Plus size={17} /> {label('اسأل زملاءك', 'Ask classmates')}
         </button>}
+        {material && !selected && writable && <button type="button" className="btn" onClick={()=>{setCorrection(true);setCreating(!creating||!correction)}}>{label('خطأ علمي','Report an error')}</button>}
         {access.notifications && <button className="btn btn-icon" type="button" aria-pressed={mutedAlerts}
           aria-label={label('كتم تنبيه هذا النقاش', 'Mute this discussion’s alert')} onClick={() => {
             setMutedAlerts(!mutedAlerts);
@@ -324,7 +326,7 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
           onChange={event => { setQuery(event.target.value); setOffset(0); }} />
       </label>}
       {postingNotice}
-      {creating && !selected && writable && <DiscussionComposer key="question" lang={lang} access={access} busy={busy}
+      {creating && !selected && writable && <DiscussionComposer key={correction?'correction':'question'} correction={correction} currentPage={currentPage} lang={lang} access={access} busy={busy}
         question pdfPages={material?.fileType === 'pdf' ? pageCount ?? 10000 : undefined} references={channel?.references} onSend={write} />}
       {!selected && <ul className={channel ? 'discussion-list discussion-channel-messages' : 'discussion-list'}
         ref={channel ? conversationList : undefined} onScroll={event => {
@@ -468,10 +470,11 @@ export function MaterialDiscussion({ material, viewer, lang, pageCount, channel 
     </div>}
   </section>;
 }
-function DiscussionComposer({ access, lang, question, pdfPages, references, busy, chat, newMessage, onSend }: {
+function DiscussionComposer({ correction,currentPage,access, lang, question, pdfPages, references, busy, chat, newMessage, onSend }: {
   access: DiscussionAccess;
   lang: Lang;
   question?: boolean;
+  correction?:boolean; currentPage?:number;
   pdfPages?: number;
   references?: Reference[];
   busy: boolean;
@@ -592,9 +595,10 @@ function DiscussionComposer({ access, lang, question, pdfPages, references, busy
 
   return <form className="discussion-form" onSubmit={event => void submit(event)}>
     {question && <div className="discussion-form-pair">
-      <label>{label('عنوان السؤال', 'Question title')}<input className="input" name="title" required maxLength={140} /></label>
+      {correction&&<p>{label('اكتب التصحيح ومصدره. يظهر لزملائك في نقاش المحاضرة عند النشر.','Describe the correction and source. Posting shares it in the lecture discussion.')}</p>}
+      <label>{label('عنوان السؤال', 'Question title')}<input className="input" name="title" defaultValue={correction?label('مراجعة خطأ علمي','Scientific correction'):''} required maxLength={140} /></label>
       {pdfPages && <label>{label('صفحة الملزمة (اختياري)', 'Lecture page (optional)')}<input className="input" name="page"
-        type="number" min={1} max={pdfPages} inputMode="numeric" /></label>}
+        type="number" defaultValue={correction?currentPage:undefined} min={1} max={pdfPages} inputMode="numeric" /></label>}
     </div>}
     {!!references?.length && <label>{label('اربط محاضرة (اختياري)', 'Link a lecture (optional)')}
       <select className="select" name="reference">

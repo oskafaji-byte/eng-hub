@@ -1,8 +1,11 @@
 import {clean} from './sanadCommands.ts';
 
-const skip=new Set(clean('شون اگدر اكدر تعريف فهمني حباب عيني يمعود احجيلي اشرحلي سالفه شنو شنوهو ما هو هي وين الكه الگه الكا الكاه الگيه الگاه الكي الكيه الگى القى الكة تلكه ابحث دور عنلي اجد اريد اشرحلي شنوهي ممكن تكدر احصل بخصوص موضوع معني بالتفصيل فضلا رجاء please tell me شلون عن من في علي داخل تعريف اشرح لي كم كيف هذا هاي يعني what is are how does the a i where search for find explain define of in and').split(' '));
+const skip=new Set(clean('احسب شمعني شنهي شون اگدر اكدر تعريف فهمني حباب عيني يمعود احجيلي اشرحلي سالفه شنو شنوهو ما هو هي وين الكه الگه الكا الكاه الگيه الگاه الكي الكيه الگى القى الكة تلكه ابحث دور عنلي اجد اريد اشرحلي شنوهي ممكن تكدر احصل بخصوص موضوع معني بالتفصيل فضلا رجاء please tell me شلون عن من في علي داخل تعريف اشرح لي كم كيف هذا هاي يعني what is are how does the a i where search for find explain define of in and').split(' '));
 const equivalents=new Map<string,string>();
 for(const group of [
+ 'عظمه عظم bone','نسيج tissue','عضله muscle','دم blood','قلب heart','عصب nerve','اشاره signal',
+ 'ممانعه impedance','محاثه inductance','محول transformer','دايود ثنايي diode','ترانزستور transistor',
+ 'انضغاط compression','قص shear','لزوجة لزوجه viscosity','توصيل conduction','كسر fracture',
  'قانون law','اوم ohm ohms','نيوتن newton','تيار current','جهد فولتيه voltage','مقاومه resistance',
  'مكثف متسعه capacitor','سعه capacitance','توازي parallel','توالي series','قدره power','طاقه energy',
  'شحنه charge','تردد frequency','حراره heat','انتقال transfer','قوه force','كتله mass','سرعه speed',
