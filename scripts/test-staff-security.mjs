@@ -20,7 +20,9 @@ test('staff operations protect peers, check credentials, randomize resets and re
  assert.equal((await run('mock')).status,200)
  assert.equal(deletes,1)
  role='chapter_representative'
- const reset=async()=> (await run(null,'resetStaffPassword')).json()
+ assert.equal((await run(null,'resetStaffPassword')).status,400)
+ assert.equal((await run('bad','resetStaffPassword')).status,403)
+ const reset=async()=> (await run('mock','resetStaffPassword')).json()
  assert.notEqual((await reset()).temporary,(await reset()).temporary)
  assert.equal(revoked,2)
 })

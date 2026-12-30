@@ -8,7 +8,9 @@ test('mock staff provisioning and permission boundaries',async t=>{
  let caller='admin'
  t.mock.method(globalThis,'fetch',async(url,init)=>{
    const path=new URL(url).pathname
-   if(path==='/auth/v1/user')return Response.json({id:'caller',app_metadata:{enghub_role:caller}})
+   if(path==='/auth/v1/user')return Response.json({id:'caller',email:'staff@example.invalid',app_metadata:{enghub_role:caller}})
+   if(path==='/auth/v1/token')return Response.json({access_token:'mock',refresh_token:'mock',expires_in:3600,token_type:'bearer',user:{id:'caller',app_metadata:{enghub_role:caller}}})
+   if(path==='/auth/v1/logout')return new Response(null,{status:204})
    if(path==='/rest/v1/enghub_admin_activity'){
      if(rejectAudit)return Response.json({message:'unavailable'},{status:503})
      audit.push(JSON.parse(init.body))
@@ -20,7 +22,9 @@ test('mock staff provisioning and permission boundaries',async t=>{
    writes.push(body)
    return Response.json({id:'fixture',app_metadata:body.app_metadata})
  })
- const create=(role,period,teacherReports=false,planning=true)=>onRequest({env,request:new Request('https://example.invalid/api/accounts',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify({name:'تجربة',username:'test٨٠',role,stage:2,period,grants:[...(teacherReports?['teacher_stage_reports']:[]),'publish_announcements','edit_announcements','delete_announcements',...(planning?['manage_schedule','manage_seats']:[]),'copy_courses','host_quiz','edit_study_exercises','moderate_stage_discussions'],password:crypto.randomUUID()})})})
+ const missing=await onRequest({env,request:new Request('https://example.invalid/api/accounts',{method:'POST',headers:{Authorization:'Bearer fixture'},body:'{}'})})
+ assert.equal(missing.status,400)
+ const create=(role,period,teacherReports=false,planning=true)=>onRequest({env,request:new Request('https://example.invalid/api/accounts',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify({currentPassword:crypto.randomUUID(),name:'تجربة',username:'test٨٠',role,stage:2,period,grants:[...(teacherReports?['teacher_stage_reports']:[]),'publish_announcements','edit_announcements','delete_announcements',...(planning?['manage_schedule','manage_seats']:[]),'copy_courses','host_quiz','edit_study_exercises','moderate_stage_discussions'],password:crypto.randomUUID()})})})
  for(const p of ['morning','evening']){
    const response=await create('chapter_representative',p)
    assert.equal(response.status,200)

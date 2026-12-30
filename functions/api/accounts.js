@@ -121,20 +121,18 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
 
   const { action, id, username, name, role, stage, grants, password, period } = payload ?? {};
+  if(!caller.user.email||typeof payload.currentPassword!=='string'||!payload.currentPassword||payload.currentPassword.length>256)return reply({},400)
+  const verifier=createClient(url,key,{global:{fetch:serviceFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
+  const proof=await verifier.auth.signInWithPassword({email:caller.user.email,password:payload.currentPassword})
+  if(proof.error||!proof.data.session)return reply({},403)
+  try{
+    if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
+  }finally{await verifier.auth.signOut({scope:'local'})}
   if (action === 'resetStaffPassword'||action==='deleteStaff') {
     if(typeof id!=='string'||!uuid.test(id)||id===caller.user.id)return reply({},400)
     const {data,error}=await client.auth.admin.getUserById(id)
     if(error||!data.user||!roles.includes(data.user.app_metadata.enghub_role))return reply({},404)
     const deleting=action==='deleteStaff'
-    if(deleting){
-      if(!caller.user.email||typeof payload.currentPassword!=='string'||!payload.currentPassword||payload.currentPassword.length>256)return reply({},400)
-      const verifier=createClient(url,key,{global:{fetch:serviceFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
-      const proof=await verifier.auth.signInWithPassword({email:caller.user.email,password:payload.currentPassword})
-      if(proof.error||!proof.data.session)return reply({},403)
-      try{
-        if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
-      }finally{await verifier.auth.signOut({scope:'local'})}
-    }
     const op=deleting?'DELETE':'RESET'
     const operation=crypto.randomUUID()
     const audit=suffix=>client.from('enghub_admin_activity').insert({actor:caller.user.id,area:'staff_accounts',action:op+suffix,record_id:id,operation_id:operation})

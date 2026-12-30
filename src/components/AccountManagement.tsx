@@ -122,7 +122,12 @@ export function AccountManagement({ lang }: { lang: Lang }) {
     setBusy(true);
     setStatus('');
     try {
+      const currentPassword = fields.get('currentPassword')
+      if (!currentPassword) return setStatus(ar?'أدخل كلمة مرورك الحالية للتأكيد':'Enter your current password to confirm')
+      const confirmation = form.elements.namedItem('currentPassword')
+      if (confirmation instanceof HTMLInputElement) confirmation.value = ''
       const saved: Account = await requestAccounts('POST', {
+        currentPassword,
         id: target?.id,
         username, period:fields.get('period'),
         name: fields.get('name'),
@@ -185,12 +190,12 @@ export function AccountManagement({ lang }: { lang: Lang }) {
     }catch{setStatus(ar?'تعذّر الحذف. تحقّق من كلمة مرورك وحالة الحساب.':'Deletion failed. Check your password and the account.')}
     finally{setBusy(false)}
   }
-  async function resetPassword() {
+  async function resetPassword(currentPassword: string) {
     setBusy(true);
     setStatus('');
     try {
       setTemporary('')
-      const result=await requestAccounts('POST', { action: 'resetStaffPassword', id: target?.id })
+      const result=await requestAccounts('POST', { action: 'resetStaffPassword', currentPassword, id: target?.id })
       setTemporary(result.temporary)
       setStatus(ar?'كلمة مؤقتة لمدة ١٥ دقيقة. انسخها خلال دقيقة.':'Temporary password valid for 15 minutes. Copy within a minute.')
       return true;
@@ -218,7 +223,7 @@ export function AccountManagement({ lang }: { lang: Lang }) {
           {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.username} · {roleLabels[account.role]} {account.role==='chapter_representative'?(account.period==='evening'?(ar?'مسائي':'Evening'):(ar?'صباحي':'Morning')):''}</option>)}
         </select>
       </label>
-      <form key={selected} onSubmit={save} noValidate>
+      <form id="staff-editor" key={selected} onSubmit={save} noValidate>
         <fieldset disabled={busy} className="staffFields">
           <label>{ar ? 'الاسم' : 'Name'} <input className="input" required maxLength={120} name="name" defaultValue={target?.name} /></label>
           <label>{ar ? 'اسم المستخدم' : 'Username'}
@@ -255,12 +260,21 @@ export function AccountManagement({ lang }: { lang: Lang }) {
             <label><input type="checkbox" name="permission" value="edit_study_exercises" defaultChecked={target?.permissions.includes('edit_study_exercises')} /> {ar ? 'تعديل تمارين المرحلة' : 'Delegate editing stage exercises to the representative'}</label>
           </>}
         </fieldset>
+          <label>{ar?'كلمة مرورك لتأكيد الحفظ أو إعادة التعيين':'Your password to save or reset'}
+            <SecretInput ar={ar} name="currentPassword" className="input" autoComplete="current-password" required />
+          </label>
           <button type="submit" disabled={busy} className="btn btn-primary">{busy?'…':target?(ar?'حفظ التعديلات':'Save changes'):(ar?'إنشاء الحساب':'Create account')}</button>
       </form>
       {target && (
         <button type="button" className="btn" disabled={busy || !target.username} onClick={() => {
           if(window.confirm(ar?'توليد كلمة مؤقتة لحساب '+target.name+'؟':'Generate a temporary password for '+target.name+'?')){
-            void resetPassword();
+            const input = document.querySelector<HTMLInputElement>('#staff-editor input[name="currentPassword"]')
+            if (!input?.value) {
+              input?.reportValidity()
+              return
+            }
+            void resetPassword(input.value)
+            input.value = ''
           }
         }}>{ar ? 'إعادة تعيين كلمة مرور الحساب' : 'Reset account password'}</button>
       )}
