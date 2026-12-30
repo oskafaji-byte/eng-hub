@@ -23,7 +23,7 @@ export function ProtectionStatus({ar}:{ar:boolean}){
   <summary>{t('حالة الحماية ونشاط الأسبوع','Protection and weekly activity')}</summary>
   <button className="btn" onClick={()=>refresh(x=>x+1)}>{t('تحديث','Refresh')}</button>
   {!data?<p role="status">{failed?t('تعذّر الفحص','Check failed'):t('جارٍ الفحص…','Checking…')}</p>:<>
-   <small>{t('وقت الفحص','Checked')} · {new Date(data.checked).toLocaleString(ar?'ar-IQ':'en',{timeZone:'Asia/Baghdad'})} · {t('بغداد','Baghdad')}</small>
+   <small>{t('وقت الفحص','Checked')} · {new Date(data.checked).toLocaleString(ar?'ar-IQ':'en',{timeZone:'Asia/Baghdad'})} · {t('كربلاء المقدسة','Holy Karbala')}</small>
    <div className="pulseStats">{[
     [t('متصفحات طلبة نشطة','Active student browsers'),data.active],
     [t('خاملة منذ أسبوع','Idle for a week'),data.inactive],

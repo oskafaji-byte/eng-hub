@@ -826,9 +826,8 @@ export function App() {
     student: lang === 'ar' ? 'مستخدم عادي' : 'Ordinary user',
   };
   const presenceLabel = (
-    <span className="presence-count" title={lang === 'ar' ? 'آخر ٩٠ ثانية · آخر ٧ أيام تشمل متصفحات الطلبة وحسابات الكادر النشطة' : 'Last 90 seconds · Last 7 days counts active student browsers and staff accounts'}>
+    <span className="presence-count" title={lang === 'ar' ? 'آخر ٩٠ ثانية' : 'Last 90 seconds'}>
       {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}
-      {' · '}{lang === 'ar' ? '٧ أيام' : '7 days'} {presence?.total ?? '—'}
     </span>
   );
 
@@ -1218,14 +1217,14 @@ export function App() {
           </dialog>}
           <div className={`content-wrap${activeTab === 'planning' ? ' content-wrap-wide' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {currentUser.role==='admin' && currentUser.cloudAccount && !currentUser.temporaryPassword ?
-              <SecurityCenter key={currentUser.id} user={currentUser.id} lang={lang} admin={activeTab==='admin'} courses={activeTab==='courses'} openAdmin={()=>navigate('admin')}>
+              <SecurityCenter key={'SecurityCenter:'+currentUser.id} user={currentUser.id} lang={lang} admin={activeTab==='admin'} courses={activeTab==='courses'} openAdmin={()=>navigate('admin')}>
                 {adminTools}
               </SecurityCenter> : <>
                 {currentUser.cloudAccount&&!currentUser.temporaryPassword&&<div hidden={activeTab!=='courses'&&activeTab!=='admin'}><MySessions key={currentUser.id} user={currentUser.id} lang={lang}/></div>}
                 {adminTools}
               </>}
-            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse key={currentUser.id} user={currentUser.id} lang={lang} storage={storageStats}/>}
-            {ordinaryUser&&<StudentPulse key={currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
+            {activeTab==='admin'&&currentUser.role==='admin'&&currentUser.cloudAccount&&<Pulse key={'Pulse:'+currentUser.id} user={currentUser.id} lang={lang} storage={storageStats}/>}
+            {ordinaryUser&&<StudentPulse key={'StudentPulse:'+currentUser.id} user={currentUser.id} stage={currentUser.stage} tab={activeTab} material={openMaterial?.id} asking={askSanad} section={planningSection} lang={lang}
               files={library} subjects={state.subjects} sanad={companion.enabled}
               actions={[...visibleNav.filter(n=>n.id!=='courses'&&n.id!=='admin').map(n=>n.id),...(flags.desk||(!advanced&&options.config?.flags.desk!==false)?['day','library','review','tools']:[])]}
               go={(k,id,page)=>{
@@ -1238,7 +1237,7 @@ export function App() {
             {currentUser.role==='student'&&<div hidden={activeTab!=='courses'}><WelcomeTour key={currentUser.id} lang={lang} user={currentUser.id}/></div>}
             {flags.downloads&&<StudentPreferences key={'prefs'+currentUser.id} lang={lang} user={currentUser.id} tab={activeTab} go={setActiveTab} files={library}
               saved={state.offlineMaterialIds} onSave={id=>setState(p=>p.offlineMaterialIds.includes(id)?p:{...p,offlineMaterialIds:[...p.offlineMaterialIds,id]})}/>}
-            {(flags.desk||(!advanced&&currentUser.role==="student"&&options.config?.flags.desk!==false))&&<StudentDesk barRef={setShortcutBar} simple={!advanced} go={tab=>{navigate(tab);if(tab==="courses")document.querySelector(".study-shortcuts")?.nextElementSibling?.scrollIntoView()}} key={currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
+            {(flags.desk||(!advanced&&currentUser.role==="student"&&options.config?.flags.desk!==false))&&<StudentDesk barRef={setShortcutBar} simple={!advanced} go={tab=>{navigate(tab);if(tab==="courses")document.querySelector(".study-shortcuts")?.nextElementSibling?.scrollIntoView()}} key={'StudentDesk:'+currentUser.id} visible={activeTab === 'courses'} lang={lang} user={currentUser}
               subjects={state.subjects} materials={library} notices={activeAnnouncements} settings={state.settings}
               onOpen={(id,page)=>{setOpenInEditMode(false);setOpenPdfPage(page);setOpenMaterialId(id)}}
               onStudy={(stage,id)=>{if(!advanced)toggle();setStudyTarget({id,stage});setActiveTab('study')}}
@@ -1371,7 +1370,7 @@ export function App() {
                 />
             )}
 
-            {advanced && activeTab === 'study' && <StudyView key={currentUser.id}
+            {advanced && activeTab === 'study' && <StudyView key={'StudyView:'+currentUser.id}
               lang={lang}
               user={currentUser}
               settings={state.settings}

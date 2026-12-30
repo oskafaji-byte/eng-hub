@@ -32,7 +32,7 @@ export function useDaily(admin:boolean,user:string){
 }
 export function DailyProtection({report,ar}:{report?:Report|null;ar:boolean}){
  return <div style={{paddingBlock:8}} role="status">
-  <strong>{ar?'الفحص اليومي · ٩:٢٠ صباحاً بتوقيت بغداد':'Daily check · 09:20 Baghdad'}</strong>
+  <strong>{ar?'الفحص اليومي · ٩:٢٠ صباحاً بتوقيت كربلاء المقدسة':'Daily check · 09:20 Holy Karbala'}</strong>
   {!report?<p>{report===null?(ar?'تعذّر جلب نتيجة الفحص':'Check unavailable'):'…'}</p>:<>
    <div>{ar?'آخر فحص':'Last check'} · {new Date(report.checked).toLocaleString(ar?'ar-IQ':'en',{timeZone:'Asia/Baghdad'})}</div>
    {report.stale&&<strong>{ar?'الفحص متأخر أو الجدولة متوقفة. راجع المهام المجدولة.':'Late or inactive check. Review scheduled jobs.'}</strong>}

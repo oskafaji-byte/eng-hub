@@ -37,6 +37,6 @@ export function StudentTransition({ar,student}:{ar:boolean;student?:string}){
  },[student])
  if(!visible)return null
  return <div role="status" dir={ar?'rtl':'ltr'} style={{flexShrink:0,background:'#312e81',color:'white',textAlign:'center',padding:'6px 10px',fontSize:14,lineHeight:1.55}}>
- {ar?'تنتهي دعوات الطلبة القديمة الجمعة ١ يناير ٢٠٢٧، ٩ صباحاً بتوقيت بغداد. استلم الرمز الجديد من الإدارة قبلها.':'Old student codes expire Fri 1 Jan 2027, 9 AM Baghdad. Get your new code from the administration beforehand.'}
+ {ar?'يُطلب رمز دخول فعّال الجمعة ١ يناير ٢٠٢٧، ٩ صباحاً بتوقيت كربلاء المقدسة. يُقبل رمز «2026» والرمز الجديد من الإدارة.':'An active code is required from Fri 1 Jan 2027, 9 AM Holy Karbala. Both the 2026 code and the new code are accepted.'}
  </div>
 }
