@@ -1,3 +1,4 @@
+import {writesAllowed} from '../../server/emergency.js'
 import { permittedSource, serviceFetch } from '../../server/request-policy.js';
 // Best-effort, per-isolate limit. Never trust caller-provided forwarding chains.
 const windows = new Map()
@@ -85,6 +86,7 @@ export async function onRequest({request,env,next,waitUntil,data}){
       if(!(Number(meta.enghub_reset_until)>Date.now())||route!=='accounts'||request.method!=='POST'||(await request.clone().json().catch(()=>null))?.action!=='replaceTemporaryPassword')return refused(403,'temporary')
     }
   }catch{return deny(503)}
+  if (route==='r2-upload' && !await writesAllowed(env)) return Response.json({error:'Uploads paused'}, {status:503})
   if(data&&dual)data.verifiedFileAdmin=actor
   const result=await next()
   if([401,403].includes(result.status))return refused(result.status)

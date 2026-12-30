@@ -128,6 +128,15 @@ export async function onRequest({ request, env }) {
   try{
     if(proof.data.user.id!==caller.user.id||proof.data.user.app_metadata?.enghub_role!=='admin')return reply({},403)
   }finally{await verifier.auth.signOut({scope:'local'})}
+  if (action === 'platformSafety') {
+    const {operation, item} = payload
+    if (!['pause','resume','restore'].includes(operation)) return reply({},400)
+    if (operation === 'restore' && (typeof item !== 'string' || !uuid.test(item))) return reply({},400)
+    const result = await client.rpc('enghub_safety_action',{
+      operation, item_id: operation === 'restore' ? item : null, admin_id: caller.user.id
+    })
+    return result.data === true && !result.error ? reply({ok:true}) : reply({},409)
+  }
   if (action === 'resetStaffPassword'||action==='deleteStaff') {
     if(typeof id!=='string'||!uuid.test(id)||id===caller.user.id)return reply({},400)
     const {data,error}=await client.auth.admin.getUserById(id)

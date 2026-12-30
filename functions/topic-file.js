@@ -1,3 +1,4 @@
+import {writesAllowed} from '../server/emergency.js'
 import { permittedSource, serviceFetch } from '../server/request-policy.js';
 const limit = 20 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -58,6 +59,7 @@ export async function onRequestPost({ request, env }) {
   if (!name || name.length > 180) return fail(400, 'filename');
   const check = await rpc(creating ? 'create_file_check' : 'file_check', {});
   if (!check.ok) return fail(403, (await check.json()).message);
+  if (!await writesAllowed(env)) return fail(503)
   const bucket = await serviceFetch(base + '/bucket/topic-files', { headers: storage });
   if (!bucket.ok) {
     const created = await serviceFetch(base + '/bucket', {

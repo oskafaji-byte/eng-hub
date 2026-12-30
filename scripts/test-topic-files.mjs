@@ -8,8 +8,9 @@ test('topic files require access, keep storage private and preserve original byt
  form.set('file',new Blob(['test']),'محاضرة.dwg')
  const env={SUPABASE_SERVICE_ROLE_KEY:'secret',VITE_SUPABASE_ANON_KEY:'public',SUPABASE_URL:'https://example.invalid'}
  const run=()=>onRequestPost({request:{headers:new Headers({apikey:'public','content-length':'1000'}),formData:async()=>form},env})
- let allow=false,stored
+ let allow=false,stored,paused=true
  t.mock.method(globalThis,'fetch',async(url,options)=>{
+ if(url.endsWith('enghub_emergency_active'))return Response.json(paused)
  if(url.endsWith('eve_enghub_topics')){
  assert.equal(options.headers.apikey,'public')
  const {op,args}=JSON.parse(options.body)
@@ -27,7 +28,10 @@ test('topic files require access, keep storage private and preserve original byt
  })
  assert.equal((await run()).status,403)
  allow=true
+ assert.equal((await run()).status,503)
+ paused=false
  assert.equal((await run()).status,200)
+ paused=true
  form.set('download',crypto.randomUUID())
  const file=await run()
  assert.equal(file.headers.get('Content-Disposition'),'attachment')

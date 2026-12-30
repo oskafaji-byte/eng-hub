@@ -1,3 +1,4 @@
+import {PlatformSafety} from './PlatformSafety'
 import {useDaily,DailyProtection} from './DailyProtection'
 import {ProtectionStatus} from './ProtectionStatus'
 import { useState, type ReactNode } from 'react';
@@ -42,7 +43,7 @@ export function SecurityCenter({ user, lang, admin, courses, openAdmin, children
         <button type="button" className="btn" aria-pressed={account} onClick={() => choose(true)}>{t('أمان حسابي','My account')} · {badge(sessions)}</button>
       </div>}
       <div hidden={admin && (!expanded || account)}>
-        {admin&&expanded&&!account&&<DailyProtection report={daily} ar={lang==="ar"}/>}
+        {admin&&expanded&&!account&&<><DailyProtection report={daily} ar={lang==="ar"}/><PlatformSafety ar={lang==="ar"}/></>}
         {admin&&expanded&&!account&&<ProtectionStatus ar={lang==="ar"}/>}
         <SecurityAlerts lang={lang} account={user} admin={admin} report={report}
           openAdmin={() => { choose(false); expand(true); openAdmin(); }}/>

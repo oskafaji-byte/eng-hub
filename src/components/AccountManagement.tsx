@@ -15,7 +15,7 @@ interface Account {
   permissions: StaffPermission[];
 }
 
-async function requestAccounts(method: string, body?: object) {
+export async function requestAccounts(method: string, body?: object) {
   const session = await supabase?.auth.getSession();
   const token = session?.data.session?.access_token;
   if (!token) throw new Error('session');
