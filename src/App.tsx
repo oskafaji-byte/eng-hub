@@ -826,8 +826,8 @@ export function App() {
     student: lang === 'ar' ? 'مستخدم عادي' : 'Ordinary user',
   };
   const presenceLabel = (
-    <span className="presence-count" title={lang === 'ar' ? 'آخر ٩٠ ثانية' : 'Last 90 seconds'}>
-      {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}
+    <span className="presence-count" title={lang === 'ar' ? 'المتصلون خلال ٩٠ ثانية من مجموع متصفحات الطلبة وحسابات الكادر النشطة خلال أسبوع' : 'Online in the last 90 seconds out of student browsers and staff accounts active this week'}>
+      {lang === 'ar' ? 'متصل' : 'Online'} {presence?.online ?? '—'}{lang === 'ar' ? ' من ' : ' of '}{presence?.total ?? '—'}
     </span>
   );
 
