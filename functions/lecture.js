@@ -1,3 +1,4 @@
+import {elevated, securitySignal} from '../server/security-signal.js'
 import {permittedSource,serviceFetch} from '../server/request-policy.js'
 const cutoff=Date.parse('2027-01-01T06:00:00Z')
 const baseHeaders={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer'}
@@ -27,7 +28,7 @@ async function verified(request,env){
  if(!part||Number(part[1])<=Date.now()||!env.LECTURE_COOKIE_SECRET)return false
  return crypto.subtle.verify('HMAC',await keyFor(env),Uint8Array.from(atob(part[2]),v=>v.charCodeAt(0)),codec.encode(part[1]))
 }
-export async function onRequest({request,env}){
+export async function onRequest({request,env,waitUntil}){
  try{
   if(request.method==='POST')return await authorize(request,env)
   if(!['GET','HEAD'].includes(request.method))return empty(405)
@@ -54,6 +55,8 @@ export async function onRequest({request,env}){
   if(range)headers['Content-Range']='bytes '+start+'-'+end+'/'+size
   const obj=request.method==='HEAD'?null:await bucket.get(name,{range:{offset:start,length},onlyIf:{etagMatches:head.etag}})
   if(request.method!=='HEAD'&&!obj?.body)return empty(409)
+  if (request.method==='GET' && start===0 && elevated('FILE_SURGE',request.headers.get('CF-Connecting-IP'),name))
+    waitUntil?.(securitySignal(env,'FILE_SURGE'))
   return new Response(obj?.body??null,{status:range?206:200,headers})
  }catch{return empty(503)}
 }

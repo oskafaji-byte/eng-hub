@@ -1,3 +1,4 @@
+import {securitySignal} from '../../server/security-signal.js'
 import { serviceFetch } from '../../server/request-policy.js';
 import { createClient } from '@supabase/supabase-js';
 import { normalizeLogin, usernameEmail } from '../../src/lib/accountIdentity.js';
@@ -23,7 +24,7 @@ function account(user) {
   };
 }
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil }) {
   const reply = (body, status = 200) =>
     Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
@@ -135,6 +136,7 @@ export async function onRequest({ request, env }) {
     const result = await client.rpc('enghub_safety_action',{
       operation, item_id: operation === 'restore' ? item : null, admin_id: caller.user.id
     })
+    if (result.data === true && operation === 'pause') waitUntil?.(securitySignal(env,'EMERGENCY'))
     return result.data === true && !result.error ? reply({ok:true}) : reply({},409)
   }
   if (action === 'resetStaffPassword'||action==='deleteStaff') {

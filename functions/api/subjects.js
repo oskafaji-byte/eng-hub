@@ -1,3 +1,4 @@
+import {securitySignal} from '../../server/security-signal.js'
 import { serviceFetch } from '../../server/request-policy.js';
 ﻿const encoder = new TextEncoder();
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -43,7 +44,7 @@ async function hasUploadPassphrase(header, passphrase) {
   return crypto.subtle.timingSafeEqual(expected, received);
 }
 
-export async function onRequest({ request, env, data }) {
+export async function onRequest({ request, env, data, waitUntil }) {
   if (request.method !== 'POST') return result('Method not allowed.', 405);
   const authorization = request.headers.get('Authorization') ?? '';
   if (!authorization) return result('Authorization required.', 401);
@@ -136,6 +137,7 @@ export async function onRequest({ request, env, data }) {
       signal: AbortSignal.timeout(10000),
     });
     await audit(response.ok?'ACCEPTED':'FAILED').catch(()=>false);
+    if (response.ok && action==='delete') waitUntil?.(securitySignal(env,'SUBJECT_DELETE'))
     if (response.ok) return result(null, 200);
     const error = await response.json().catch(() => null);
     if (error?.code === '23503' && action === 'delete') {

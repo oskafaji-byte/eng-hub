@@ -52,6 +52,8 @@ export function detectActivity(rows: AuditEvent[]) {
         },
       ];
     }
+    if (row.area==='behavior' && ['JOIN_SURGE','INVITE_SURGE','FILE_SURGE'].includes(row.action))
+      return [{row,count:1,kind:'behavior'}]
     const sensitive = ['platform_settings', 'discussion_settings','eve_platform_settings','eve_discussion_settings'].includes(row.area);
     if (!sensitive && row.action !== 'DELETE') return [];
     if (sensitive) return [{ row, count: 1, kind: 'settings' }];
@@ -97,7 +99,7 @@ export function assessAlert(alert: ReturnType<typeof detectActivity>[number], ro
           : ['session', 'verification', 'temporary'].includes(details.reason)
             ? 'low'
             : 'medium'
-      : priorDenial || kind === 'burst' || kind === 'subject'
+      : priorDenial || kind === 'behavior' || kind === 'burst' || kind === 'subject'
         ? 'high'
         : 'medium';
   return { details, level, priorDenial } as const;

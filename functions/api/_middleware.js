@@ -1,3 +1,4 @@
+import {securitySignal} from '../../server/security-signal.js'
 import {writesAllowed} from '../../server/emergency.js'
 import { permittedSource, serviceFetch } from '../../server/request-policy.js';
 // Best-effort, per-isolate limit. Never trust caller-provided forwarding chains.
@@ -61,6 +62,7 @@ export async function onRequest({request,env,next,waitUntil,data}){
       if(reports++<30){
         const breakdown=Array.from(bucket.breakdown,([code,n])=>code+':'+n).join(',')
         const record_id=['v1',bucket.reference,bucket.failures,bucket.operation,bucket.reason,breakdown].join('|')
+        if (bucket.failures === 12 && env.NOTICE_VAPID) waitUntil(securitySignal(env,'DENIED_BURST'))
         waitUntil(recordBurst(endpoint,key,{record_id,...(bucket.actor?{actor:bucket.actor}:{})}))
       }
     }

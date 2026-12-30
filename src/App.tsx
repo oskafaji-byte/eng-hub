@@ -1,3 +1,4 @@
+import {disableSecurity} from './lib/securityPush'
 import {useLectureAccess,clearLecture} from './lib/lectureAccess'
 import {StudentTransition} from './components/StudentTransition'
 import {serverBrowser} from './lib/studentSessionPreview'
@@ -787,6 +788,7 @@ export function App() {
     setOpenPdfPage(undefined);
     setStudyTarget(null);
     void clearLecture();
+    if(currentUser?.role==='admin') await disableSecurity().catch(()=>{})
     await leavePush();
     rememberLogin(null);
     clearPeriod();

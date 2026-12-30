@@ -237,7 +237,11 @@ export function SecurityAlerts({
         if (onlyNew && unread && !fresh) return null;
         const denied = kind === 'denied';
         const total = group.reduce((sum, a) => sum + a.count, 0);
-        const name = denied
+        const name = kind === 'behavior'
+          ? row.action === 'FILE_SURGE' ? t('طلب ٢٠ ملفاً مختلفاً من شبكة خلال ٥ دقائق','20 distinct file requests from a network in 5 min')
+          : row.action === 'INVITE_SURGE' ? t('١٠ محاولات دعوة مرفوضة من شبكة خلال ٥ دقائق','10 declined invitations from a network in 5 min')
+          : t('٣٠ طلب دخول مقبول خلال ٥ دقائق','30 successful admission requests in 5 min')
+          : denied
           ? t('رفض طلبات', 'Requests denied')
           : kind === 'burst'
             ? t('حذف متكرر خلال ٥ دقائق', 'Repeated deletes in 5 min')
@@ -276,7 +280,7 @@ export function SecurityAlerts({
               </div>
             )}
             <div>
-              {denied
+              {kind === 'behavior' ? t('راجع توقيت المحاضرة وتوزيع الرموز. قد يشترك الطلبة بنفس الشبكة.','Check class times and code distribution. Students may share a network.') : denied
                 ? advice(details?.reason)
                 : t(
                     'إذا ما تعرف العملية، راجع سجل الإدارة وألغِ جلسات الحساب المتأثر وغيّر كلمة مروره من جهاز موثوق.',

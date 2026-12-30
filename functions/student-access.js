@@ -1,5 +1,6 @@
+import {elevated, securitySignal} from '../server/security-signal.js'
 import {permittedSource,serviceFetch} from '../server/request-policy.js'
-export async function onRequest({request,env}){
+export async function onRequest({request,env,waitUntil}){
  const reply=(status,body={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
  if(request.method!=='POST'||!permittedSource(request)||request.headers.get('Origin')!==new URL(request.url).origin)return reply(403)
  const size=Number(request.headers.get('Content-Length'))
@@ -17,6 +18,8 @@ export async function onRequest({request,env}){
    body:JSON.stringify({invite_code,attempt_id,source_ip:ip}),signal:AbortSignal.timeout(8000)})
   if(!res.ok)return reply(503)
   const session=await res.json()
+  const kind = session ? 'JOIN_SURGE' : 'INVITE_SURGE'
+  if (elevated(kind,ip)) waitUntil?.(securitySignal(env,kind))
   return session?reply(200,session):reply(403)
  }catch{return reply(503)}
 }
