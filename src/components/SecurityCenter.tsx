@@ -45,7 +45,7 @@ export function SecurityCenter({ user, lang, admin, courses, openAdmin, children
       </div>}
       <div hidden={admin && (!expanded || account)}>
         {admin&&expanded&&!account&&<><DailyProtection report={daily} ar={lang==="ar"}/><SecurityPush ar={lang==="ar"}/><PlatformSafety ar={lang==="ar"}/></>}
-        {admin&&expanded&&!account&&<ProtectionStatus ar={lang==="ar"}/>}
+        {admin&&expanded&&!account&&<ProtectionStatus daily={daily} ar={lang==="ar"}/>}
         <SecurityAlerts lang={lang} account={user} admin={admin} report={report}
           openAdmin={() => { choose(false); expand(true); openAdmin(); }}/>
       </div>
