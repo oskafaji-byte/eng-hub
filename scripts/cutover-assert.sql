@@ -23,6 +23,7 @@ begin
    perform public.enghub_invite_health();
    raise exception 'health accepted';
  exception when raise_exception then if sqlerrm<>'denied' then raise;end if;end;
+ if exists(select from pg_class where relnamespace='public'::regnamespace and relname~'^(eve_)?(platform_settings|announcements|subjects|materials|study_guides|weekly_classes|room_layouts)$' and (has_table_privilege('anon',oid,'TRUNCATE,TRIGGER,REFERENCES') or not has_table_privilege('anon',oid,'SELECT'))) then raise exception 'guest grants';end if;
  if has_function_privilege('anon','public.enghub_daily_protection()','execute') then raise exception 'monitor grants';end if;
  begin
  perform public.enghub_daily_protection();
