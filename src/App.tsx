@@ -136,7 +136,7 @@ export function App() {
   const [mfa,setMfa]=useState<{pending:boolean;factors:{id:string;name:string}[]}>({pending:false,factors:[]});
   const [state, setState] = useState<AppState>(() => loadState());
 
-  const options=useOptions();
+  const options=useOptions(state.currentUser?.id);
   const {advanced,toggle}=useDisplayMode(state.currentUser?.id);
   const flags=advanced ? options.config?.flags??{desk:true,reader:true,downloads:true,topics:true}
     : {desk:false,reader:false,downloads:false,topics:false};

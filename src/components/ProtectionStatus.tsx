@@ -2,7 +2,7 @@ import { useEffect,useState } from 'react'
 import {supabase} from '../lib/supabase'
 
 type Status={privateTopics:boolean;fileGuards:boolean;sessionSurges:number;active:number;inactive:number;staff:number;weeklyStaff:number;admins:number;verified:number;unknown:number;sessions:number;short:number;checked:string}
-export function ProtectionStatus({ar,daily}:{ar:boolean;daily?:{stale:boolean;issues:string[]}|null}){
+export function ProtectionStatus({ar,daily}:{ar:boolean;daily?:{stale:boolean;awaiting?:boolean;issues:string[]}|null}){
  const [open,setOpen]=useState(false),[revision,refresh]=useState(0)
  const [invites,summary]=useState<{failed:number;blocked:number;peak:number}|null>(null)
  const [data,set]=useState<Status|null>(null),[failed,fail]=useState(false)
@@ -21,7 +21,7 @@ export function ProtectionStatus({ar,daily}:{ar:boolean;daily?:{stale:boolean;is
  },[open,revision])
  const current = !!data && Date.parse(data.checked) < Date.parse('2027-01-06T18:30:00Z')
  const factors = data ? [
-   [t('فحص قاعدة البيانات','Daily database checks'),daily && !daily.stale ? !daily.issues.length : null],
+   [t('فحص قاعدة البيانات','Daily database checks'),daily && !daily.awaiting && !daily.stale ? !daily.issues.length : null],
    [t('مصادقة كل المدراء','All admins enrolled in MFA'),data.admins>0 && data.admins===data.verified],
    [t('غياب جلسات بلا دور','No unclassified sessions'),data.sessions===0],
    [t('طول الدعوات','Invitation length'),data.short===0],

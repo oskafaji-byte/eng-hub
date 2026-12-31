@@ -1,21 +1,33 @@
 import {createContext,useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase';
+import {ticket} from '../lib/studentSessionPreview';
 import type {Lang} from '../types';
 
 const defaults={desk:true,downloads:true,topics:true,reader:true};
 export const ToggleContext=createContext(defaults);
 type Flags=typeof defaults;
-export function useOptions(){
+export function useOptions(user?:string){
   const [config,setConfig]=useState<{flags:Flags;version:string}>();
   useEffect(()=>{
+    setConfig(undefined);
+    if(!user)return;
     const c=new AbortController();
-    void fetch('/api/student-tools',{signal:c.signal}).then(async r=>{
+    void (async()=>{
+      const headers=new Headers({apikey:import.meta.env.VITE_SUPABASE_ANON_KEY});
+      const proof=ticket(user);
+      if(proof)headers.set('X-Study-Session',proof);
+      else {
+        const token=(await supabase?.auth.getSession())?.data.session?.access_token;
+        if(token)headers.set('Authorization','Bearer '+token);
+      }
+      return fetch('/api/student-tools',{headers,signal:c.signal});
+    })().then(async r=>{
       if(!r.ok)return;
       const value=await r.json();
-      if(value?.flags&&typeof value.version==='string')setConfig(value);
+      if(!c.signal.aborted&&value?.flags&&typeof value.version==='string')setConfig(value);
     }).catch(()=>{});
     return ()=>c.abort();
-  },[]);
+  },[user]);
   return {config,setConfig};
 }
 export function ToolOptions({lang,options}:{lang:Lang;options:ReturnType<typeof useOptions>}){

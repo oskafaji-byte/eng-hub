@@ -15,7 +15,9 @@ begin
   if public.enghub_read_session() or public.enghub_discussion_actor((s->>'browser')::uuid) then raise exception 'denied';end if;
   perform set_config('request.headers',jsonb_build_object('x-study-session',s->>'ticket')::text,true);
   if not public.enghub_read_session() or not public.enghub_discussion_actor((s->>'browser')::uuid) then raise exception 'verified';end if;
+  if not exists(select from public.enghub_find_room_seat('00000000-0000-0000-0000-000000000001')) or not exists(select from public.eve_enghub_find_room_seat('00000000-0000-0000-0000-000000000001')) then raise exception 'seat access';end if;
   perform public.enghub_end_student();
+  if exists(select from public.enghub_find_room_seat('00000000-0000-0000-0000-000000000001')) or exists(select from public.eve_enghub_find_room_seat('00000000-0000-0000-0000-000000000001')) then raise exception 'seat logout';end if;
   if public.enghub_read_session() then raise exception 'logout'; end if;
  end if;
  if has_function_privilege('anon','public.enghub_invite_health()','execute') then raise exception 'health grants';end if;
@@ -30,6 +32,8 @@ begin
  raise exception 'monitor allowed';
  exception when raise_exception then if sqlerrm<>'denied' then raise;end if;end;
  perform set_config('test.admin','yes',true);
+ if jsonb_array_length(public.enghub_daily_protection()->'history') is null then raise exception 'history';end if;
+ if (public.enghub_daily_protection()->>'transition')::boolean is distinct from before then raise exception 'window';end if;
  if (public.enghub_invite_health()->>'blocked')::int<1 then raise exception 'monitor';end if;
  if (public.enghub_daily_protection()->'issues') ? 'reads' then raise exception 'baseline';end if;
  alter table public.materials disable row level security;

@@ -59,7 +59,10 @@ export function MySessions({ lang, user, embedded, report }: { embedded?: boolea
       let place = null;
       if (locationEnabled) {
         try {
+          const token = (await supabase.auth.getSession()).data.session?.access_token;
+          if (!token) throw Error('Session required');
           const res = await fetch('/session-region', {
+            headers: {Authorization: 'Bearer '+token},
             method: 'POST',
             cache: 'no-store',
             signal: AbortSignal.timeout(5000),

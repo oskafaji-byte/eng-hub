@@ -6,10 +6,20 @@ export async function onRequest({request,env}){
   const bucket=env.MATERIALS_BUCKET;
   if(!bucket)return reply({error:'Unavailable'},503);
   if(request.method==='GET'){
+    const jwt=request.headers.get('Authorization'),ticket=request.headers.get('X-Study-Session');
+    if(Date.now()>=Date.parse('2027-01-01T06:00:00Z')){
+      if(!jwt&&!ticket)return reply({},403);
+      const headers={apikey:env.VITE_SUPABASE_ANON_KEY||request.headers.get('apikey'),'Content-Type':'application/json'};
+      if(jwt)headers.Authorization=jwt;
+      else headers['x-study-session']=ticket;
+      const response=await serviceFetch((env.SUPABASE_URL||env.VITE_SUPABASE_URL).replace(/\/+$/,'')+'/rest/v1/rpc/enghub_file_session',
+        {method:'POST',headers,body:'{}',signal:AbortSignal.timeout(5000)});
+      if(!response.ok||await response.json()!==true)return reply({},403);
+    }
     const obj=await bucket.get(path);
     if(!obj)return reply({flags:defaults,version:''});
     const flags=await obj.json();
-    return reply({flags:Object.fromEntries(Object.keys(defaults).map(k=>[k,flags[k]!==false])),version:obj.etag});
+    return reply({flags:Object.fromEntries(Object.keys(defaults).map(k=>[k,flags[k]!==false])),version:jwt?obj.etag:''});
   }
   if(request.method!=='PUT')return reply({},405);
   const auth=request.headers.get('Authorization')||'';
